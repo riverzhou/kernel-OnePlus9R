@@ -12,7 +12,6 @@
 *.i
 *.ii
 *.cmd
-*.d
 *.dtb
 *.dtbo
 *.dtbo.img
