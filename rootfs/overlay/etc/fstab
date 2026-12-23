@@ -1,0 +1,5 @@
+# <file system> <mount point> <type> <options> <dump> <pass>
+# The root filesystem label is set by scripts/build-phosh-rootfs.sh (mkfs.ext4 -L).
+# It is deliberately a filesystem label, not a /dev/sdX name: Android slots and
+# mainline UFS enumeration differ between kernels and boot modes.
+LABEL=op9r-rootfs / ext4 defaults,noatime,errors=remount-ro 0 1

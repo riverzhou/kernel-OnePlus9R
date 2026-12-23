@@ -1,0 +1,18 @@
+[Unit]
+Description=OnePlus 9R rootfs first-boot provisioning (random console credentials)
+Documentation=file:/etc/op9r/README
+ConditionPathExists=/etc/op9r/firstboot-pending
+Before=phosh.service getty@tty1.service serial-getty@ttyMSM0.service serial-getty@ttyS0.service serial-getty@ttyAMA0.service ssh.service
+After=local-fs.target systemd-tmpfiles-setup.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/op9r/op9r-firstboot.sh
+StandardInput=null
+StandardOutput=journal+console
+StandardError=journal+console
+TimeoutStartSec=60
+
+[Install]
+WantedBy=multi-user.target

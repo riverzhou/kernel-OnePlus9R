@@ -1,0 +1,53 @@
+OnePlus 9R (lemonades) — Ubuntu 26.04.1 LTS + Phosh rootfs notes
+=============================================================
+
+This rootfs is generic: it contains no device serial number, no private key and
+no baked-in password. It is NOT installed on any phone by the build scripts.
+
+First boot
+----------
+The image ships /etc/op9r/firstboot-pending. On the first boot
+op9r-firstboot.service generates a random password for root and for the
+desktop user "phosh" (uid 1000), prints it on the kernel console / serial
+ports (ttyMSM0, ttyS0, ttyAMA0, /dev/console), writes a root-only copy to
+/root/op9r-firstboot-credentials.txt and removes the flag. Change the
+passwords with passwd(1) afterwards.
+
+Phosh
+-----
+systemd default target is graphical.target. phosh.service (installed from the
+upstream Phosh 0.59.0 source tree, /usr/local/lib/systemd/system) starts
+phosh-session on tty7 as uid 1000. /usr/local/bin/phosh, /usr/local/bin/phoc,
+libwlroots 0.20.2, gmobile 0.7.5 and the optional 0.59.0 apps live under
+/usr/local so they sit alongside the Ubuntu 26.04 archive packages.
+The session needs a working DRM/KMS device with a libinput input device; its
+absence is expected on the 9R until the kernel display/USB work is done.
+
+Serial console
+--------------
+serial-getty@ttyMSM0.service is enabled. It starts only when /dev/ttyMSM0
+exists. The kernel command line must name the qcom GENI UART console (the
+9R kernel/DTS work owns that decision). ttyAMA0 is only for QEMU testing.
+
+SSH
+---
+ssh.service and ssh.socket are disabled (stopped) by default. Host keys are
+generated on first start by /etc/systemd/system/ssh.service.d/10-op9r-hostkeys.conf.
+The shipped sshd drop-in allows key authentication only. To use SSH:
+  1. on the serial console, add your public key to
+     /root/.ssh/authorized_keys or /home/phosh/.ssh/authorized_keys;
+  2. systemctl start ssh.service   (or enable it, or use Phosh's SSH quick setting).
+Never copy a private host key or password into a shared image.
+
+Networking
+----------
+usb0 is managed by systemd-networkd (DHCPv4 + IPv6 link-local; no hard-coded
+address). Wi-Fi/WWAN and other interfaces are left to NetworkManager for Phosh.
+ModemManager is disabled until a real modem driver exists on the 9R.
+
+Hardware scope
+--------------
+This rootfs does not configure regulators, charging, backlight, panel timings,
+USB PHY or any other hardware parameter. Those belong to the audited kernel
+DTS/driver work. Building and booting a rootfs is not evidence that the 9R
+hardware works.

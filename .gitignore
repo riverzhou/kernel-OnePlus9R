@@ -1,0 +1,34 @@
+# Local build products, firmware dumps, logs and downloaded archives
+/artifacts/
+/downloads/
+/work/
+/out/
+
+# Kernel / image build artifacts
+*.o
+*.ko
+*.a
+*.s
+*.i
+*.ii
+*.cmd
+*.d
+*.dtb
+*.dtbo
+*.dtbo.img
+*.img
+*.elf
+*.bin
+*.mbn
+*.vmlinux
+*.tar
+*.tar.gz
+*.tar.xz
+*.tgz
+*.zip
+*.7z
+*.cpio
+*.cpio.gz
+*.log
+__pycache__/
+.pytest_cache/

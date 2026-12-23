@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * OnePlus 9R (20828 / LE2100) no-op DTBO overlay for the mainline DTB.
+ *
+ * The selector identity mirrors the official OTA overlay[17]:
+ *   base-15 + overlay-17 -> project 0x515c, board-id 0x10008.
+ * The fragment targets the root by path (no vendor labels are referenced),
+ * so it also applies cleanly to our mainline DTB.  It only adds one harmless
+ * marker property; it changes no power, clock, GPIO, timing or memory values.
+ */
+/dts-v1/;
+/plugin/;
+
+/ {
+	model = "OnePlus 9R (lemonades) mainline noop overlay";
+	compatible = "oneplus,lemonades", "qcom,sm8250";
+	qcom,msm-id = <0x164 0x10000 0x164 0x20001>;
+	qcom,board-id = <0x8 0x0 0x10008 0x0 0x0 0x0>;
+	oplus,dtsi_no = <0x515c>;
+	oplus,pcb_range = <0x0 0x38>;
+
+	fragment@0 {
+		target-path = "/";
+
+		__overlay__ {
+			lemonades,dtbo-noop = "mainline";
+		};
+	};
+};

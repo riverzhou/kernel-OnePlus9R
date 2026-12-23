@@ -1,0 +1,339 @@
+# 项目状态与证据记录
+
+最后更新：2026-12-24 01:15（Asia/Shanghai）
+
+## 当前阶段（2026-12-24 最终实机状态）
+
+**状态：核心目标已实机达成。** 当前 boot 为 **v35**（padded SHA-256
+`32fd69d6d451d4fe6bc03e853bbcac8435d670c281a5fbebc5fc793723202985`，96 MiB），Linux
+7.3.10-lemonades-bringup；WSL 独立树提交到 **`7d04ceb16`**（`bd2eb6d90` → `4f76d7114`
+→ `5b00df775` → `7d04ceb16`）。dtbo 仍全零，vbmeta 仍禁用验证；Bootloader 未重锁。
+
+### 已达成的实机结果
+
+- **显示/触摸/GUI**：MSM DRM + DSI AMB655X 1080x2400 面板（`fb0=msmdrmfb`，
+  `card0-DSI-1 connected/enabled`），触摸 `Synaptics TCM Oncell Touchscreen` / `event0`。
+  用户确认 GUI 能显示、触摸能操作；`grim` 成功抓到真实 Wayland 画面（`artifacts/phosh-final-screenshot.png`）。
+  内核 logo 已关（`# CONFIG_LOGO is not set` + cmdline `logo.nologo`）。
+- **Ubuntu 26.04.1 + apt 官方 Phosh**：按用户要求放弃自编译 0.59 栈，彻底删除
+  `/usr/local` 下自编译 Phosh/Phoc/Wlroots/gmobile/schema/unit 等文件，安装 archive.ubuntu.com
+  **`phosh 0.54.0-1`, `phoc 0.54.0-1`, `phosh-osk-stevia 0.53.0-1`,
+  `phosh-mobile-settings 0.53.0-2`, `xdg-desktop-portal-phosh 0.53.0-1`** 等。apt 官方
+  `/usr/lib/systemd/system/phosh.service`（ExecStart `/usr/bin/phosh-session`）取代了原来的
+  `/etc/systemd/system/phosh.service`；保留 drop-in
+  `/etc/systemd/system/phosh.service.d/10-op9r-pixman.conf`（`WLR_RENDERER=pixman`）。
+  已安装 `ubuntu-desktop-minimal 1.570.4`；禁用 GDM 的
+  `/etc/systemd/system/display-manager.service` 启用链接，将 default target 设为
+  **`graphical.target`** → 重启实测 `graphical.target active`、`phosh.service active`、
+  `gdm3/display-manager inactive`、`getty@tty1 inactive`，由 apt Phosh 自动进入 GUI。
+  `start-gui`/`stop-gui` 仍在 `/usr/local/bin`。GPU 未启用，Phosh 使用 Pixman 渲染。
+- **应用**：之前“其它 APP 打不开”的真实原因是精简 rootfs 根本没有终端模拟器，日志为
+  `Failed to launch app vim.desktop: Unable to find terminal required for application`
+  （htop/info/vim 都是 Terminal=true），不是自编译 Phosh 的 ABI 问题。装上 apt
+  `gnome-console` 后，通过 Phosh 启动器 `gio launch htop.desktop` 成功产生
+  `/usr/bin/kgx -e htop` 与 `/usr/bin/htop` 进程；同时安装 `nautilus`、`gnome-text-editor`。
+  Phosh 自带 `phosh-mobile-settings` 也被用户确认可打开可正常用。
+- **Wi‑Fi 6（QCA6390 ath11k，`wlp1s0`）**：启用 `pwrseq-qcom-wcn` + PCIe0/PHY +
+  ath11k/MHI/QRTR/QMI helpers（全部内建），DTS 加 `qca6390_pmu`、`pcie0`/`pcie0_phy`、
+  `pcieport0/wifi@0`。电压实测：`vreg_s6a=952000`、`vreg_s8c=1352000`、
+  `vreg_s5a_1p9=1904000`（官方 605 CNSS 需求：aon/dig 0.95V、rfa2/1p3 1.352V、
+  rfa1 1.904V；由 regulator core 的 min constraint `apply_uV` 自动升压；parent S5 官方范围
+  1.824–2.04V）。ath11k 日志 `qca6390 hw2.0`、fw_version `0x10121492`，扫描成功扫到多个 2.4G/5G AP；用户已在 GUI 连接至其 WiFi，NM active。
+- **蓝牙（QCA6390 hci_qca，`hci0`）**：UART6 + `qcom,qca6390-bt` + swctrl GPIO124 +
+  BT_EN GPIO21 + PMU supplies。固件 `qca/htbtfw20.tlv`、`qca/htnv20.bin` 下载成功。
+  **关键根因与修复（参考 K40S）**：原厂 NVM 的占位地址是 `00:00:00:00:5A:AD`，导致 HCI
+  power-on 在 UP 后返回 ENODEV 并 close（hci0 DOWN RAW，mgmt Index 0）；给 bluetooth
+  节点加入本地管理地址 `local-bd-address=[6c 6c 12 7f 03 02]`（显示
+  由本机 WiFi MAC 派生的本地管理地址（具体值见 DTS，不使用 K40S 的地址），
+  加 `sw_ctrl` pinctrl 后：`hci0 UP RUNNING`、`btmgmt Index list with 1 item`、
+  `bluetoothctl scan on` 发现 midea/NARWAL-09f877/JD_BOX 等。K40S 的另一条 hci_qca 修改
+  只是把 `Received HCI_IBS_WAKE_ACK...` 的日志级别降为 debug，本机未采用。
+- **Wi‑Fi/BT 固件必须放进 initramfs**：v31 首次启动时 ath11k/Bluetooth 在 1.5/4.6s
+  （仍在 initramfs）就 probe，请求 `amss.bin`、`htbtfw20.tlv` 等返回 ENOENT；文件虽已放在
+  根文件系统 `/lib/firmware`，但 switch_root 后 probe 已失败。修复：安装
+  `linux-firmware-qualcomm-wireless`，在 rootfs 用 zstd 把
+  `amss.bin.zst`/`m3.bin.zst`/`board-2.bin.zst` 解压到
+  `/lib/firmware/ath11k/QCA6390/hw2.0/*.bin`，并解压 BT/QCA 固件；把
+  `ath11k/QCA6390/hw2.0/{amss,m3,board-2}.bin`、`qca/htbtfw20.tlv`、`qca/htnv20.bin`、
+  `regulatory.db{,p7s}` 放入 `artifacts/initramfs-firmware`，通过
+  `scripts/wsl/build-initramfs.sh` 的新 `EXTRA_FIRMWARE=...` 参数打进
+  `/home/river/op9r/out/initramfs-ubuntu-wifi.cpio.gz`（约 2.9MB）。内核无
+  `CONFIG_FW_LOADER_COMPRESS`，所以 rootfs 固件用普通 `.bin`。
+- **Wi‑Fi 扫描与连接**：`nmcli` 显示 `wlp1s0:wifi:disconnected`→用户连接其 WiFi 成功；
+  `iw dev wlp1s0 scan` 成功。用户此后自行配置了 WiFi 静态 SSH 入口并断开有线；该地址/端口
+  属于用户隐私，不写进仓库文档。有线 USB NIC 的原有 `.109` alias 已随断开消失。
+- **电量显示（BQ27541）**：`/sys/class/power_supply/bq27541-0` 由主线 bq27xxx 驱动提供：
+  93%、8.69V（2S）、约 35°C、current_now 约 +20mA、status=Charging/Discharging 随机变化；
+  `/sys/class/power_supply` 里另有 `mp2650-charger`。这修正了“系统完全没有电量”的状态。
+- **安全充电（MP2650，i2c5@0x5c）**：采用 minhtritt 的
+  `drivers/power/supply/mps_mp2650_charger.c`（只操作 REG08 CHG_EN、REG09 watchdog 位；
+  **不写充电电压/电流寄存器**），并额外做 **DWC3 USB role 门控**：只有
+  `usb_role_switch_get_role()==USB_ROLE_DEVICE`（Type‑C sink）才允许 CHG_EN，host/source
+  （NIC）时强制 inhibit；角色状态通过 charger@5c 的 `role-switch=<&usb_1_dwc3>` 获取。
+  默认 start/end=**95/100**（100 表示不设软件容量上限，由 MP2650 硬件完成 CC/CV/EOC/复充，
+  不是长期浮充；没有 PPS 或私有协议）。实测：host 模式下把 behaviour 设 auto 等 18s，
+  `hw_charge_enabled=0`/Not charging；接一加原厂充电头（USB‑C 非 PD，`partner=no`，
+  `tcpm_v` 只有 5,000,000，`tcpm_imax` 最终 3,000,000）后 role=device、CHG_EN=1，
+  MP2650 状态 Charging→Full，BQ current 由 +72mA 平滑衰减到约 0，约 60s 后 `Not_charging`/
+  `Full`，即硬件 CV/EOC 行为实测。插回 NIC 后 ≤15s CHG_EN 自动回 0。当前容量读数 93%
+  未因短暂 5V taper 变成 100%，这是电量计 learned capacity/读数行为，不应写成“充满到100%”。
+- **标准 USB‑PD**：官方 605 `qcom,default-sink-caps` → DTS sink PDO
+  **5V/3A=15W、9V/3A=27W、12V/2.25A=27W**（`try-power-role="sink"`，source PDO 只有 5V/3A）。
+  **9V/12V 固定 PD 档尚未实测**：一加原厂闪电/Warp 头是私有协议，TCPM 报告
+  `supports_usb_power_delivery=no`，只出现 5V。PPS、Warp 65W 等按用户要求暂不实现；待用户
+  找第三方标准 USB‑PD 充电器后验证 9V/3A 与 12V/2.25A。当前不要把“PD 固定档已协商”写成已验证。
+
+### 已安装/修改的 rootfs 状态（非重建的实时 ext4）
+
+- `/lib/firmware` 因 `ubuntu-desktop-minimal`/`linux-firmware-qualcomm-wireless` 安装和手工
+  zstd 解压而存在 QCA6390 固件；`/usr/local` 仅剩 `start-gui`、`stop-gui` 两个 helper。
+- apt 安装：`mutter-common 50.1-0ubuntu2`（解决 `org.gnome.mutter.keybindings` schema 缺失）、
+  `grim`、`gnome-console 49.2`、`nautilus 50.2.2`、`gnome-text-editor 50.1`、
+  `ubuntu-desktop-minimal 1.570.4`、`linux-firmware-qualcomm-wireless 20260319...` 以及
+  Phosh/Phoc/Stevia/MobileSettings/Portal 官方包。apt 日志在 ignored artifacts 中。
+- `systemctl disable gdm3.service` 移除 `/etc/systemd/system/display-manager.service` 链接，
+  `systemctl set-default graphical.target`（因此现在开机自动进 apt Phosh，不再是 multi-user）。
+  `phosh.service` 仍为 apt `/usr/lib/systemd/system/phosh.service`，drop-in 保留。
+- `/etc/systemd/system/phosh.service.d/10-op9r-pixman.conf` 为 `[Service]
+  Environment=WLR_RENDERER=pixman`（GPU 未启用时的必要软件渲染）。
+- 当前网络由 WiFi 连接承载；USB 有线网卡已被用户断开（had `enx...` 网卡，
+  `.109` alias 不再存在）。用户自配静态入口用于 SSH。
+
+### 未启用 / 待验证（不要夸大）
+
+- 未启用：Adreno GPU 加速（v32+ 的 fbdev/DRM 显示由 MSM DRM 驱动，渲染仍 Pixman）、音频、
+  摄像头、Modem/蜂窝、厂商私有 Warp 快充、PPS；`linux-firmware` 其余外设未启用。
+- 待验证：标准 USB‑PD 9V/12V 固定档是否协商成功、充电电流是否高于 5V 测试、长期充电热
+  管理（当前只做了 5V 短时间 CV/EOC 观察）。
+- 根文件系统不是从零重建的 immutable 镜像；上述 apt 与配置改动在实时 ext4 中，可重建脚本
+  的同步情况见 README/rootfs overlay 说明。启动链仍仅改 boot（v35），未重写 dtbo/vbmeta。
+
+### 相关证据（ignored artifacts）
+
+`artifacts/bringup-v35/`（boot，SHA 见上；`build-final-v35.log`）、
+`artifacts/build-wifi-v31.log`、`artifacts/bt-dyndbg.log`（dynamic debug 定位 hci power-on）、
+`artifacts/pd_probe.log`（5V 充电电流衰减/EOC）、`artifacts/initramfs-firmware/`（打包前
+固件源目录）、`artifacts/phosh-final-screenshot.png`、`artifacts/ub-unity` 等；日志可能含
+设备序列号/MAC，绝不提交，只保留在 ignored artifacts。
+
+### 2026-12-23 晚间实机突破（v17，干净上游树）
+
+- 正式内核树：WSL `/home/river/op9r/linux`，独立 clone，`v7.3.10` (`ea5adf2e9e93`)；
+  本工程提交 `bd2eb6d90`（最小 DTS/配置）与 **`4f76d71145ee8fb472bb891bd22cb238315e0edd`**
+  （USB2 serial + reserved GPIO banks）。没有把 K40S/Y700/Nura/minhtritt 的源码/DTS
+  当基底；临时调试打印已从树中还原。
+- 干净构建：WSL `/home/river/op9r/build-bringup-clean/arch/arm64/boot/Image`
+  SHA-256 `24325043ce4059efc577c522aef263019584389eb967f3c5f9ae076f5933c7be`，
+  DTB SHA-256 `877cfa6cc2acfa2b85950e96d7e81db758c53bfa5cba8e2d53dfe5997547a801`
+  （`qcom,sm8250`，无调试打点）。
+- 正式启动镜像：`artifacts/bringup-v17/boot-v17-clean-reserved.img`（未填充，17,285,120 B，
+  SHA-256 `1c746305c3c0d05310d348d6cae606e2a39a8ddaaeb301a462f2a8d00bb9b6d9`），
+  填零到 96 MiB 的 `boot-v17-clean-reserved-padded96.img` SHA-256
+  `6ea020c49702bc3cd25e1f77bdaecd993809b4ead527c467ce7e4f6ea37fb102`。
+  v17 是历史上首个完整 clean boot；当前 `boot` 分区已是 **v18 rootfs-switch**
+  (`artifacts/bringup-v18/boot-v18-rootfs-switch-padded96.img`, SHA-256
+  `56869e7ba10ab9bcec80e2f1bb3f201a1defb825fe8feb947735d4ef996dd0b0`)；`dtbo` 为 24 MiB 全零；`vbmeta` 为原厂镜像设置了
+  disable-verity/disable-verification 标志。原厂 `boot/dtbo/vbmeta` 未改动备份在 `downloads/`。
+- **ABL 启动路径**：在 `dtbo` 整个分区为全零时，ABL 的 `LoadAndValidateDtboImg()` 返回无效，
+  走 **single appended DTB** 分支并跳过 vendor overlay/DTBO 匹配；这解决了之前所有
+  “有效空 overlay/自定义 overlay/stock overlay”测试均失败的谜团。ABL 源码依据来自公开的
+  CodeLinaro ABL SA8155 分支（仅机制参考，9R 专属 ABL 未反编译）：`LoadAndValidateDtboImg`、
+  `DTBImgCheckAndAppendDT`、`UpdateDeviceTree`（`ReadRamPartitions` 填 `/memory`）。
+- **pinctrl 卡死根因与修复**：没有 `gpio-reserved-ranges` 时，`gpiochip_add_data_with_key()`
+  逐 pin 调 `msm_gpio_get_direction()`，到 `desc 28 call get_direction` 卡死；前后用
+  `initcall_blacklist=sm8250_pinctrl_init`、可加载 `pinctrl-sm8250.ko`、gpiolib 阶段打点
+  逐层定位。修复是 DTS `&tlmm { gpio-reserved-ranges = <28 4>, <40 4>; }`，与上游
+  `sm8250-mtp.dts`/`sm8250-hdk.dts` 及 K40S mainline DTS 一致；属于 GPIO 有效性掩码，
+  不是电气参数。v17 中 `/sys/bus/platform/devices/f100000.pinctrl/driver` 指向
+  `sm8250-pinctrl`，deferred 设备只剩 `18591000.cpufreq: Failed to find icc paths`。
+- **ABL 自动填内存已实机读回**（`/sys/firmware/devicetree/base/memory@80000000/reg`）：
+  `0x80000000 + 0x3bb00000`、`0x180000000 + 0x100000000`、`0xc0000000 + 0xc0000000`
+  （合计 0x1fbb00000 = 原始 8.5 GB；`MemTotal: 7631560 kB`）。DTS 自身仍为 upstream
+  `memory@80000000 { reg = <0 0x80000000 0 0>; }`，没有硬编码任何 8/12 GB 数值。
+- **USB 串口**：DTS 只启用 USB2 HS PHY（官方 9R：PM8150 L5 0.88 V(vdda-pll)、L12 1.8 V、
+  L2 3.072 V；未启用 Type‑C source/VBUS boost/充电），DWC3 设 `dr_mode="peripheral"`；
+  配置内建 USB gadget/configfs/ACM、`CONFIG_U_SERIAL_CONSOLE=y`、`CONFIG_USB_G_SERIAL=y`，
+  cmdline 含 `console=ttyGS0`。Windows 出现 `VID:PID=0525:A4A7` COM9；串口 dmesg
+  与 root shell 可用。K40S/Y700 实际用的是 initramfs 中 configfs ACM（它们的 config
+  `USB_G_SERIAL`/`U_SERIAL_CONSOLE` 都未启）；legacy g_serial 是本工程新增的早期 console
+  手段（它先报无 UDC，UDC 注册后自动绑定）。
+- 通过 COM9 读回的完整 clean dmesg：`artifacts/bringup-v17/dmesg-clean.txt`；
+  验证含 `Run /init as init process`、UFS `SAMSUNG KLUEG8UHDB-C2D1`、simpledrm fb0。
+- **Ubuntu 26.04.1 LTS arm64 已实机安装并持久化启动**（22:18–22:45）：
+  - rootfs 来自 Phosh-rootfs 子任务在 QEMU 内构建/ finalize 的 Ubuntu 26.04.1
+    (cloud rootfs 20261212) + 源码构建 Phosh 0.59.0 栈；由同一 qcow2 离线取根分区得到。
+    主机 `rootfs/out/...-rootfs-10g.img` SHA-256
+    `c5efe5299987d0aeabbe14eec802dc139bfb6814d5e58976fc91def72722101d`，10 GiB，
+    卷标 `op9r-rootfs`，离线验证 31 PASS / 0 FAIL。
+  - fastboot Windows 二进制是 32 位 i386，10 GiB 文件必 `std::bad_alloc`（`-S` 也不行）。
+    改用 K40S/Y700 经验：v19 工具 initramfs（RNDIS-first + ACM）进入 BUSYBOX PID1 shell，
+    主机 HTTP server 经 USB RNDIS 链路（Windows 169.254.35.234，设备 169.254.42.1）
+    给设备 `wget` 1.7 GiB gzip 到 RAM，SHA 校验一致后 `gunzip > /dev/sda14`，手动
+    `exec switch_root /newroot /sbin/init`。此后将 v18 boot 从设备内 dd 到 `/dev/sde11`
+    （fastboot 大小表中唯一 96 MiB 的 boot），实测重启后自动进入 Ubuntu。
+  - 在线 `resize2fs /dev/sda14` 把根从 10 GiB 扩到 59,130,099 个 4K blocks（整 userdata），
+    dmesg `EXT4-fs (sda14): resized filesystem to 59130099`，`df -h /` 219G 总/215G 可用；
+    重启后 `df -h /` 仍为 219G、`firstboot-pending` 已清除，持久化成功。
+  - 首启凭据只写在本机 `/root/op9r-firstboot-credentials.txt` 与忽略提交的串口日志
+    （`artifacts/ubuntu-firstboot-serial.log`），不写入仓库；root 与 phosh 初始密码相同，
+    应尽快修改。
+  - 当前 `phosh.service` 在 `activating (auto-restart)`，主日志
+    `Settings schema 'org.gnome.mutter.keybindings' is not installed`，Phoc 进程反复 ABRT；
+    即使补 schema，内核仍只有 simpledrm，没有 MSM DRM/DSI 面板、GPU 与触摸输入，
+    所以手机屏幕仍黑。不得将“Ubuntu 已安装并运行”表述成“Phosh 桌面可用”。
+
+## 已确认事实
+
+### 设备、Bootloader 与分区
+
+- 设备：OnePlus 9R 国行 `LE2100`，product `OnePlus9R_CH`，device `OnePlus9R`，
+  codename `lemonades`，SoC SM8250-AC（Snapdragon 870），8 GB RAM（MemTotal 7705176 kB）。
+- 解锁前系统：ColorOS 14.0.0.605(CN01)，Android 14，security patch 2025-03-01。
+- 已通过用户确认并在手机端确认执行 Bootloader 解锁；解锁后系统读取到
+  `ro.boot.flash.locked=0`、`ro.boot.vbmeta.device_state=unlocked`、
+  `ro.boot.verifiedbootstate=orange`、`sys.boot_completed=1`。
+- 用户表示机器闲置、数据已清空、无需备份；确认授权本项目对它进行移植试验。
+  **不得重新上锁**。
+- **非 A/B 单槽位**：`ro.boot.slot_suffix` 为空；`/dev/block/by-name` 只有 `boot`、`dtbo`、
+  `recovery`、`super`，无 `boot_a/boot_b`、`dtbo_a/dtbo_b`、`vendor_boot`；
+  fastboot `getvar all` 无 `slot-count`/`current-slot`/`slot-suffixes`。
+- Fastboot 实测：`unlocked: yes`、`hw-revision: 20001`、`partition-size:boot=0x6000000`
+  (96 MiB)、`partition-size:dtbo=0x1800000` (24 MiB)，`partition-type` 均 raw，
+  `max-download-size=0x30000000`，`is-userspace=no`，`kernel:uefi`。
+  原始输出在 `artifacts/fastboot-preflight-before-firstboot.txt`。
+  其 `fastboot fetch` 被 ABL 以 "Device does not support fetch command" 拒绝。
+
+### 官方源码：存在，且已定位 exact-605 提交
+
+- `OnePlusOSS/android_kernel_oneplus_sm8250` 是公开仓库。关键分支
+  `oneplus/sm8250_u_14.0.0_op9r` 中：
+  - **`98d452cade9cddef5472fe96e878eebd5a3f61f7`**：
+    `Synchronize code for OnePlus LE2100_14.0.0.605(CN01)` —— **与本机版本完全匹配**。
+  - tip `b339700f85cb393563c802733bc39cca2617190c`：之后的
+    `LE2101_14.0.0.2401(EX01)` 同步提交（比 exact-605 多 1 提交、差异 6 文件）。
+  - 官方 605 内核为 4.19.157，基于 QCOM
+    `LA.UM.9.12.1.R1.11.00.00.893.009`；参考工作副本已检出 exact-605。
+- `OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8250` 对应 exact-605 提交
+  **`9f7e39681a3a0d2696624321aa458cb088f00b5c`**；`vendor/qcom/proprietary/devicetree-4.19/20828/`
+  有 lemonades 的官方 DTS/overlay、panel/touch/charger/regulator 等。Windows 参考目录
+  `D:\GitHub\op9r-ref-official-devicetree-u14` 已检出该 exact 提交。
+- 完整官方 kernel 因 Windows 保留名 `aux.c` 无法检出到 NTFS：WSL 工作副本在
+  `/home/river/op9r/refs/official-kernel-u14`（exact-605）；Windows 侧
+  `D:\GitHub\op9r-ref-official-kernel-u14.git` 是同分支原 tip 的 bare 镜像，查看 exact-605
+  请用 WSL 工作副本或从 GitHub 按 SHA 获取。
+- 最初“可能没有 9R 官方源码”的假设已被否定。用户明确要求：**官方源码/参数是最核心
+  参考，所有板级参数以官方对齐**；K40S/Y700/Nura/8T 只能参考驱动实现与工程方法。
+
+### 本机精确 OTA 证据
+
+- 已从精确匹配的官方 OTA `LE2100_14.0.0.605(CN01)` 全量包取出 `boot.img`、`dtbo.img`、
+  `vbmeta.img`、`abl.img`、metadata、updater-script。来源、完整 SHA 与证据限制见
+  [device-evidence.md](device-evidence.md)。
+- 由设备属性 `dtb_idx=15`、`dtbo_idx=17` 选出官方 base[15]（kona v2.1 SoC 20828，
+  SHA `933f997c...`）和 overlay[17]（kona MTP 20828，SHA `e67f46f6...`），用 fdtoverlay
+  合并为 `artifacts/stock-14.0.0.605/dtb/merged-15-17.dts`（36,845 行）。它是目前
+  最可靠的本机板级参数证据，需与 exact-605 官方源码交叉核对。
+
+### 已完成的离线构建
+
+- 从上游 v7.3.10（`ea5adf2e9e93`）创建独立 WSL ext4 worktree
+  `/home/river/op9r/linux` 分支 `op9r-7.3.10`；未改 K40S/Y700 的源码树。
+- 首个最小 DTS `kernel/dts/sm8250-oneplus-lemonades.dts` 只启用 UFS、UART、音量键、
+  继承帧缓冲。reserved-memory、regulator 约束、GPIO、显示内存范围等来自本机
+  exact-605 OTA 的选中 DTB；external step 见文档和 DTS 注释。它**不启用**充电/电量计、
+  面板初始化、触控、音频、WiFi/BT、GPU、modem 等高风险/未审驱动。
+- 配置 `kernel/configs/lemonades-bringup.config` 基于上游 arm64 defconfig，强制内置
+  UFS 主机/PHY、SIMPLEDRM+fbcon、RPMH regulator、pstore 等。初始构建成功后修正了
+  `CONFIG_PHY_QCOM_QMP` 仍为 m 导致 UFS PHY 未内置的问题。
+- 已写 `scripts/pack_boot_v2.py`：按原厂 boot.img v2 头打包并重算 AOSP image id；
+  boot.img 为 v2/4096、kernel_offset `0x8000`、ramdisk_offset `0x1000000`、tags `0x100`、
+  dtb_offset `0x1f00000`，与官方 stock 和社区主线资料一致。空 dtbo 为 226 B 单 entry。
+- 已写 `scripts/wsl/build-kernel-bringup.sh`、`scripts/wsl/build-initramfs.sh` 与诊断
+  `initramfs/bringup-init`（静态 ARM64 BusyBox；仅挂伪文件系统、打印状态、sleep）。
+
+## 真机最小启动试验（失败，尚未进入 Linux）
+
+用户 2026-12-23 通过选项明确授权：“先 `fastboot boot` 做 RAM 试启，必要时写 `boot`+`dtbo`”。
+
+1. **RAM 试启失败**：`fastboot boot boot-lemonades-bringup.img`（16.8 MB，
+   SHA-256 `6fd7dcbcb168a2e3da0cd38fff764e00cca8745148af9407575eb5f448722220`）
+   返回 `Sending ... OKAY`、`Booting OKAY`，但 36 秒内设备一直为 Fastboot；用户确认屏幕
+   始终 FASTBOOT MODE/黑屏。
+2. **只写 boot + 空 dtbo 后仍失败**：`fastboot flash boot` 写入上述镜像，`fastboot flash dtbo`
+   写入 226 B 空 overlay（SHA-256 `0a0dd764d37c8f7dc68c08f186649e05b2e98dd5e20624a26fdfddce5b71f7cc`），
+   均返回 OKAY。`fastboot reboot` 后设备约 9 s 时短暂离开 USB 枚举，约 12 s 又回到
+   Fastboot；用户确认屏幕始终仍是 FASTBOOT MODE/黑屏。**没有进入诊断 initramfs。**
+3. 纠正 boot header `id`（按 AOSP SHA-1 算法重算）后重新只写 `boot` 再试，仍约 12 s
+   回到 Fastboot。停止继续写入，转离线定位。
+
+原始日志：`artifacts/first-mainline-fastboot-boot.log`、`artifacts/first-mainline-flash.log`、
+`artifacts/first-mainline-boot-monitor.log` 等。
+
+**当前真实设备状态**：`boot` 是本工程的最小测试镜像、`dtbo` 是 226 B 空 overlay，
+设备停在 Fastboot；未写 bootloader、vbmeta、modem、persist、userdata、super 或其它分区。
+原厂回滚来自精确 OTA：`downloads/le2100_14.0.0.605/boot.img`（SHA `727b4448...`）与
+`downloads/le2100_14.0.0.605/firmware-update/dtbo.img`（SHA `f25c385c...`），可经
+`fastboot flash boot/dtbo` 恢复，但尚未自行回滚。若用户要求立即退出试验可随时还原原厂
+Android。设备没有解锁丢失，数据本来就已清空。
+
+### 当前失败的诊断假设（待验证）
+
+- 初版 config 沿用 upstream arm64 defconfig 的 `ARM64_VA_BITS=52` +
+  `QCOM_TZMEM_MODE_SHMBRIDGE=y`。而官方 9R arm64 defconfig 使用 48-bit VA；K40S 工作配置
+  显式用 48-bit VA + `QCOM_TZMEM_MODE_GENERIC`；两个公开的 lemonades 主线实现（Nura 7.4
+  DTS 的 Divyam 配置、minhtritt 7.3.5 base.config）也都显式选 48-bit VA 与 generic TZ。
+  这些是早期启动/内存布局候选根因，不涉及电池/PMIC 电气写值。
+- 第二轮把配置改为 `CONFIG_ARM64_VA_BITS_48=y`、
+  `CONFIG_QCOM_TZMEM_MODE_GENERIC=y`、取消 SHMBRIDGE；又把曾误设为模块的
+  `CONFIG_QCOM_WDT` 恢复为 `=y`（bootloader 可能留下 APSS watchdog 在跑，不 ping
+  会异常复位；两个工作 lemonades 配置也都是 `=y`）。比较 minhtritt release 8 的可用
+  boot DTB 还发现其 `qcom,board-id = <8 0>, <0 0>`，我们首版只写了 `<0x10008 0>, <0 0>`；
+  已给主线和空 overlay 同时加入 `<QCOM_BOARD_ID_MTP(8) 0>`、`<0x10008 0>`、`<0 0>` 三种
+  选择值，`qcom,msm-id` 同时列 rev 0x10000/0x20001（均为 selector，不是电气参数）。
+- 按用户后续要求，正式内核树换成**全新独立克隆的上游 v7.3.10 标签**
+  (`/home/river/op9r/linux`，自有 `.git`，HEAD 必须为 `ea5adf2e9e93`)，不再使用与 Y700
+  共享对象库的旧 worktree。新树只叠加本项目 minimal DTS + 配置；Nura/minhtritt 等没有
+  进入基底。第二版（实际为干净树上的第 1 次构建）正在编译。**该修正版尚未刷入，未验证
+  是否解决。**
+- 仍需排除：DTB 的 `memory` 是否由 ABL 正确填充、empty dtbo/machine-id 选择是否生效、
+  simplefb/DRM 是否影响早期启动、内核 cmdline/UFS 依赖，或 LE2100 ABL 的其它限制。
+  没有日志前不猜写更多参数。
+
+## 社区直接参考（仅实现线索，不是本机参数权威）
+
+- `divyam234/linux` branch `7.4`，HEAD `2524256956709defc6a8888a268c450ff77eb3dd`；DTS
+  commit `8a38884da0ba` 将 Nura Kebab 板适配为 Lemonades，配套
+  `divyam234/dotfiles` 的 `hosts/lemonades/`（NixOS phone，实际 desktop session 已换 Denial，
+  不是 Phosh；U-Boot 启动，不使用空 dtbo）。它是强的一手使用线索，但很多参数沿用
+  8T/Nura baseline，不能直接当 9R 官方参数。
+- `minhtritt1996/lemonades-linux` v7.3.5（本工程克隆 HEAD `390516c`）：18 个主线补丁、
+  boot.img v2 + 空 dtbo，自称在 9R 上实机运行；但安装说明假设 A/B，与这台 LE2100 冲突，
+  证据等级有限；其实现可用于驱动结构和调试参考，硬件参数须改回官方值。
+- `soooink/UniXNU-lemonades`（XNU，非 Linux，未上机）、`gmicroul/op9r-ut-research`
+  （LE2101 Ubuntu Touch/Halium 笔记，有 A/B 和 fastboot boot 成功的 LE2101 一手日志，
+  不能直接推广到无槽位 LE2100）。详见 [references.md](references.md) 和各专项报告。
+
+## 安全状态
+
+- 最高原则已写入 [AGENTS.md](../AGENTS.md) 与 [safety.md](safety.md)；用户再次强调一切
+  硬件参数以官方 605 源码/精确 OTA DTB 对齐。
+- 已实际写入的仅有 `boot` 与 `dtbo`（均在本轮授权内），未改任何 bootloader、基带、
+  校准、userdata、super、vbmeta 分区；没有对 charger/PMIC 电压电流做任何写入。
+- 失败后已停止新的刷写；后续每次真机动作均先报告新镜像与原因、取得当次确认、保留回滚。
+
+## 尚未完成
+
+- 让最小内核真正进入 initramfs 的受控验证（当前失败）。
+- 显示/触控/USB/音频/WiFi/BT 等驱动的官方参数对齐和实机验证。
+- Ubuntu 26.04.1 ARM64 + 最新版 Phosh 的 rootfs/安装产物与实机启动。
+- 最终清理、提交、README/AGENTS 更新到最终状态。
+
+## 时间线
+
+- **2026-12-23 傍晚**：核查出官方源码；克隆 UniXNU/UT/Lineage device；README/AGENTS/
+  safety/status/references 建立；拉取 exact OTA 的 boot/dtbo 并解析选中 DTB；
+  获取 K40S/Y700/online/Nura 报告；构建第一版最小内核/DTB/initramfs/boot.img。
+- **2026-12-23 19:00 左右**：发现并更新 official exact-605 提交 `98d452c`/`9f7e396`；
+  Fastboot 只读确认 96/24 MiB 分区和无 A/B；经授权 `fastboot boot` 失败，写 boot+dtbo
+  后重启仍回 Fastboot，屏幕无 Linux 日志。
+- **2026-12-23 19:15**：发现 48-bit VA/generic TZ 差异并重建第二版配置；尚未再次刷写。

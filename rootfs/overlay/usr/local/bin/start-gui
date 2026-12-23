@@ -1,0 +1,3 @@
+#!/bin/sh
+# Manual graphical session entry for the apt official Phosh 0.54 stack.
+exec systemctl isolate graphical.target

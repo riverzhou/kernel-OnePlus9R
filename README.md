@@ -1,0 +1,98 @@
+# OnePlus 9R（lemonades）Linux 主线移植
+
+目标：把一台闲置的 **OnePlus 9R / `lemonades`（LE2100，SM8250-AC / Snapdragon 870）**
+从 Android 带到主线 Linux，再接上 **Ubuntu 26.04.1 LTS ARM64** 与 **最新版 Phosh**。
+
+> **最高原则：绝不能把硬件搞坏。** 任何电压、电流、充电档位、时钟/PLL、GPIO、上电/复位
+> 时序、PDO、VBUS、背光或校准参数，必须逐项由本机原厂 DTBO/固件/官方源码证据核对，
+> 不得从其它 SM8250 机型照抄。未核对清楚就保持 disabled / bootloader 原态。
+> 详见 [docs/safety.md](docs/safety.md) 与 [AGENTS.md](AGENTS.md)。
+
+## 当前状态
+
+**最终实机状态（2026-12-24，v35，Linux 7.3.10-lemonades-bringup）**：OnePlus 9R LE2100 运行自建
+主线 Linux 7.3.10（WSL 树提交 `bd2eb6d90` → `4f76d7114` → `5b00df775` → `7d04ceb16`）
+与 Ubuntu 26.04.1 LTS arm64 rootfs（userdata 219G）。图形栈已从自编译 Phosh 0.59 切回
+**Ubuntu archive apt 官方 `phosh 0.54.0` / `phoc 0.54.0` / `phosh-osk-stevia 0.53.0` /
+`phosh-mobile-settings 0.53.0`**；自编译的 /usr/local 栈已彻底删除。`ubuntu-desktop-minimal`
+已安装，GDM display-manager 入口已禁用，`graphical.target` 为默认，开机由 `phosh.service`
+（apt 官方 unit）自动进入图形界面，Phosh 用 `WLR_RENDERER=pixman`（GPU 加速未启用）。
+MSM DRM/DSI AMB655X 1080x2400 面板、S3908 触摸、USB3 5Gbps `cdc_ncm` 网卡、QCA6390
+Wi‑Fi 6（ath11k `wlp1s0`）与蓝牙（`hci0`，本地管理地址由本机 WiFi MAC 派生，见 DTS）、BQ27541
+电量计与 MP2650 充电控制均已实机验证；Wi‑Fi 已扫描并连接至用户的 WiFi 网络，蓝牙扫描能发现设备。
+内核企鹅 logo 已关闭（`# CONFIG_LOGO is not set` + `logo.nologo`）。
+
+**安全/限制**：GPUs/Adreno 加速、音频、摄像头、Modem、厂商专有 Warp 快充与 PPS 未启用。
+标准 USB‑PD 固定 sink PDO 已写入（5V/3A=15W、9V/3A=27W、12V/2.25A=27W，来自官方 605
+`qcom,default-sink-caps`）；已用原厂非 PD 充电头做过 5V 输入下 MP2650 到 Full 的 CV
+尾段电流衰减/EOC 截止实测。**9V/12V 固定 PD 档尚未用标准 PD 源实测**（待用户找到 PD
+充电器）。充电驱动只在 USB role-switch 报告 `USB_ROLE_DEVICE`（Type‑C sink）时允许
+CHG_EN，USB host 的 NIC 模式自动禁止；默认 95% start / 100% end，100 表示不设软件容量上限，
+由 MP2650 硬件完成 CC/CV/EOC 与复充；不写充电电压/电流寄存器，也没有厂商专有协议驱动。
+详细证据、每一步失败与修复见 [docs/status.md](docs/status.md)。
+
+| 项目 | 实机状态（2026-12-24） |
+| --- | --- |
+| Bootloader | 已解锁，保持解锁；未重锁，未改引导关键分区 |
+| 官方源码证据 | OnePlusOSS op9r exact-605 公开提交 `98d452c`（内核）/`9f7e396`（DT）已核对 |
+| 主线源码 | WSL 独立 clone，基底 Linux 7.3.10 `ea5adf2e9e93`；本工程 4 个提交，见 `patches/` |
+| 当前 boot | **v35**，96 MiB padded，SHA-256 `32fd69d6d451d4fe6bc03e853bbcac8435d670c281a5fbebc5fc793723202985`；全零 dtbo + 禁用验证 vbmeta |
+| 显示 / 触摸 | **可用**：MSM DRM + DSI AMB655X（`msmdrmfb`，`card0-DSI-1 connected/enabled`），S3908 `event0` 触摸，真实 Phosh 画面已确认 |
+| USB / 网络 | **可用**：USB3 SuperSpeed host，AX88179A `cdc_ncm` 1000Mbps；`root` SSH。当前用户还配置了 Wi‑Fi 静态入口，见 status |
+| Wi‑Fi / 蓝牙 | **可用**：ath11k QCA6390 `wlp1s0` 扫描成功并已连接至用户的 WiFi；蓝牙 hci0 `UP RUNNING`，扫描发现设备 |
+| Ubuntu / Phosh | Ubuntu 26.04.1 arm64 + `ubuntu-desktop-minimal`；apt 官方 Phosh 0.54.0/Phoc 0.54.0，`graphical.target` 默认自动启动，Pixman 渲染 |
+| 电量 / 充电 | BQ27541：93%、8.69V、约 35°C；MP2650 CHG_EN 角色门控，5V 输入实测 Full/截止；标准 PD 9V/12V 固定档待测 |
+| 根文件系统 | ext4 `/dev/sda14` 扩展为 219G；rootfs 固件：linux-firmware-qualcomm-wireless + 解压后的 QCA6390 amss/m3/board-2 与 BT htbtfw20/htnv20（并放入 initramfs） |
+| 原厂 Android 回滚 | 精确 OTA 原厂 boot/dtbo/vbmeta 已备份，仍可通过 boot 分区恢复；本次未重刷 dtbo/vbmeta |
+
+## 工程范围
+
+- 以 Linux **7.3.10** 上游源码为基线，建立 OnePlus 9R 的设备树、内核配置与必要驱动补丁。
+- 复用 SM8250 公共主线驱动与 K40S/Y700 的工程方法，但所有板级电气/时序参数必须重新
+  以本机 `LE2100` 的原厂证据为准。
+- 准备可重复的交叉编译、启动镜像打包和 Ubuntu 26.04.1 ARM64 + 最新版 Phosh 的根文件系统/
+  安装流程。
+- 如果没有足够本机证据或尚未通过验证，明确标为计划/阻塞，不夸大进度。
+
+## 目录
+
+| 路径 | 用途 |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) | 协作与硬件安全规则，新会话先读 |
+| [docs/safety.md](docs/safety.md) | 硬件安全最高原则详版 |
+| [docs/status.md](docs/status.md) | 当前状态、证据、时间线 |
+| [docs/references.md](docs/references.md) | 参考工程/上游链接/commit |
+| `docs/research-*.md` | 分专项调研报告（由实际完成情况更新） |
+| `patches/` | 本工程对 v7.3.10 的补丁（纳入版本管理前需逐项安全审计） |
+| `scripts/` | 可重复的本地构建/打包/证据提取脚本（不操作真机分区，除非另有明确说明） |
+| `kernel/` | 配置、DTS 摘要/设备参数审计等文本；大型源码在 WSL/外部参考目录 |
+| `artifacts/` | 本地镜像、日志、固件快照等，忽略提交 |
+
+## 参考工程与事实纠正
+
+- 本机是 `lemonades` / `OnePlus9R_CH` / `LE2100`；`OnePlus9R` 不是普通 OnePlus 9
+  （`lemonade`）或 9 Pro（`lemonadep`），不能直接套用。
+- 用户原先怀疑一加未公开第一代 9R 内核源码；**实际核查发现 OnePlusOSS 已公开多个
+  SM8250 分支（含 `oneplus/sm8250_u_14.0.0_op9r` 的 kernel 与 modules/devicetree）**，
+  并定位到 `LE2100_14.0.0.605(CN01)` 的 exact 提交。用户已明确：**一切板级参数以官方
+  源码/精确 OTA 证据对齐**，社区实现只参考驱动结构与代码。
+- 已参考的本地工程：`D:\GitHub\linux-7.3`、`D:\GitHub\K40S`、`D:\GitHub\Y700`、
+  `D:\GitHub\nura-sm8250-linux-community-ref`；新克隆的 lemonades 专属参考列在
+  [docs/references.md](docs/references.md)。直接线索 `minhtritt1996/lemonades-linux`
+  与 `divyam234/linux`+`dotfiles` 仅作实现参考（前者假设 A/B，不适用于本机）。
+
+## 计划里程碑（均未完成者保持未完成）
+
+1. 立项与安全基线：README/AGENTS/safety/status/references，确认无破坏性操作。**已做**
+2. 证据归档：提取精确 OTA 的 DTB/DTBO/分区证据；定位并检出官方 exact-605 源码。**已做**
+3. 融合 K40S/Y700/nura/社区 lemonades 实现，形成官方参数审计清单；minhtritt 的完整 release DTS 因含未经本机审计的充电/功放/regulator/PDO 参数**不作为启动基线**。**进行中**
+4. 从上游 v7.3.10 建立独立 clone、最小设备树与保守配置，构建镜像。**已完成**
+5. 真机最小启动验证：**已通过**（v17 到 initramfs、USB ACM 串口、UFS、simpledrm）。根因修复为 `gpio-reserved-ranges = <28 4>, <40 4>`。**已完成**
+6. 逐步启用已核对的外设；面板/DSI/触摸、GPU、音频、Wi‑Fi/蓝牙、Modem、充电等仍未启用。**进行中**
+7. 生成 Ubuntu 26.04.1 ARM64 + 最新版 Phosh rootfs 并实机安装：**已安装并自动启动**；Phosh 桌面仍因显示/GPU/触摸与 rootfs schema 缺口不可用。**进行中**
+
+## 构建与真机操作
+
+对手机的任何刷写/启动写入仍须遵守 [AGENTS.md](AGENTS.md) 的逐次授权与硬件安全规则；
+**不得重新上锁 Bootloader**。已验证的最小启动链路、串口连接方法、镜像哈希和回滚方法见
+[docs/status.md](docs/status.md)。任何硬件参数审计记录都先写入 `docs/`，再进入代码。

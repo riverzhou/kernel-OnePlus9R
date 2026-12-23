@@ -1,0 +1,110 @@
+#!/bin/busybox sh
+# OnePlus 9R tool initramfs: RNDIS-first + ACM configfs gadget, then make
+# THIS PROCESS an interactive PID 1 shell on ttyGS0.  The shell can write the
+# compressed Ubuntu rootfs into /dev/sda14 (userdata) and finally exec
+# switch_root into the installed rootfs.  No other partition is written here.
+
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+BB=/bin/busybox
+
+$BB mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+$BB mkdir -p /dev/pts /proc /sys /sys/kernel/config /run /tmp /newroot /var /var/lib /var/lib/misc
+$BB mount -t devpts devpts /dev/pts 2>/dev/null || true
+$BB mount -t proc proc /proc 2>/dev/null || true
+$BB mount -t sysfs sysfs /sys 2>/dev/null || true
+$BB mount -t configfs none /sys/kernel/config 2>/dev/null || true
+$BB --install -s /bin 2>/dev/null || true
+
+log() {
+    $BB echo "OP9R-TOOL: $*" > /dev/kmsg 2>/dev/null || true
+    $BB echo "OP9R-TOOL: $*" > /dev/tty0 2>/dev/null || true
+}
+
+log "tool initramfs start; configuring RNDIS + ACM"
+
+# Legacy g_serial is disabled by cmdline g_serial.enable=0 for this boot so
+# configfs owns the UDC.  Build a CDC composite with RNDIS FIRST so Windows
+# binds its in-box RNDIS driver; ACM is the second interface.
+G=/sys/kernel/config/usb_gadget/op9r
+$BB mkdir -p "$G"
+$BB sh -c '
+    G=/sys/kernel/config/usb_gadget/op9r
+    cd "$G" || exit 1
+    echo 0x1d6b > idVendor
+    echo 0x0106 > idProduct
+    echo 0x0200 > bcdUSB
+    echo 0x0100 > bcdDevice
+    echo 0xEF > bDeviceClass
+    echo 0x02 > bDeviceSubClass
+    echo 0x01 > bDeviceProtocol
+    mkdir -p strings/0x409
+    echo op9r-tool-net-01 > strings/0x409/serialnumber
+    echo OnePlus > strings/0x409/manufacturer
+    echo "OnePlus 9R tool USB net" > strings/0x409/product
+    mkdir -p configs/c.1/strings/0x409
+    echo "RNDIS Network + ACM Serial" > configs/c.1/strings/0x409/configuration
+    echo 250 > configs/c.1/MaxPower
+    mkdir -p functions/rndis.usb0 || exit 1
+    echo RNDIS > functions/rndis.usb0/os_desc/interface.rndis/compatible_id || exit 1
+    echo 5162001 > functions/rndis.usb0/os_desc/interface.rndis/sub_compatible_id || exit 1
+    echo 02:1a:2b:00:00:01 > functions/rndis.usb0/host_addr || exit 1
+    echo 02:1a:2b:00:00:02 > functions/rndis.usb0/dev_addr || exit 1
+    ln -sf functions/rndis.usb0 configs/c.1/rndis.usb0 || exit 1
+    mkdir -p functions/acm.usb0 || exit 1
+    ln -sf functions/acm.usb0 configs/c.1/acm.usb0 || exit 1
+    echo 0xcd > os_desc/b_vendor_code
+    echo MSFT100 > os_desc/qw_sign
+    echo 1 > os_desc/use
+    ln -s configs/c.1 os_desc/c.1 2>/dev/null || true
+    exit 0
+'
+rc=$?
+if [ "$rc" -ne 0 ]; then
+    log "gadget configfs setup failed rc=$rc"
+else
+    log "gadget functions linked (RNDIS first, ACM second)"
+fi
+
+UDC=""
+n=0
+while [ "$n" -lt 30 ]; do
+    UDC=$($BB ls /sys/class/udc 2>/dev/null | $BB head -n 1)
+    [ -n "$UDC" ] && break
+    $BB sleep 0.2
+    n=$((n + 1))
+done
+if [ -n "$UDC" ]; then
+    $BB echo "$UDC" > "$G/UDC" 2>/dev/null || true
+    log "UDC $UDC bound"
+else
+    log "ERROR no UDC found"
+fi
+
+# Wait for the RNDIS netdev and configure the private link.  The host side is
+# assigned 172.16.42.2/24 manually; no default route/DNS or external network.
+n=0
+while [ "$n" -lt 50 ] && [ ! -d /sys/class/net/usb0 ]; do
+    $BB sleep 0.2
+    n=$((n + 1))
+done
+if [ -d /sys/class/net/usb0 ]; then
+    $BB ifconfig usb0 172.16.42.1 netmask 255.255.255.0 up 2>/dev/null || true
+    log "usb0 configured at 172.16.42.1/24"
+else
+    log "ERROR usb0 netdev not found"
+fi
+
+n=0
+while [ "$n" -lt 100 ] && [ ! -c /dev/ttyGS0 ]; do
+    $BB sleep 0.1
+    n=$((n + 1))
+done
+
+log "tool shell ready: use wget to fetch rootfs; then write /dev/sda14 and exec switch_root"
+if [ -c /dev/ttyGS0 ]; then
+    # Keep PID1 as the interactive shell so its final `exec switch_root` works.
+    exec $BB sh -i 0</dev/ttyGS0 1>/dev/ttyGS0 2>&1
+fi
+
+log "ERROR ttyGS0 absent; falling back to tty0 shell"
+exec $BB sh -i 0</dev/tty0 1>/dev/tty0 2>&1

@@ -1,0 +1,23 @@
+#cloud-config
+# NoCloud seed used only for the throw-away ARM64 builder VM.
+# __SSH_PUBKEY__ is replaced by scripts/build-phosh-rootfs.sh with a key that is
+# generated in the WSL work directory. No key or password is stored in the repo.
+hostname: op9r-builder
+manage_etc_hosts: true
+users:
+  - name: builder
+    gecos: op9r builder
+    groups: [sudo]
+    shell: /bin/bash
+    lock_passwd: true
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys:
+      - __SSH_PUBKEY__
+ssh_pwauth: false
+disable_root: true
+package_update: false
+package_upgrade: false
+packages: []
+runcmd:
+  - [ sh, -c, "echo cloud-init-ready > /tmp/op9r-ready" ]
+  - [ sh, -c, "mkdir -p /mnt/host; mount -t 9p -o trans=virtio,version=9p2000.L hostshare /mnt/host 2>/tmp/op9r-9p.err || true" ]

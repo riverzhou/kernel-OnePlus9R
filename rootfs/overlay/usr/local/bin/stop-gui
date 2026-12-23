@@ -1,0 +1,3 @@
+#!/bin/sh
+# Temporary text/network mode; the default target remains graphical.target.
+exec systemctl isolate multi-user.target

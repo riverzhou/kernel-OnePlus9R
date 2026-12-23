@@ -1,0 +1,13 @@
+# SHA-256 of the upstream Phosh 0.59.0 stack source tarballs used for this build
+# (retrieved 2026-12-23 from https://sources.phosh.mobi/releases/ and the
+# wlroots 0.20.2 release tarball from gitlab.freedesktop.org).
+# The first seven .sha256sum files are the upstream-published checksums; the
+# wlroots hash was computed from the official release tarball.
+ae5962be7eda678ffba7b598bbb955682c5b220048cc4ee518cf9a524e4a58fb  phosh-0.59.0.tar.xz
+ae64eada4ff6b81fe1558d8c7626a3b182fefb0ee87235f97945ba2fec96e5b6  phoc-0.59.0.tar.xz
+064d95c66dd56833cdbf38cfe7bd778f52df47f591bc2c95d2bd68b62a8b8aa7  gmobile-0.7.5.tar.xz
+80c567d2ed4efb2cfa6b077f22c7a710d9c78ba4e185a75e8694001114af0733  wlroots-0.20.2.tar.gz
+97f9d40201ba758f4ef6cea69e36fe7c9bde7fb942ba431e2cd1d6440c64638f  phosh-osk-stevia-0.59.0.tar.xz
+72433593a9d61658765fb6c6240403765c6ac19a83573f23d76cfd8c335b91d1  xdg-desktop-portal-phosh-0.59.0.tar.xz
+7cc9ab37efa218f392f3bc3b02ef621049eb69c6efeba2cb7f4e236c4ab79b89  phosh-mobile-settings-0.59.0.tar.xz
+4460c20cfcf68b994a5ee206ed15fc19ad312f16c96075186e83b0e3f4aa48a5  wayland-protocols-1.50.tar.xz

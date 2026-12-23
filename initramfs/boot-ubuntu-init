@@ -1,0 +1,42 @@
+#!/bin/busybox sh
+# OnePlus 9R first-stage boot: mount the Ubuntu arm64 rootfs on UFS userdata
+# and exec its systemd.  If anything is missing, stay in the diagnostic
+# initramfs (with the g_serial ttyGS0 console) instead of boot looping.
+
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+BB=/bin/busybox
+
+$BB mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+$BB mkdir -p /dev/pts /proc /sys /sys/kernel/config /run /tmp /newroot
+$BB mount -t devpts devpts /dev/pts 2>/dev/null || true
+$BB mount -t proc proc /proc 2>/dev/null || true
+$BB mount -t sysfs sysfs /sys 2>/dev/null || true
+$BB --install -s /bin 2>/dev/null || true
+
+log() {
+    $BB echo "LEMONADES-BOOT: $*" > /dev/kmsg 2>/dev/null || true
+    $BB echo "LEMONADES-BOOT: $*" > /dev/tty0 2>/dev/null || true
+}
+
+log "mounting Ubuntu rootfs from UFS /dev/sda14 (userdata)"
+n=0
+while [ ! -b /dev/sda14 ] && [ "$n" -lt 100 ]; do
+    $BB sleep 0.2
+    n=$((n + 1))
+done
+
+if ! $BB mount -t ext4 -o rw,noatime /dev/sda14 /newroot 2>/dev/null; then
+    log "ERROR: cannot mount /dev/sda14 as ext4; staying in initramfs"
+    while :; do $BB sleep 3600; done
+fi
+
+log "rootfs mounted; switching to /newroot/sbin/init"
+for d in dev proc sys; do
+    $BB mkdir -p "/newroot/$d"
+    $BB mount --move "/$d" "/newroot/$d" 2>/dev/null || $BB mount --bind "/$d" "/newroot/$d" 2>/dev/null || true
+done
+
+exec $BB switch_root /newroot /sbin/init
+
+log "ERROR: switch_root returned"
+while :; do $BB sleep 3600; done
