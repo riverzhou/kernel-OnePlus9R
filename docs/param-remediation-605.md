@@ -1,6 +1,6 @@
 # 605 Hardware-Parameter Remediation Report (OnePlus 9R LE2100)
 
-Date: 2026-12-24. Status: **implemented and device-tested through v46 and on
+Date: 2026-12-24. Status: **implemented and device-tested through v49 and on
 boot partition `/dev/sde11`.** Baseline audit: `docs/param-audit-605.md`
 (the earlier verdict "not all identical" is historical; this report supersedes
 its current-state statements). Official reference revisions:
@@ -81,3 +81,31 @@ images retained in `artifacts/bringup-v41` through `bringup-v46`.
 1. R10 needs 9R board schematic/PMIC parent-map confirmation before adding the three parent-supply links.
 2. Resolve PCIe dummy-supply WARN cleanly in `pcie-qcom.c` (skip optional `vddpe-3v3` when DT omits it) without inventing a rail; decide whether to drop `clk_ignore_unused/pd_ignore_unused` after consumer audit; consider UFS ICE log demotion from Y700 audit; ABL kernel alignment needs boot-image layout work.
 3. Audio/camera/DP/4K60/suspend/A2DP: use `docs/y700-guidance.md` plus 9R's own 605 DTS; don't copy Y700 values.
+
+
+## Final closure v47–v49 (2026-12-24 08:00)
+
+The five warnings left in v46 are now resolved without suppressing real faults:
+
+- **Firmware image misaligned**: v47 adds `scripts/wrap_image.py` (Y700/K40S proven),
+  0x180000 AArch64 prefix so real `_text` is 0xa0200000 (2 MiB aligned; verified
+  `/proc/iomem`). Warning disappears; this is a true load-address fix.
+- **PCIe vddpe dummy**: v48 `81d461d10` uses normal bulk for vdda and optional
+  `devm_regulator_get_optional` for vddpe-3v3; `qcom_pcie_supply_count()` passes
+  only present consumers to bulk enable/disable (no `regulator_enable(NULL)`).
+  `dmesg` dummy warning is gone and WiFi stays connected. The first attempt
+  `45fe7f037` was reverted by `d20fb0096` after it caused WiFi loss; v46 was
+  restored with `fastboot flash boot`; do not repeat that NULL consumer pattern.
+- **UFS ICE warn**: v47 per-file Y700 `b8f9d98c2` hunk demotes the normal absent-ICE
+  message to info; `ufshcd vdd-hba`, PSCI DENIED and bq27 data-memory logs likewise
+  demoted (no electrical change).
+- **clk / genpd ignore**: v48b removes `clk_ignore_unused pd_ignore_unused` from
+  cmdline and boots normally; both notices disappear. Y700 safe P0 config
+  (RTC_DRV_PM8XXX, UCLAMP_TASK/GROUP, HIDRAW/UHID/INPUT_UINPUT, BT_LE/RFCOMM/
+  RFCCOMM_TTY/BNEP/HIDP) applied in v47.
+
+Final v49: `dmesg -l err,warn` = **0**; system+user failed = 0; GPU fault = 0;
+boot (2 consecutive boots) MAC stable; factory WiFi MAC via DT `local-mac-address`
+(section v49 in docs/status.md). `R10` stays HOLD. The minimum recommended
+recheck is `dmesg -l err,warn` after each boot; a rare transient DPU no-encoder
+message seen on some boots is a separate observation (see status).

@@ -407,3 +407,36 @@ vdda-phy=L18/vdda-pll=L9. Readback at v46: L2C 1280, L11C 3104, L14A 1800,
 L18 912mV; computed vrefresh=120Hz; WiFi/BT/touch/Charging OK; 5 WARN remain
 (misaligned image, pcie dummy vddpe, UFS ICE, clk/genpd ignore). R10 parent
 links (no 605 evidence) not applied. Full docs/param-remediation-605.md.
+
+
+## 18. v47: Y700 warning demotions, P0 config, aligned Image; PCIe optional first attempt
+
+Y700 b8f9d98c2 per-file generic cleanup was applied to 9R: ufs-qcom ICE warn->info,
+ufshcd-pltfrm optional vdd-hba info->dbg, PSCI DENIED/NOT_SUPPORTED info->debug,
+bq27 data-memory warn->dbg. P0 config =y: RTC_DRV_PM8XXX, UCLAMP_TASK/GROUP,
+HIDRAW/UHID/INPUT_UINPUT, BT_LE/RFCOMM/RFCOMM_TTY/BNEP/HIDP.
+Y700/K40S wrap_image.py adds a 0x180000 AArch64 branch prefix so real _text lands
+at 0xa0200000; /proc/iomem confirms and the firmware alignment warning is gone.
+First PCIe optional-vddpe attempt (45fe7f037) stored NULL consumer and caused
+regulator_enable(NULL) -> WiFi lost; reverted by d20fb0096, v46 restored via
+fastboot flash boot. Never repeat a NULL regulator_bulk_data.consumer.
+
+## 19. v48/v48b: safe optional PCIe and no ignore_unused flags
+
+81d461d10: vdda normal bulk; vddpe-3v3 devm_regulator_get_optional; bulk
+enable/disable count from qcom_pcie_supply_count() so absent vddpe is skipped.
+This removed the pcie dummy warning and WiFi stayed connected. v48b repacked
+the same Image without clk_ignore_unused/pd_ignore_unused in cmdline; boot was
+normal and both ignore warnings disappeared. Result dmesg err,warn=0 on v48b.
+
+## 20. v49: fixed WiFi MAC via DT local-mac-address
+
+QCA6390 firmware returns a different 00:03:7F:12:xx:xx via WMI ready event each
+boot (observed 4C4C/7272/5959); addr_assign_type=0 and ethtool -P show it as
+permanent. NM cloned-mac-address changes only the netdev address and caused
+WPA CONN_FAILED in v47 when it differed from the firmware WMI MAC. Added
+local-mac-address on wifi@0 (factory WiFi MAC; BT local-bd-address is its LAA
+form). ath11k_mac_register() reads it via device_get_mac_address() before the
+firmware MAC. After two reboots MAC is unchanged, WiFi connected; NM profile
+cloned-mac-address is empty. Final v49: dmesg err,warn=0, system+user failed=0,
+GPU fault=0, boot ~5.6s, kernel code a0200000.

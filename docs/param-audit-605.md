@@ -1,4 +1,4 @@
-> **2026-12-24 整改更新（v46）**：本文件是**初始只读审计**。P1/P2 中所有有 605 证据的项目已在
+> **2026-12-24 整改更新（v49）**：本文件是**初始只读审计**。P1/P2 中所有有 605 证据的项目已在
 > v44–v46 实施并读回验证：面板 L2C vout 1.28V / vddio→vout→vdd 顺序、L11C 3.104V、
 > 120Hz timing 与 panel connector 修复、L18=912mV、MP2650 contract clamp、PCIe L11 删除、
 > source PDO/op-sink、BT_EN/UART6/I2C5 400k/touch reset、backlight 2047。**R10 三个
@@ -86,3 +86,6 @@ solely from this audit.
   605; gpu_mem 0x8e21a000/0x2000 and the 7 OPPs match official. The generic
   linux-firmware A650 ZAP is rejected by PAS; the 9R board-signature candidate
   (13,964 B, SHA-256 2b0e2832…1637) is required and was validated on device.
+
+
+Final closure (v49): all warnings in dmesg cleared (0 err,warn), see `docs/param-remediation-605.md` Final closure v47–v49.

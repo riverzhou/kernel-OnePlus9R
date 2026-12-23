@@ -773,8 +773,8 @@ Y700 canonical 与 resolved 的差别是 `olddefconfig` 自动补/改的（LTO �
 | K40S 型 display-clock early reset（非 Y700 数值；9R GPIO75 SOUTH tile）+ clk orphan fix + fresh fbdev | **已在 v42 `8ef553fbd` 实机验证**：无 DSI PLL WARN、无启动花屏日志、warn 127→4；显示正常 |
 | 9R `OSM_L3=y` + CPU7 3.1872GHz OPP (Y700 同款 SM8250-AC tuple) | **已在 v40–v41 完成并验证**，CPU DVFS 可用 |
 | FUSE=y / Landlock / portal / accounts-daemon / rtkit / ModemManager / calls-daemon | **已在 v43–v44 用户态/kernel 修复**；user/system failed=0，boot 8.5→4.4s（v44），当前 v46 约 5s 以内 |
-| Y700 `b8f9d98c2` 的 UFS ICE warn→info、ufshcd-pltfrm、psci、bq27xxx 逐文件补丁 | **尚未采用**；当前仅剩 UFS ICE 一条（以及 pcie dummy 等 5 条 WARN）；下轮可逐文件审计采用 |
-| RTC_DRV_PM8XXX=y、UCLAMP_TASK/UCLAMP_TASK_GROUP=y、HIDRAW/UHID/INPUT_UINPUT、BT_LE/BT_RFCOMM/BT_BNEP/BT_HIDP | **尚未采用**；列在后续配置线（suspend/BLE HID/A2DP 前提） |
+| Y700 `b8f9d98c2` 的 UFS ICE warn→info、ufshcd-pltfrm、psci、bq27xxx 逐文件补丁 | **v47 已逐文件采用**（无数值变更）；v49 `dmesg err,warn=0` |
+| RTC_DRV_PM8XXX=y、UCLAMP_TASK/UCLAMP_TASK_GROUP=y、HIDRAW/UHID/INPUT_UINPUT、BT_LE/BT_RFCOMM/BT_BNEP/BT_HIDP | **v47 已全部 =y 采用**（suspend/BLE HID/A2DP 的前提） |
 | 音频 `SND_SOC_QCOM/QDSP6/WCD938X/SWR/SM8250` 多层 `=m` → `=y` + 通用 Q6DSP 10 个 commits | **尚未采用**；9R 目前无 audio card（callaudiod no card、phosh 无 mixer ports），是下一步最大功能缺口 |
 | Camera `VIDEO_QCOM_CAMSS/SM_CAMCC_8250/I2C_QCOM_CCI/...=y`，DMABUF_HEAPS_SYSTEM=y | **尚未采用**；9R 605 camera sensor/拓扑未审，先别开 ISP |
 | 视频 IRIS/VENUS config（Y700 经验） | **尚未采用** |

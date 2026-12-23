@@ -24,10 +24,14 @@ The authoritative working tree is WSL `/home/river/op9r/linux`, branch
 | `de181606e` | `fix: align safe 605 hardware parameters and panel mode selector (remediation stage 1)` |
 | `e11b44d4d` | `fix: use stock 120Hz panel timing and normal backlight range (remediation stage 2)` |
 | `037134e1c` | `fix: align panel power rails/sequence and USB3 QMP L18 to official 605 (remediation stage 3)` |
+| `45fe7f037` | `fix: adopt Y700 safe warning/config experience, optional pcie vddpe, and aligned Image wrapper` |
+| `d20fb0096` | `revert: drop unsafe optional vddpe change (NULL regulator_enable crash)` |
+| `81d461d10` | `fix: optional vddpe supply without NULL bulk enable (safe retry)` |
+| `58637f296` | `fix: pin QCA6390 WiFi MAC to factory mail from DT local-mac-address` |
 
 Files:
 
-- `op9r-7.3.10-bringup-full.patch` — all eighteen commits from upstream v7.3.10.
+- `op9r-7.3.10-bringup-full.patch` — all twenty-two commits from upstream v7.3.10.
 - `op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch` — commits after
   `4f76d7114` only (display, touch, USB3, charging/PD policy, WiFi/BT, power key,
   TCPM protocol fixes, Adreno GPU, CPU DVFS, power key DTS, BT debug).
@@ -120,11 +124,11 @@ Files:
   source directory is `artifacts/initramfs-firmware` and
   `scripts/wsl/build-initramfs.sh` gained `EXTRA_FIRMWARE=...`.
 
-## Verified (v46, 2026-12-24)
+## Verified (v49, 2026-12-24)
 
-- boot v46 SHA `e8b2e96883712b863040f8f57eb7395f929c1eefd951de164e30ef0ad4079960`
-  (Image `460c1c89589f907d7659fa4a357ebae4779640cba91840fc1a56b3cc58ac83e7`,
-  DTB `689a6cbdab3c84fe9a0d29bdcedea9bff06070c9bdc9b39770c5a68ee4c53ad1`)
+- boot v49 SHA `443f10022ffb95e40dbb97469b370504ec617584c327be2baa7bb73c204d227a`
+  (Image `f4087ba6e3c55d49b484c58ce7753c15529636d5e32fe22a63fb7d169b8a47c3`,
+  DTB `cf1fe3f53a6051451d2e612a510eb3d20aa0a41dc56a1fe1aebeac9f365142a1`)
   boots Ubuntu; MSM DRM panel + S3908 touch + apt official Phosh 0.54 auto GUI.
 - WiFi `wlp1s0` ath11k hw2.0 scans and connects; Bluetooth hci0 `UP RUNNING`
   at the locally administered DT address and scans devices.
