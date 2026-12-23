@@ -64,6 +64,8 @@
   qca/htbtfw20.tlv、qca/htnv20.bin、regulatory.db* 已打入
   `/home/river/op9r/out/initramfs-ubuntu-wifi.cpio.gz`；源目录 `artifacts/initramfs-firmware`；
   build-initramfs.sh 支持 `EXTRA_FIRMWARE=...`。rootfs 的 firmware 需解密 `.zst` 为普通 .bin。
+- **网络管理 / 冷启动自动 WiFi（2026-12-24 追加）**：NetworkManager 管理有线与 WiFi，`systemd-networkd` 与旧 usb0 networkd/unmanaged 规则已禁用/移除；不要再用 networkd 管有线。WiFi profile 不要绑定 `802-11-wireless.mac-address`（QCA6390 固件 MAC 每次启动会变，NM 会拒绝连接）；用 `wifi.cloned-mac-address` 固定 MAC，netplan 只保留名称 match 与其 macaddress。已物理拔掉有线冷启动实测：39.5s 回 WiFi SSH，`graphical.target`/Phosh 自动、WiFi 自动连接，无需 nmcli up。用户更正：K40S/Y700 旧无有线冷启动不进 GUI 是有线由 networkd 管而不是 NM 管导致，不是 ttyGS0；我们的 initramfs 无 ttyGS0/ACM 等待。日志/证据见 docs/status.md。
+- **关机卡顿修复（2026-12-24 追加）**：apt Phosh 0.54 用 PAMName=login 时 phoc 在 session-N.scope；真实 shutdown 中 phoc 退出后 `gnome-session-init-worker phosh` 残留，scope 默认等 90s。已在 `/etc/systemd/system.conf.d/90-op9r-shutdown-timeout.conf` 设 `DefaultTimeoutStopSec=15s`（overlay 同样包含）；实测上一 boot 日志 `Stopping timed out. Killing.` → SIGKILL gnome-session-init-worker → `Reached target reboot.target`，无手动强制。不要把这个 timeout 删掉。
 - **电量/充电已实机验证**：BQ27541 `bq27541-0`（i2c16）上报容量/电压/电流/温度；
   MP2650 `mp2650-charger`（i2c5，社区驱动 + 我们的 role gate），`charge_behaviour=auto`
   默认 95% start / 100% end（100 不设软件容量上限，MP2650 硬件 CC/CV/EOC/复充）。

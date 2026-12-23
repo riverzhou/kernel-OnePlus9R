@@ -1,6 +1,6 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-24 01:15（Asia/Shanghai）
+最后更新：2026-12-24 01:35（Asia/Shanghai）
 
 ## 当前阶段（2026-12-24 最终实机状态）
 
@@ -8,6 +8,17 @@
 `32fd69d6d451d4fe6bc03e853bbcac8435d670c281a5fbebc5fc793723202985`，96 MiB），Linux
 7.3.10-lemonades-bringup；WSL 独立树提交到 **`7d04ceb16`**（`bd2eb6d90` → `4f76d7114`
 → `5b00df775` → `7d04ceb16`）。dtbo 仍全零，vbmeta 仍禁用验证；Bootloader 未重锁。
+
+
+### 2026-12-24 01:30 追加：NetworkManager、WiFi 自动连接和关机卡顿（v35，无新内核）
+
+- **K40S/Y700 归因更正**：用户说明它们“拔有线冷启动不进 GUI”是因为有线由 **systemd-networkd** 连、未正确交给 NetworkManager 管，不是 ttyGS0。我们 9R 的实测：`nmcli device` 显示 `enx...` = ethernet/connected/`Wired connection 1`，`networkctl list` 全 `unmanaged`；澄清后把遗留 usb0 配置清掉：删除 `/etc/NetworkManager/conf.d/20-op9r-unmanaged-usb0.conf`、`/etc/systemd/network/10-op9r-usb0.network`，`systemctl disable --now systemd-networkd.service systemd-networkd.socket systemd-networkd-varlink.socket systemd-networkd-resolve-hook.socket`。现在 `systemd-networkd` inactive+disabled，NetworkManager 统一管有线/WiFi/usb0；USB 网卡插回会由 NM 的 `Wired connection 1` 自动管理。repo overlay/脚本已同步移除这些文件/引用。
+- **无有线冷启动 WiFi 不自动连的根因**：`wlp1s0` 的固件 MAC 每次 boot 会变（观察到不同 MAC），但 NM WiFi profile 有 `802-11-wireless.mac-address`（netplan `match.macaddress`）并被 PIN 到旧 MAC。NM 日志明确：`Connection '...' is not available on device wlp1s0 because profile is not compatible with device (device MAC address does not match the profile)`，所以 GUI/autoconnect 都被拒。K40S 用 DTS `wifi@0 local-mac-address`，但主线 ath11k 在 `ab->pdevs_macaddr_valid` 为 true 时用 QMI `pdev->mac_addr`（`ath11k_mac_register()`），只有 fallback 才读 DT 地址；本机 QMI pdev MAC 有效且变化，所以 DT 方案不可靠。改在 **NetworkManager**：`nmcli connection modify <wifi-profile> 802-11-wireless.mac-address "" 802-11-wireless.cloned-mac-address <fixed-address>`。执行后 netplan 生成无 `match.macaddress`，WiFi 段 `macaddress:` 固定；`nmcli connection up` 后 wlp1s0 固定 MAC、保留原 DHCP lease。
+- **冷启动验证**：先临时在 NM 把 `enx...` 标 unmanaged（等效无有线）并设 150s rollback 服务，重启：39.1s 后经 WiFi SSH 入口可连上新 boot；NM 日志自动 4-way handshake→DHCP→`Activation: successful`；去除测试规则后，**物理拔掉 USB Ethernet NIC** 再通过 WiFi SSH reboot：**39.5s** 回新 boot；`graphical.target active`、`phosh.service active`、`gdm3/display-manager inactive`、`wlp1s0:wifi:connected`、固定 MAC、默认路由走 WiFi，**无需手动 nmcli up**。此物理无有线 cold boot 已实测成功。networkd 均 inactive。
+- **关机卡顿根因（已复现）**：通过 `systemctl --no-block stop phosh.service` 复现 `deactivating (stop-sigterm)`；MainPID `phoc` 实际在 **`session-N.scope`** 的 cgroup（PAMName=login），phosh.service cgroup TasksCurrent=0，stop-sigterm 不能直接杀 phoc。实际 shutdown 日志中 phoc 退出（phosh `Error reading events from display: Broken pipe`）后，session scope 仍不空；比照 cgroup 成员，残留在 scope 的是 **`gnome-session-init-worker phosh`**（当前 PID 8645；多次 boot 不同 PID），session scope 默认 `TimeoutStopSec=90s`，所以表现卡关机。旧 boot 日志：`Stopping session-1.scope`/`Session 1 logged out. Waiting for processes to exit.` 后长时间无 `reboot.target`。
+- **修复**：写 `/etc/systemd/system.conf.d/90-op9r-shutdown-timeout.conf` →
+  `[Manager] DefaultTimeoutStopSec=15s`（overlay 已含），正常服务照常停，残留 session scope 15s 后 SIGKILL。实测后续物理无有线 cold boot via SSH 39.5s 返回，上一 boot journal 明确：`session-1.scope: Stopping timed out. Killing.` → `Killing process 1205 (gnome-session-i) with signal SIGKILL` → `Reached target reboot.target - System Reboot.`。无需手动强关；kernel/Phosh 包无需改动。
+- 相关证据（ignored）：`artifacts/prev-boot-shutdown.log`（失败 boot）、当前 boot journal、`artifacts/bt-dyndbg.log`。真实 MAC/SSID/IP/端口不写入仓库。
 
 ### 已达成的实机结果
 

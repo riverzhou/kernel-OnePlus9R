@@ -25,16 +25,15 @@ esac
 echo "=== applying overlay from $SHARE/overlay"
 cp -a "$SHARE/overlay/." /
 chown -R root:root /etc/op9r /usr/lib/op9r /etc/motd.d /etc/NetworkManager/conf.d \
-  /etc/systemd/network /etc/systemd/system/op9r-firstboot.service \
-  /etc/systemd/system/phosh.service /etc/systemd/system/ssh.service.d /etc/ssh/sshd_config.d/10-op9r-key-only.conf
+  /etc/systemd/system/op9r-firstboot.service \
+  /etc/systemd/system/ssh.service.d /etc/ssh/sshd_config.d/10-op9r-key-only.conf
 chmod 0755 /usr/lib/op9r/op9r-firstboot.sh
-for d in /etc/op9r /etc/motd.d /etc/systemd/network /etc/NetworkManager/conf.d          /etc/systemd/system/ssh.service.d /usr/lib/op9r; do
+for d in /etc/op9r /etc/motd.d /etc/NetworkManager/conf.d /etc/systemd/system/ssh.service.d /usr/lib/op9r; do
   chmod 0755 "$d"
 done
 chmod 0644 /etc/op9r/README /etc/op9r/firstboot-pending /etc/motd.d/10-op9r /etc/fstab \
-  /etc/hostname /etc/hosts /etc/NetworkManager/conf.d/20-op9r-unmanaged-usb0.conf \
-  /etc/systemd/network/10-op9r-usb0.network /etc/systemd/system/op9r-firstboot.service \
-  /etc/systemd/system/phosh.service /etc/systemd/system/ssh.service.d/10-op9r-hostkeys.conf /etc/ssh/sshd_config.d/10-op9r-key-only.conf
+  /etc/hostname /etc/hosts /etc/systemd/system/op9r-firstboot.service \
+  /etc/systemd/system/ssh.service.d/10-op9r-hostkeys.conf /etc/ssh/sshd_config.d/10-op9r-key-only.conf
 chmod 0644 /etc/op9r/README
 
 # ---------------------------------------------------------------- users
@@ -74,7 +73,6 @@ echo "=== configuring systemd units"
 systemctl daemon-reload
 systemctl --no-reload set-default graphical.target
 systemctl --no-reload enable phosh.service op9r-firstboot.service serial-getty@ttyMSM0.service
-systemctl --no-reload enable systemd-networkd.service 2>/dev/null || true
 if systemctl cat NetworkManager.service >/dev/null 2>&1; then systemctl --no-reload enable NetworkManager.service; fi
 # Not needed on the 9R (or not useful), and in some cases they block boot.
 for u in \

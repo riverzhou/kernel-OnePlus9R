@@ -93,13 +93,74 @@ the v35 DTB.  The device tree carries a locally administered `local-bd-address` 
 device Wi-Fi MAC (literal in DTS).  Without it the stock NVM placeholder `00:00:00:00:5A:AD`
 leaves hci0 DOWN RAW and BlueZ shows no controller.
 
-## 4. User-space network note
+## 4. Network ownership, WiFi autoconnect and shutdown on the live device
 
-The user later configured their own Wi-Fi static SSH entry and disconnected
-the USB Ethernet NIC; their address/port/credentials are intentionally not
-recorded in this repository.  The Wi-Fi interface is `wlp1s0`, managed by
-NetworkManager.  The USB wired NIC profile remains present but is disabled by
-the user; do not assume `.109` is reachable.
+### 4.1 NetworkManager owns all networking
+
+- Verified on LE2100: `nmcli -f GENERAL.TYPE,GENERAL.STATE,GENERAL.CONNECTION device show`
+  showed `enx...` as **ethernet / connected / `Wired connection 1`**, while
+  `networkctl list` showed every interface `unmanaged`.  The USB Ethernet NIC is
+  therefore NetworkManager-managed, not networkd-managed.
+- The old rootfs contained a leftover RNDIS `usb0` networkd config and a
+  NetworkManager `unmanaged-devices=interface-name:usb0` exception.  Both files
+  have been removed from the live rootfs and from this overlay;
+  `systemd-networkd.service` and its sockets were disabled/stopped and
+  `systemctl is-enabled systemd-networkd` is now `disabled` (inactive).
+  NetworkManager is the sole network manager for wired, WiFi and any future
+  usb0 gadget.
+- K40S/Y700 note: the owner clarified the earlier no-wired cold-boot GUI issue
+  there came from their wired NIC being connected via systemd-networkd instead
+  of NetworkManager.  It is **not** a ttyGS0 problem on this device.  Our
+  `initramfs/boot-ubuntu-init` contains no RNDIS/ACM/ttyGS0 opens or waits; the
+  cold-boot tests below passed without wiring.
+
+### 4.2 Fixed WiFi MAC and autoconnect after a no-wired cold boot
+
+- Observed: `wlp1s0`'s firmware-generated MAC changed between boots, while the
+  NetworkManager WiFi profile had a PINNED MAC (`802-11-wireless.mac-address`,
+  reflected in netplan as `match.macaddress`).  NM then logged:
+  `Connection '...' is not available on device wlp1s0 because profile is not
+  compatible with device (device MAC address does not match the profile)`.
+  The interface existed and scanned, but NM rejected both autoconnect and GUI
+  connection attempts.
+- K40S added `local-mac-address` in `wifi@0`.  In current ath11k the QMI
+  `pdev->mac_addr` is used when `ab->pdevs_macaddr_valid` is true; the DT
+  address is only a fallback in `ath11k_mac_register()`.  Our live device has a
+  valid firmware pdev MAC (and it changes), so the robust fix is in NM:
+  ```sh
+  nmcli connection modify <wifi-profile>       802-11-wireless.mac-address ""       802-11-wireless.cloned-mac-address <fixed-locally-administered-mac>
+  ```
+  This rewrote the NM-generated netplan: no `match.macaddress`; the WiFi
+  section now has `macaddress: "<fixed-locally-administered-mac>"`.  After
+  `nmcli connection up`, `wlp1s0` uses the fixed MAC and keeps its DHCP lease.
+  (The real profile name/MAC are user-specific and not recorded here.)
+- Cold-boot verification (v35, 2026-12-24):
+  1. first with a temporary NetworkManager rule making `enx...` unmanaged and
+     a 150 s auto-rollback service (removed after success);
+  2. then with the USB Ethernet NIC **physically unplugged** and no temporary
+     rule.  After `systemctl reboot`, the phone returned over WiFi SSH in **39.5 s**
+     on a new boot id.  `graphical.target active`, `phosh.service active`,
+     `gdm3 inactive`, `wlp1s0:wifi:connected`, default route via WiFi, fixed
+     MAC retained.  No manual `nmcli connection up` was needed; NM's journal
+     shows automatic 4-way handshake, DHCP and `Activation: successful`.
+- If wired is absent at boot, WiFi now autoconnects without user interaction.
+  If wired is present, NetworkManager manages both interfaces.
+- Shutdown hang found/fixed with this test: `phoc` runs in
+  `session-N.scope` because of `PAMName=login`; after it exits during
+  shutdown, **`gnome-session-init-worker phosh`** remains in that session
+  scope.  The scope waited its 90 s default timeout.  We reproduced it with
+  `systemctl --no-block stop phosh.service` and found the waiting process in
+  `/proc/<phoc>/cgroup` plus the user-manager logs.  On the successful reboot,
+  the previous-boot journal shows:
+  `session-1.scope: Stopping timed out. Killing.` → `Killing process ... (gnome-session-i) with signal SIGKILL`
+  → `Reached target reboot.target - System Reboot.`
+- Fix installed in `/etc/systemd/system.conf.d/90-op9r-shutdown-timeout.conf`
+  (also in this overlay): `[Manager] DefaultTimeoutStopSec=15s`.  This gives
+  normal services time to stop, then force-kills the leftover
+  gnome-session-init-worker after 15 s.  The physical no-wired cold boot above
+  completed automatically in 39.5 s (including reboot/boot) with no manual
+  force.  There was no need to change the kernel or the Phosh packages for
+  this.
 
 ## 5. Charging state
 

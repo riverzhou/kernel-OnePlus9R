@@ -41,8 +41,11 @@ Never copy a private host key or password into a shared image.
 
 Networking
 ----------
-usb0 is managed by systemd-networkd (DHCPv4 + IPv6 link-local; no hard-coded
-address). Wi-Fi/WWAN and other interfaces are left to NetworkManager for Phosh.
+All networking (USB Ethernet, Wi-Fi, and the legacy RNDIS usb0 gadget if ever
+used) is managed by NetworkManager.  systemd-networkd and its sockets are
+disabled; there is no unmanaged-devices exception.  The final device uses a
+fixed Wi-Fi MAC via NetworkManager (wifi.cloned-mac-address), because the
+QCA6390 firmware gives a different random MAC on each cold boot.
 ModemManager is disabled until a real modem driver exists on the 9R.
 
 Hardware scope
