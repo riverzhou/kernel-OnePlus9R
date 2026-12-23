@@ -37,11 +37,11 @@
 
 - **设备**：OnePlus9R / `lemonades` / LE2100 / SM8250-AC，8GB；Bootloader 解锁，保持解锁。
   精确 605 OTA、官方源码、参数审计与历史失败记录见 status/safety；不要把其它机型的数值照搬。
-- **当前内核：v35，Linux 7.3.10-lemonades-bringup**。WSL 独立树提交
+- **当前内核：v37，Linux 7.3.10-lemonades-bringup**。WSL 独立树提交
   `bd2eb6d90`（最小构建）→ `4f76d7114`（USB2 serial）→ `5b00df775`（MSM DRM/AMB655X
   display、S3908 touch、USB3 host）→ `7d04ceb16`（BQ27541/MP2650 charging、QCA6390
-  WiFi+BT）。补丁导出在 `patches/op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch`。
-  v35 boot padded SHA `32fd69d6…` 已写入 boot 分区；dtbo 全零、vbmeta 禁用验证（未变）。
+  WiFi+BT）→ `d86f072ff`（PM8150 power key）→ `acdf040e1`（MP2650 PD ICL/FCC policy）。补丁导出在 `patches/op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch`。
+  v37 boot padded SHA `e26d536c…`（boot-v37-final.img）已写入 boot 分区；dtbo 全零、vbmeta 禁用验证（未变）。
 - **系统：Ubuntu 26.04.1 LTS arm64** 在 `/dev/sda14`，ext4 219G；已安装
   `ubuntu-desktop-minimal`。**图形栈是 apt 官方 Phosh 0.54.0 / Phoc 0.54.0 /
   phosh-osk-stevia 0.53.0 / phosh-mobile-settings 0.53.0**，不是自编译 0.59；
@@ -70,10 +70,12 @@
   MP2650 `mp2650-charger`（i2c5，社区驱动 + 我们的 role gate），`charge_behaviour=auto`
   默认 95% start / 100% end（100 不设软件容量上限，MP2650 硬件 CC/CV/EOC/复充）。
   **只允许 `USB_ROLE_DEVICE` (Type‑C sink) 时 CHG_EN；USB host/NIC 必须 inhibit**，不要
-  绕过。不写充电电压/电流寄存器。已用一加原厂非 PD 充电头在 5V 下看到电流 +72mA→≈0、
+  绕过。v35 时只写 CHG_EN/REG09 watchdog；v37 起仅按官方 605 PD policy 写 REG00/REG0F 输入限流与 REG02 快充电流（仅 PD+sink+16–45°C，否则恢复 probe 默认 1.5A/0.3A），不写 float 电压/校准。已用一加原厂非 PD 充电头在 5V 下看到电流 +72mA→≈0、
   MP2650 Full/Not charging 的 CV/EOC 行为（容量读数 93%，8.69V，约 35°C）。
 - **PD 边界**：标准 USB‑PD 固定 sink PDO 已按官方 605 写入：5V/3A(15W)、9V/3A(27W)、
   12V/2.25A(27W)；PPS、Warp 65W 等私有协议暂不实现。**9V/3A=27W 固定 PD 档已于 2026-12-24 01:45 用 Y700 同款 PD 充电头实测成功**（tcpm 9,000,000µV / 3,000,000µA，MP2650 Charging，BQ 92%/8.696V/+123mA/33.9°C，稳定 20s、零 typec 错误；`usb_type=[PD_PPS]` 是源带 PPS APDO 的分类，我们的 sink-pdos 只有 Fixed PDO、实际未请求 PPS）。**12V/2.25A 档尚未单独验证**；原厂头/PC 是 5V 非 PD，通用 C 口头没有 CC/VBUS。继续前先读 status 最新段和提示。
+- **v37 电源键/唤醒（2026-12-24）**：DTS 启用 `&pon_pwrkey { status="okay"; };`，canonical config 加 `CONFIG_POWER_RESET_QCOM_PON=y` 与 `CONFIG_INPUT_PM8941_PWRKEY=y`；启动后 `pm8941_pwrkey` input（KEY_POWER, event0）出现。GSettings（用户 phosh）设 `org.gnome.settings-daemon.plugins.power power-button-action='nothing'`、`sleep-inactive-ac-type='nothing'`、`sleep-inactive-battery-type='nothing'`；实测 `ScreenSaver.SetActive(true)` 后 `bl_power=4`，短按物理电源键 → `bl_power=0`、屏幕亮、sleep/suspend/hibernate.target 全 inactive。不要再把 power-button-action 设回 interactive 或自动 suspend。
+- **v37 MP2650 PD 输入/充电限流 policy（2026-12-24）**：Y700 SMB5 有按 PD 合约写 ICL/FCC 的 policy，我们的 MP2650 原来只切 CHG_EN。v37 读官方 605 `kona-mtp.dtsi`：`input_current_charger_ma=2000`、`pd_input_current_charger_ma=3000`、`temp_normal_fastchg_current_ma=1100`、`pd_temp_normal_fastchg_current_ma=3000`、normal 16–45°C；在 `USB_ROLE_DEVICE`+PD+temp 16–45°C 时写 REG00/REG0F=输入 `min(3A, tcpm CURRENT_MAX)`、REG02=3A，否则恢复 probe 默认（实测 1.5A/0.3A）。不写 float 电压。实测 REG00/0F/02=0x3C、dmesg `PD policy: input=3000mA charge=3000mA`、BQ Charging 90–91%/+60..127mA；高电量 CV 下没测到 3A 电池电流，低电量高功率仍待验证。
 - **尚未启用**：GPU 加速、音频、摄像头、Modem、厂商专有快充/PPS。`ubuntu-desktop-minimal`
   已安装；桌面元包/Phosh 的官方 apt 版本已可用，不要再从源编译 Phosh。
 - **隐私**：用户设置的 Wi‑Fi 静态入口/地址、SSH 端口、密码、主机 IP 不写入仓库；会话里

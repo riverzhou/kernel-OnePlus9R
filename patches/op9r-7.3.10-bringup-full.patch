@@ -1,7 +1,7 @@
 From bd2eb6d908e73aa00fe0ede9df77b3daedca9cb5 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Wed, 23 Dec 2026 19:24:19 +0800
-Subject: [PATCH 1/4] arm64: dts: qcom: add minimal OnePlus 9R build for Linux
+Subject: [PATCH 1/6] arm64: dts: qcom: add minimal OnePlus 9R build for Linux
  7.3.10
 
 Starts from pristine upstream v7.3.10. DTS uses exact OTA LE2100_14.0.0.605 selected DTB/DTBO data and OnePlusOSS exact-605 source for reserved memory, machine IDs, UFS supplies and regulator bounds. Initial bringup keeps charger, panel, touch, audio, radio and DSP drivers off.
@@ -470,7 +470,7 @@ index 000000000..50c80a630
 From 4f76d71145ee8fb472bb891bd22cb238315e0edd Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Wed, 23 Dec 2026 22:05:36 +0800
-Subject: [PATCH 2/4] arm64: dts: qcom: lemonades: add USB2 serial and reserve
+Subject: [PATCH 2/6] arm64: dts: qcom: lemonades: add USB2 serial and reserve
  GPIO banks
 
 ---
@@ -612,7 +612,7 @@ index 50c80a630..4399caf88 100644
 From 5b00df775c04df08784b3813e2de9998627c114a Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 00:05:42 +0800
-Subject: [PATCH 3/4] arm64: dts: qcom: lemonades: add MSM display, S3908 touch
+Subject: [PATCH 3/6] arm64: dts: qcom: lemonades: add MSM display, S3908 touch
  and USB3 host
 
 Adapt the display/touch patches from minhtritt1996/lemonades-linux (panel-samsung-amb655x, Synaptics S3908, DSI clock guard, optional GPU regulators, DPU LMS selection) to Linux 7.3.10. Board supplies, reset/IRQ, pinctrl and PDO/current limits come from the exact LE2100_14.0.0.605 CN01 DTB and OnePlusOSS 605 source. Remove simple-framebuffer and build MSM DRM/DSI with PM8150B TCPM, USB3 QMP PHY, VBUS regulator and common USB NIC drivers. Kernel logo is disabled.
@@ -2333,7 +2333,7 @@ index 000000000..48fdb2958
 From 7d04ceb1688b4781f1912029cc23b4adb8f76f19 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 01:10:28 +0800
-Subject: [PATCH 4/4] arm64: dts: qcom: lemonades: add safe charging, QCA6390
+Subject: [PATCH 4/6] arm64: dts: qcom: lemonades: add safe charging, QCA6390
  WiFi and Bluetooth
 
 Charging: expose BQ27541 on i2c16 and MP2650 CHG_EN gate on i2c5. The community MP2650 driver is extended with DWC3 role-switch gating (only USB_ROLE_DEVICE/sink may charge) and 95% start / 100% end; CC/CV/EOC/recharge remain in charger hardware. No charge voltage/current registers are written.
@@ -3138,6 +3138,334 @@ index 000000000..5a4023583
 +
 +MODULE_DESCRIPTION("MPS MP2650 2S Charge Limit & Battery Bypass Driver");
 +MODULE_LICENSE("GPL");
+-- 
+2.43.0
+
+
+From d86f072ff3e400f27ce53ad4cf8ffddf16a62db2 Mon Sep 17 00:00:00 2001
+From: OnePlus9R Bring-up <op9r@localhost>
+Date: Thu, 24 Dec 2026 02:36:46 +0800
+Subject: [PATCH 5/6] arm64: dts: qcom: lemonades: enable PM8150 power key
+
+Enable the mainline pm8941-pwrkey child of PM8150 PON (KEY_POWER). Build in qcom-pon and pwrkey so the weakey input device exists; tested: pressing the physical power button wakes a DPMS-blanked screen. No electrical setting is changed.
+---
+ arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts | 11 +++++++++++
+ arch/arm64/configs/lemonades-bringup.config           |  4 ++++
+ 2 files changed, 15 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+index 24d04d2ad..3a72510b5 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
++++ b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+@@ -910,3 +910,14 @@ bluetooth {
+ 		vddrfa1p7-supply = <&vreg_pmu_rfa_1p7>;
+ 	};
+ };
++
++/*
++ * PM8150 PON physical power key.  The mainline pm8941-pwrkey driver is already
++ * built-in (CONFIG_INPUT_PM8941_PWRKEY=y); only the child node is disabled in
++ * pm8150.dtsi.  Enabling it exposes KEY_POWER as an input device; it does not
++ * alter any PMIC voltage, current or power sequencing register.  Phosh/GSD
++ * power-button/suspend policy is configured in userspace.
++ */
++&pon_pwrkey {
++	status = "okay";
++};
+diff --git a/arch/arm64/configs/lemonades-bringup.config b/arch/arm64/configs/lemonades-bringup.config
+index 4d7a9024f..7141e5576 100644
+--- a/arch/arm64/configs/lemonades-bringup.config
++++ b/arch/arm64/configs/lemonades-bringup.config
+@@ -139,3 +139,7 @@ CONFIG_BT=y
+ CONFIG_BT_QCA=y
+ CONFIG_BT_HCIUART=y
+ CONFIG_BT_HCIUART_QCA=y
++
++CONFIG_POWER_RESET_QCOM_PON=y
++
++CONFIG_INPUT_PM8941_PWRKEY=y
+-- 
+2.43.0
+
+
+From acdf040e1e1ac2d93c408f48e474f164ebd80657 Mon Sep 17 00:00:00 2001
+From: OnePlus9R Bring-up <op9r@localhost>
+Date: Thu, 24 Dec 2026 02:36:47 +0800
+Subject: [PATCH 6/6] power: supply: mp2650: apply official 605 PD input and
+ fast-charge limits
+
+On the 9R the MP2650 stays at bootloader defaults REG00/REG0F=1.5A and REG02=0.3A, unlike Y700 whose SMB5 policy sets ICL/FCC from PD contract. Add a 5s policy: only with USB_ROLE_DEVICE, TCPM online, a PD contract (USB_TYPE), and BQ27541 at 16..45C, set REG00/REG0F to min(3A, CURRENT_MAX) and REG02 to the official qcom,pd_temp_normal_fastchg_current_ma=3A. Else restore probe-time boot defaults. Values derive from exact LE2100 605 kona-mtp.dtsi; float voltage is not written. Tested: 9V/3A PD, regs 0x3C/0x3C/0x3C, BQ Charging positive current.
+---
+ drivers/power/supply/mps_mp2650_charger.c | 196 +++++++++++++++++++++-
+ 1 file changed, 190 insertions(+), 6 deletions(-)
+
+diff --git a/drivers/power/supply/mps_mp2650_charger.c b/drivers/power/supply/mps_mp2650_charger.c
+index 5a4023583..8d908afc5 100644
+--- a/drivers/power/supply/mps_mp2650_charger.c
++++ b/drivers/power/supply/mps_mp2650_charger.c
+@@ -27,6 +27,17 @@
+ #define MP2650_REG_CTRL0		0x08
+ #define MP2650_CHG_EN_BIT		BIT(4)
+ 
++#define MP2650_REG_INPUT_LIMIT1		0x00
++#define MP2650_REG_CHG_CURRENT		0x02
++#define MP2650_REG_INPUT_LIMIT2		0x0f
++#define MP2650_CURRENT_LIMIT_MASK	GENMASK(6, 0)
++
++#define MP2650_LIMIT_STEP_MA		50
++#define MP2650_BASE_TEMP_MIN		160	/* 16.0 C, official normal range */
++#define MP2650_BASE_TEMP_MAX		450	/* 45.0 C, start of warm range */
++#define MP2650_PD_ICL_MA		3000	/* official PD input limit */
++#define MP2650_PD_FCC_MA		3000	/* official PD normal-temp fast charge */
++
+ #define MP2650_REG_CTRL1		0x09
+ #define MP2650_WTD_TIMER_MASK		GENMASK(5, 4)
+ 
+@@ -38,9 +49,11 @@
+ #define MP2650_CHG_STAT_FAST_CHARGE	BIT(3)
+ #define MP2650_CHG_STAT_TERMINATED	(BIT(3) | BIT(2))
+ 
+-#define POLL_INTERVAL_MS		15000
++#define POLL_INTERVAL_MS		5000
+ #define DEFAULT_START_THRESHOLD		95
+ #define DEFAULT_END_THRESHOLD		100
++#define TCPM_PSY_NAME \
++	"tcpm-source-psy-c440000.spmi:pmic@2:typec@1500"
+ 
+ struct mp2650_charger {
+ 	struct i2c_client *client;
+@@ -53,6 +66,9 @@ struct mp2650_charger {
+ 	int start_threshold;
+ 	int end_threshold;
+ 	bool limit_inhibited;
++	u8 base_ilim1;
++	u8 base_ilim2;
++	u8 base_ichg;
+ };
+ 
+ static int mp2650_update_bits(struct i2c_client *client, u8 reg, u8 mask, u8 val)
+@@ -89,6 +105,158 @@ static int mp2650_read_battery_capacity(void)
+ 	return val.intval;
+ }
+ 
++static int mp2650_read_battery_temp(void)
++{
++	struct power_supply *bat;
++	union power_supply_propval val;
++	int ret;
++
++	bat = power_supply_get_by_name("bq27541-0");
++	if (!bat)
++		return -ENODEV;
++
++	ret = power_supply_get_property(bat, POWER_SUPPLY_PROP_TEMP, &val);
++	power_supply_put(bat);
++	if (ret < 0)
++		return ret;
++
++	return val.intval;
++}
++
++static int mp2650_update_bits_verified(struct i2c_client *client, u8 reg,
++				       u8 mask, u8 val)
++{
++	int ret, cur;
++
++	ret = mp2650_update_bits(client, reg, mask, val);
++	if (ret < 0)
++		return ret;
++
++	cur = i2c_smbus_read_byte_data(client, reg);
++	if (cur < 0)
++		return cur;
++	if ((cur & mask) != (val & mask)) {
++		dev_err(&client->dev,
++			"REG%02x readback 0x%02x != wanted 0x%02x (mask 0x%02x)\n",
++			reg, cur, val & mask, mask);
++		return -EIO;
++	}
++	return 0;
++}
++
++/*
++ * OnePlus 9R official 605 charging DTS values:
++ *   qcom,pd_input_current_charger_ma = <3000>;
++ *   qcom,pd_temp_normal_fastchg_current_ma = <3000>;
++ *   normal-battery range 16..45 C (qcom,normal_bat_decidegc=160,
++ *                                 qcom,warm_bat_decidegc=450).
++ * The MP2650 needs these written over I2C; the bootloader/defaults leave
++ * REG00/REG0F at 1.5 A and REG02 at 0.3 A on this board.  Y700's SMB5 policy
++ * has the equivalent ICL/FCC step; the MP2650 has REG00/0F and REG02.
++ * Only the input limit and fast-charge current are raised, only while a PD
++ * contract is active and the gauge reports the official normal temperature
++ * window.  Float voltage is deliberately NOT changed by this driver.
++ * Outside that window (or without PD) restore the values read at probe.
++ */
++static int mp2650_apply_power_policy_locked(struct mp2650_charger *chg,
++					    bool *changed)
++{
++	struct power_supply *tcpm;
++	union power_supply_propval val;
++	int usb_type = 0, online = 0, max_ua = 0, temp;
++	unsigned int ilim1 = chg->base_ilim1;
++	unsigned int ilim2 = chg->base_ilim2;
++	unsigned int ichg = chg->base_ichg;
++	unsigned int max_ma;
++	bool pd, fast, changed_now = false;
++	int ret = 0;
++
++	if (changed)
++		*changed = false;
++
++	tcpm = power_supply_get_by_name(TCPM_PSY_NAME);
++	if (!tcpm)
++		return -ENODEV;
++
++	if (power_supply_get_property(tcpm, POWER_SUPPLY_PROP_ONLINE, &val) == 0)
++		online = val.intval;
++	if (power_supply_get_property(tcpm, POWER_SUPPLY_PROP_USB_TYPE, &val) == 0)
++		usb_type = val.intval;
++	if (power_supply_get_property(tcpm, POWER_SUPPLY_PROP_CURRENT_MAX, &val) == 0)
++		max_ua = val.intval;
++	power_supply_put(tcpm);
++
++	pd = usb_type == POWER_SUPPLY_USB_TYPE_PD ||
++	     usb_type == POWER_SUPPLY_USB_TYPE_PD_PPS ||
++	     usb_type == POWER_SUPPLY_USB_TYPE_PD_SPR_AVS ||
++	     usb_type == POWER_SUPPLY_USB_TYPE_PD_PPS_SPR_AVS;
++
++	temp = mp2650_read_battery_temp();
++	fast = online && pd && temp >= MP2650_BASE_TEMP_MIN &&
++	       temp < MP2650_BASE_TEMP_MAX &&
++	       usb_role_switch_get_role(chg->role_sw) == USB_ROLE_DEVICE;
++
++	if (fast) {
++		/* Stay within the advertised contract and the 3 A sink PDO. */
++		max_ma = max_ua > 0 ? max_ua / 1000 : MP2650_PD_ICL_MA;
++		if (max_ma > MP2650_PD_ICL_MA)
++			max_ma = MP2650_PD_ICL_MA;
++		max_ma = (max_ma / MP2650_LIMIT_STEP_MA) * MP2650_LIMIT_STEP_MA;
++		if (max_ma < 500)
++			max_ma = 500;
++		ilim1 = max_ma / MP2650_LIMIT_STEP_MA;
++		ilim2 = ilim1;
++		ichg = MP2650_PD_FCC_MA / MP2650_LIMIT_STEP_MA;
++	}
++
++	{
++		int cur00 = i2c_smbus_read_byte_data(chg->client, MP2650_REG_INPUT_LIMIT1);
++		int cur0f = i2c_smbus_read_byte_data(chg->client, MP2650_REG_INPUT_LIMIT2);
++		int cur02 = i2c_smbus_read_byte_data(chg->client, MP2650_REG_CHG_CURRENT);
++		bool will_change;
++
++		if (cur00 < 0 || cur0f < 0 || cur02 < 0)
++			return -EIO;
++		will_change = ((cur00 & MP2650_CURRENT_LIMIT_MASK) !=
++			       (ilim1 & MP2650_CURRENT_LIMIT_MASK)) ||
++			      ((cur0f & MP2650_CURRENT_LIMIT_MASK) !=
++			       (ilim2 & MP2650_CURRENT_LIMIT_MASK)) ||
++			      ((cur02 & 0xff) != (ichg & 0xff));
++		changed_now = will_change;
++		if (changed_now && changed)
++			*changed = true;
++	}
++
++	ret = mp2650_update_bits_verified(chg->client, MP2650_REG_INPUT_LIMIT1,
++					  MP2650_CURRENT_LIMIT_MASK,
++					  ilim1 & MP2650_CURRENT_LIMIT_MASK);
++	if (ret)
++		return ret;
++	ret = mp2650_update_bits_verified(chg->client, MP2650_REG_INPUT_LIMIT2,
++					  MP2650_CURRENT_LIMIT_MASK,
++					  ilim2 & MP2650_CURRENT_LIMIT_MASK);
++	if (ret)
++		return ret;
++	ret = mp2650_update_bits_verified(chg->client, MP2650_REG_CHG_CURRENT,
++					  0xff, ichg & 0xff);
++	if (ret)
++		return ret;
++
++	if (changed_now) {
++		if (fast)
++			dev_info(&chg->client->dev,
++				"PD policy: input=%umA charge=%umA temp=%d (0.1C)\n",
++				ilim1 * MP2650_LIMIT_STEP_MA,
++				ichg * MP2650_LIMIT_STEP_MA, temp);
++		else
++			dev_info(&chg->client->dev,
++				"non-PD/out-of-range: restore boot ICL=%umA FCC=%umA (online=%d pd=%d temp=%d)\n",
++				ilim1 * MP2650_LIMIT_STEP_MA,
++				ichg * MP2650_LIMIT_STEP_MA, online, pd, temp);
++	}
++	return 0;
++}
++
+ static int mp2650_evaluate_locked(struct mp2650_charger *chg, bool *changed)
+ {
+ 	int cap, reg08, verify, ret;
+@@ -157,7 +325,7 @@ static void mp2650_poll_work(struct work_struct *work)
+ {
+ 	struct mp2650_charger *chg =
+ 		container_of(work, struct mp2650_charger, poll_work.work);
+-	bool changed = false;
++	bool changed = false, policy_changed = false;
+ 	int ret;
+ 
+ 	mutex_lock(&chg->lock);
+@@ -168,9 +336,13 @@ static void mp2650_poll_work(struct work_struct *work)
+ 		dev_warn_ratelimited(&chg->client->dev,
+ 				     "failed to disable watchdog: %d\n", ret);
+ 	mp2650_evaluate_locked(chg, &changed);
++	ret = mp2650_apply_power_policy_locked(chg, &policy_changed);
++	if (ret < 0)
++		dev_warn_ratelimited(&chg->client->dev,
++				     "PD input/charge policy failed: %d\n", ret);
+ 	mutex_unlock(&chg->lock);
+ 
+-	if (changed)
++	if (changed || policy_changed)
+ 		power_supply_changed(chg->psy);
+ 
+ 	schedule_delayed_work(&chg->poll_work, msecs_to_jiffies(POLL_INTERVAL_MS));
+@@ -349,7 +521,7 @@ static int mp2650_charger_probe(struct i2c_client *client)
+ 	struct power_supply_config psy_cfg = {};
+ 	struct mp2650_charger *chg;
+ 	struct device_node *sw_np;
+-	int reg08, reg13, ret;
++	int reg08, reg13, reg00, reg02, reg0f, ret;
+ 
+ 	reg08 = i2c_smbus_read_byte_data(client, MP2650_REG_CTRL0);
+ 	if (reg08 < 0)
+@@ -369,6 +541,16 @@ static int mp2650_charger_probe(struct i2c_client *client)
+ 	chg->behaviour = POWER_SUPPLY_CHARGE_BEHAVIOUR_AUTO;
+ 	chg->start_threshold = DEFAULT_START_THRESHOLD;
+ 	chg->end_threshold = DEFAULT_END_THRESHOLD;
++
++	reg00 = i2c_smbus_read_byte_data(client, MP2650_REG_INPUT_LIMIT1);
++	reg02 = i2c_smbus_read_byte_data(client, MP2650_REG_CHG_CURRENT);
++	reg0f = i2c_smbus_read_byte_data(client, MP2650_REG_INPUT_LIMIT2);
++	if (reg00 < 0 || reg02 < 0 || reg0f < 0)
++		return dev_err_probe(&client->dev, -EIO,
++				     "failed to read MP2650 current-limit defaults\n");
++	chg->base_ilim1 = reg00 & MP2650_CURRENT_LIMIT_MASK;
++	chg->base_ilim2 = reg0f & MP2650_CURRENT_LIMIT_MASK;
++	chg->base_ichg = reg02 & 0xff;
+ 	mutex_init(&chg->lock);
+ 	INIT_DELAYED_WORK(&chg->poll_work, mp2650_poll_work);
+ 
+@@ -407,8 +589,10 @@ static int mp2650_charger_probe(struct i2c_client *client)
+ 	schedule_delayed_work(&chg->poll_work, msecs_to_jiffies(2000));
+ 
+ 	dev_info(&client->dev,
+-		 "MPS MP2650 charge limit ready (REG08=0x%02x REG13=0x%02x, default %d%%-%d%%)\n",
+-		 reg08, reg13, chg->start_threshold, chg->end_threshold);
++		 "MPS MP2650 charge limit ready (REG08=0x%02x REG13=0x%02x, default %d%%-%d%%, boot ICL=%umA FCC=%umA)\n",
++		 reg08, reg13, chg->start_threshold, chg->end_threshold,
++		 chg->base_ilim1 * MP2650_LIMIT_STEP_MA,
++		 chg->base_ichg * MP2650_LIMIT_STEP_MA);
+ 	return 0;
+ }
+ 
 -- 
 2.43.0
 

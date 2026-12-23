@@ -10,8 +10,8 @@
 
 ## 当前状态
 
-**最终实机状态（2026-12-24，v35，Linux 7.3.10-lemonades-bringup）**：OnePlus 9R LE2100 运行自建
-主线 Linux 7.3.10（WSL 树提交 `bd2eb6d90` → `4f76d7114` → `5b00df775` → `7d04ceb16`）
+**最终实机状态（2026-12-24，v37，Linux 7.3.10-lemonades-bringup）**：OnePlus 9R LE2100 运行自建
+主线 Linux 7.3.10（WSL 树提交 `bd2eb6d90` → `4f76d7114` → `5b00df775` → `7d04ceb16` → `d86f072ff` → `acdf040e1`）
 与 Ubuntu 26.04.1 LTS arm64 rootfs（userdata 219G）。图形栈已从自编译 Phosh 0.59 切回
 **Ubuntu archive apt 官方 `phosh 0.54.0` / `phoc 0.54.0` / `phosh-osk-stevia 0.53.0` /
 `phosh-mobile-settings 0.53.0`**；自编译的 /usr/local 栈已彻底删除。`ubuntu-desktop-minimal`
@@ -34,12 +34,14 @@ Wi‑Fi 6（ath11k `wlp1s0`）与蓝牙（`hci0`，本地管理地址由本机 W
 **双口充电器最终结果（2026-12-24 02:06）**：同一只双口的 A2C 口 5V/3A 正常充电；C2C 口用旧线时只协商到 9V/3A 但 MP2650 Not charging/BQ 放电；**换一根新的 C2C 线后（有约 1.5 分钟启动延迟）MP2650 Charging、BQ +88→52–61mA 正向充电稳定 30s**（9V/3A、33.6°C、92%）。结论：旧 C2C 线故障，C 口和 PD 栈正常。
 
 **最终 PD A/B（2026-12-24 01:59）**：换回之前能用的 Y700 PD 头后，`tcpm=9V/3A`，MP2650 `Charging`，BQ **+184→187mA / Charging / 92% / 34.1°C**，确认手机侧 27W PD 实际充电正常。双口 Charger 旧 C2C 线的带载问题已在 02:06 换线后解决。
+**v37 追加（2026-12-24 02:40）**：MP2650 驱动按官方 605 的 PD 值新增输入限流/快充电流 policy：仅在 `USB_ROLE_DEVICE` + PD 合约 + BQ27541 温度 16–45°C 时，写 REG00/REG0F 输入限流 `min(3A, tcpm CURRENT_MAX)`、REG02 快充 3A；否则恢复 probe 默认 1.5A/0.3A。**不写 float 电压（REG04）**。已实测 9V/3A PD 下 REG00/0F/02=0x3C、MP2650 状态 Charging、BQ Charging（90–91%，+60–127mA；高电量 CV 尾段，低电量 3A 快充未实测）。同时启用 PM8150 `pon_pwrkey`，`pm8941_pwrkey` 输入已出现；GSettings 设 `power-button-action='nothing'`、`sleep-inactive-ac-type='nothing'`、`sleep-inactive-battery-type='nothing'`；实测短按电源键点亮息屏（bl_power 4→0），sleep/suspend 未激活。boot v37 padded SHA-256 `e26d536c…`。
+
 **安全/限制**：GPUs/Adreno 加速、音频、摄像头、Modem、厂商专有 Warp 快充与 PPS 未启用。
 标准 USB‑PD 固定 sink PDO 已写入（5V/3A=15W、9V/3A=27W、12V/2.25A=27W，来自官方 605
 `qcom,default-sink-caps`）；已用原厂非 PD 充电头做过 5V 输入下 MP2650 到 Full 的 CV
 尾段电流衰减/EOC 截止实测。**9V/3A=27W 固定 PD 档已用 Y700 同款 PD 充电头实测成功**（2026-12-24 01:45；`tcpm=9,000,000µV/3,000,000µA`）；12V/2.25A 档未单独验证。充电驱动只在 USB role-switch 报告 `USB_ROLE_DEVICE`（Type‑C sink）时允许
 CHG_EN，USB host 的 NIC 模式自动禁止；默认 95% start / 100% end，100 表示不设软件容量上限，
-由 MP2650 硬件完成 CC/CV/EOC 与复充；不写充电电压/电流寄存器，也没有厂商专有协议驱动。
+由 MP2650 硬件完成 CC/CV/EOC 与复充；v37 起只按官方 605 PD policy 写 REG00/REG0F 输入限流与 REG02 快充电流（条件为 PD+sink+16–45°C，否则恢复引导默认 1.5A/0.3A），不写 float 电压或校准，也没有厂商专有协议/PPS 驱动。
 详细证据、每一步失败与修复见 [docs/status.md](docs/status.md)。
 
 | 项目 | 实机状态（2026-12-24） |
@@ -47,7 +49,7 @@ CHG_EN，USB host 的 NIC 模式自动禁止；默认 95% start / 100% end，100
 | Bootloader | 已解锁，保持解锁；未重锁，未改引导关键分区 |
 | 官方源码证据 | OnePlusOSS op9r exact-605 公开提交 `98d452c`（内核）/`9f7e396`（DT）已核对 |
 | 主线源码 | WSL 独立 clone，基底 Linux 7.3.10 `ea5adf2e9e93`；本工程 4 个提交，见 `patches/` |
-| 当前 boot | **v35**，96 MiB padded，SHA-256 `32fd69d6d451d4fe6bc03e853bbcac8435d670c281a5fbebc5fc793723202985`；全零 dtbo + 禁用验证 vbmeta |
+| 当前 boot | **v37**，96 MiB padded，SHA-256 `e26d536c3df86b387746a9395dc414b98189c7f573ee6f28dbae10184b0ba404`；全零 dtbo + 禁用验证 vbmeta |
 | 显示 / 触摸 | **可用**：MSM DRM + DSI AMB655X（`msmdrmfb`，`card0-DSI-1 connected/enabled`），S3908 `event0` 触摸，真实 Phosh 画面已确认 |
 | USB / 网络 | **可用**：USB3 SuperSpeed host，AX88179A `cdc_ncm` 1000Mbps；`root` SSH。当前用户还配置了 Wi‑Fi 静态入口，见 status |
 | Wi‑Fi / 蓝牙 | **可用**：ath11k QCA6390 `wlp1s0` 扫描成功并已连接至用户的 WiFi；蓝牙 hci0 `UP RUNNING`，扫描发现设备 |

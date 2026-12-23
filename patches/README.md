@@ -10,12 +10,14 @@ The authoritative working tree is WSL `/home/river/op9r/linux`, branch
 | `4f76d7114` | `arm64: dts: qcom: lemonades: add USB2 serial and reserve GPIO banks` |
 | `5b00df775` | `arm64: dts: qcom: lemonades: add MSM display, S3908 touch and USB3 host` |
 | `7d04ceb16` | `arm64: dts: qcom: lemonades: add safe charging, QCA6390 WiFi and Bluetooth` |
+| `d86f072ff` | `arm64: dts: qcom: lemonades: enable PM8150 power key` |
+| `acdf040e1` | `power: supply: mp2650: apply official 605 PD input and fast-charge limits` |
 
 Files:
 
-- `op9r-7.3.10-bringup-full.patch` — all four commits from upstream v7.3.10.
+- `op9r-7.3.10-bringup-full.patch` — all six commits from upstream v7.3.10.
 - `op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch` — commits after
-  `4f76d7114` only (display, touch, USB3, charging, WiFi/BT).
+  `4f76d7114` only (display, touch, USB3, charging/PD policy, WiFi/BT, power key).
 
 ## Provenance and audit notes
 
@@ -33,15 +35,25 @@ Files:
   (5V/3A, 9V/3A, 12V/2.25A); source role is 5V/3A for the attached NIC.
   No DisplayPort alt-mode.  This is mainline QMP/DWC3 and needs no vendor
   protocol driver for 5V host mode.
-- **Charging** — `drivers/power/supply/mps_mp2650_charger.c` is the
-  minhtritt patch 0015 driver (GPL-2.0-only), with two local changes: defaults
-  95% start / 100% end, and DWC3 role-switch gating so CHG_EN can only be
+  **Charging** — `drivers/power/supply/mps_mp2650_charger.c` is the
+  minhtritt patch 0015 driver (GPL-2.0-only), with local defaults
+  95% start / 100% end and DWC3 role-switch gating so CHG_EN can only be
   enabled when `usb_role_switch_get_role()==USB_ROLE_DEVICE`.
-  `usb_1_dwc3` is linked through role-switch.  No MP2650 charge
-  voltage/current register is written; vendor watchdog is cleared and CHG_EN
-  is the only gate.  BQ27541 is mainline `bq27xxx` on i2c16@0x55; capacity is
-  read-only.  Official 605 values for the battery gauge and CNSS are used;
-  no vendor fuel-gauge calibration is written.
+  v37 adds an `mp2650_apply_power_policy_locked()` policy using official
+  LE2100 605 `kona-mtp.dtsi` values: with `USB_ROLE_DEVICE`, an active PD
+  contract and BQ27541 temperature 16..45 C, set REG00/REG0F input limit to
+  `min(3A, tcpm CURRENT_MAX)` and REG02 fast-charge current to 3A. Otherwise
+  restore the probe-time boot defaults (observed 1.5 A input / 0.3 A charge).
+  Float voltage (REG04) is not written; no calibration is written.
+  BQ27541 is mainline `bq27xxx` on i2c16@0x55 (read-only).
+- **Power key** — enable mainline `&pon_pwrkey` (`qcom,pm8941-pwrkey`) and
+  build `CONFIG_POWER_RESET_QCOM_PON=y` + `CONFIG_INPUT_PM8941_PWRKEY=y`.
+  `pm8150.dtsi` leaves the child disabled and without its `qcom,pm8998-pon`
+  parent built in the child is not populated. The resulting input is
+  `pm8941_pwrkey` (KEY_POWER, event0). GSettings for user phosh:
+  `org.gnome.settings-daemon.plugins.power power-button-action='nothing'`,
+  `sleep-inactive-ac-type='nothing'`, `sleep-inactive-battery-type='nothing'`.
+  A short press woke DPMS blank (`backlight bl_power` 4 → 0) with no suspend.
 - **QCA6390 Wi-Fi** — mainline `pwrseq-qcom-wcn`, `ath11k`, `ath11k_pci`,
   MHI, QRTR and PCIe0.  PMU/PCIe supplies and the rail voltage constraints
   come from the official 605 CNSS and regulator nodes: S6 950 mV,
@@ -59,15 +71,26 @@ Files:
   source directory is `artifacts/initramfs-firmware` and
   `scripts/wsl/build-initramfs.sh` gained `EXTRA_FIRMWARE=...`.
 
-## Verified (v35, 2026-12-24)
+## Verified (v37, 2026-12-24)
 
-- boot v35 SHA `32fd69d6d451d4fe6bc03e853bbcac8435d670c281a5fbebc5fc793723202985`
+- boot v37 SHA `e26d536c3df86b387746a9395dc414b98189c7f573ee6f28dbae10184b0ba404`
+  (Image `b7a6e07594d1094dac837957b80f608ec73216968b8b083cc3898faba6592bf4`,
+  DTB `2984305ef30c443134fa1d15a11bfe35ef9c1be892d9f62269dfd9b2158230a6`)
   boots Ubuntu; MSM DRM panel + S3908 touch + apt official Phosh 0.54 auto GUI.
 - WiFi `wlp1s0` ath11k hw2.0 scans and connects; Bluetooth hci0 `UP RUNNING`
   at the locally administered DT address and scans devices.
 - BQ27541 capacity/voltage/temp visible.  MP2650 CHG_EN is inhibited in USB
   host/NIC mode and enabled in sink; 5V charger test reached Full with CV
   current taper and EOC, then Not charging.
+- v37 read boot defaults REG00/REG0F=0x1E (1.5 A) and REG02=0x06 (0.3 A).
+  With 9 V/3 A PD and BQ 30.4 C the policy set REG00/REG0F/REG02=0x3C (3 A),
+  dmesg logged `PD policy: input=3000mA charge=3000mA`, tcpm stayed 9 V/3 A,
+  and BQ reported Charging at 90-91% with +60..127 mA.  At this high SOC the
+  battery current is CV-tail small; a lower-SOC high-current (3 A) test was
+  not measured.  Float voltage was not changed.
+- `pm8941_pwrkey` input exists in v37 and a physical short press woke the
+  DPMS-blanked screen (backlight bl_power 4 → 0); sleep/suspend targets stayed
+  inactive with power-button-action=nothing and inactive-battery-type=nothing.
 - USB-PD **9V/3A (27W) fixed PDO** verified on 2026-12-24 with a Y700-proven
   USB-PD charger (tcpm 9,000,000 uV / 3,000,000 uA, MP2650 Charging, stable).
   Its `usb_type=[PD_PPS]` is TCPM capability classification from the source PPS

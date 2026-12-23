@@ -1,13 +1,13 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-24 01:47（Asia/Shanghai）
+最后更新：2026-12-24 02:42（Asia/Shanghai）
 
 ## 当前阶段（2026-12-24 最终实机状态）
 
-**状态：核心目标已实机达成。** 当前 boot 为 **v35**（padded SHA-256
-`32fd69d6d451d4fe6bc03e853bbcac8435d670c281a5fbebc5fc793723202985`，96 MiB），Linux
-7.3.10-lemonades-bringup；WSL 独立树提交到 **`7d04ceb16`**（`bd2eb6d90` → `4f76d7114`
-→ `5b00df775` → `7d04ceb16`）。dtbo 仍全零，vbmeta 仍禁用验证；Bootloader 未重锁。
+**状态：核心目标已实机达成。** 当前 boot 为 **v37**（padded SHA-256
+`e26d536c3df86b387746a9395dc414b98189c7f573ee6f28dbae10184b0ba404`，96 MiB；Image `b7a6e075…`、DTB `2984305e…`），Linux
+7.3.10-lemonades-bringup；WSL 独立树提交到 **`acdf040e1`**（`bd2eb6d90` → `4f76d7114`
+→ `5b00df775` → `7d04ceb16` → `d86f072ff` → `acdf040e1`）。dtbo 仍全零，vbmeta 仍禁用验证；Bootloader 未重锁。
 
 
 ### 2026-12-24 01:30 追加：NetworkManager、WiFi 自动连接和关机卡顿（v35，无新内核）
@@ -66,6 +66,18 @@
 
 - 用户再换 Y700 的 C2C 线接同一只双口充电器 C 口：`partner PD=yes`、`tcpm=9,000,000/3,000,000`、`MP2650 online=1/Charging/CHG_EN=1`、BQ **`+76mA / Charging / 92% / 8.69V / 33.5°C`**；屏幕仍亮（`bl_power=0`, brightness 51）。再次确认旧 C2C 线故障、双口充电器 C 口与手机侧 PD 正常。
 
+
+### 2026-12-24 02:40 v37：对照 Y700 补 MP2650 PD ICL/FCC policy；启用 PM8150 电源键
+
+- **对照 Y700**：Y700 的 SMB5 policy 在 PD 9V/3A 后写 `USBIN_CURRENT_LIMIT_CFG`（ICL=min(3A, tcpm CURRENT_MAX)）与 `USBIN_ADAPTER_ALLOW_CFG`（9V/12V 入口许可），按 BQ 温度套 JEITA FCC；它自己也遇到过“PD 已 9V/3A 但 AICL/ICL 滞留、电池放电”。我们 9R 用外置 MP2650，v35 驱动只切 REG08 CHG_EN 与 REG09 watchdog，完全未写 ICL/FCC。
+- **官方 605 电压/电流（`kona-mtp.dtsi` 19805，9R 该分支）**：`qcom,input_current_charger_ma=2000`、`qcom,pd_input_current_charger_ma=3000`、`qcom,temp_normal_fastchg_current_ma=1100`、`qcom,pd_temp_normal_fastchg_current_ma=3000`；normal 16–45°C（`normal_bat_decidegc=160`, `warm_bat_decidegc=450`）；`qcom,usb-icl-ua=3000000`、`fcc-max-ua=3000000`。对照 kebab MP2650 驱动/官方头：REG00/REG0F 为 [6:0] 输入限流 50mA/step（3000mA=0x3C），REG02 为充电电流 50mA/step（3000mA=0x3C）；官方写 REG00+REG0F 同步。REG04 是 float 电压，**本次不写**。
+- **v35 实读 boot 默认**：REG00=0x1E（1.5A）、REG0F=0x1E、REG02=0x06（0.3A）、REG04=0x68（float 约 4362.5mV/cell；未改）。所以此前“9V/3A negotiation OK 但没充进去/时充时不充”是**输入限流+充电电流停在引导默认、没有 PD policy** 的结果；Y700 的对应策略在 SMB5 侧已有。
+- **v37 policy**（`mp2650_apply_power_policy_locked()`，5s poll）：仅当 `USB_ROLE_DEVICE` + tcpm `online` + PD USB_TYPE + BQ27541 温度 16.0–44.9°C 时，`REG00/REG0F = min(3A, tcpm CURRENT_MAX)`（向下取 50mA 档，最低 500mA）、`REG02=3A`；其它情况（无 PD/非 sink/温度超范围/无充电器）恢复 probe 时读到的 boot 默认 1.5A/0.3A。读回校验；仅在寄存器实际变化时打一次 `PD policy`/`restore boot` 日志。不写 REG04（float 电压保持 boot 值 8.725V；官方 normal vfloat 4435mV/cell 更高，未采用）。
+- **v37 实测**：Y700 PD 头 + 好 C2C 线，tcpm 9V/3A，temp 30.4°C → dmesg `PD policy: input=3000mA charge=3000mA temp=304 (0.1C)`；I2C 只读（`I2C_SLAVE_FORCE`）REG00=0x3C、REG02=0x3C、REG0F=0x3C；MP2650 status 在 Charging/Not charging 间切换，BQ：**capacity 90–91%、status Charging、current +60..127mA**，30.4–31.5°C。电池已高 SOC，电流为 CV 尾段；**没有在低电量观察到 3A 电池电流**，但 27W 合约+3A 寄存器已生效。另：插新线后首次读数也是先 Not charging/BQ 放电，约 1.5 分钟后转 Charging；v37 的 5s policy 轮询在后续会更快介入。
+- **PM8150 电源键（同版 v37）**：`&pon_pwrkey { status="okay"; }` 加入 DTS；canonical config 加 `CONFIG_POWER_RESET_QCOM_PON=y` 与 `CONFIG_INPUT_PM8941_PWRKEY=y`。v36 只启用了 `pon_pwrkey`，但 `CONFIG_POWER_RESET_QCOM_PON=m` 未加载，父 `qcom,pm8998-pon` 不存在 → 子 `pm8941_pwrkey` 未生成。v37 把父驱动 built-in 后，启动日志 `input: pm8941_pwrkey as .../pon@800:pwrkey/input/input0`，`/proc/bus/input/devices` 有 `pm8941_pwrkey` event0（KEY_POWER）；未改任何电压/上电时序寄存器。
+- **电源键行为设置**：以 phosh 用户 gsettings：`org.gnome.settings-daemon.plugins.power power-button-action='nothing'`、`sleep-inactive-ac-type='nothing'`、`sleep-inactive-battery-type='nothing'`（重启后仍保持）。实测先 `org.gnome.ScreenSaver.SetActive(true)` → `backlight bl_power=4`、brightness 51；**短按物理电源键** → `bl_power=0`、`sleep/suspend/hibernate.target` 全 inactive、`graphical.target/phosh.service active`。电源键只唤醒屏幕，不进 suspend/不弹 interactive 菜单。屏幕也可从 SSH 用 `org.gnome.ScreenSaver.SetActive(false)` 唤醒。
+- v37 final boot image: `artifacts/bringup-v37/boot-v37-final.img` size 21045248, SHA-256 `e26d536c3df86b387746a9395dc414b98189c7f573ee6f28dbae10184b0ba404`; kernel `b7a6e07594d1094dac837957b80f608ec73216968b8b083cc3898faba6592bf4`; DTB `2984305ef30c443134fa1d15a11bfe35ef9c1be892d9f62269dfd9b2158230a6`. Kernel commits d86f072ff + acdf040e1 (patches re-exported 6 full / 4 partial).
+
 ### 已达成的实机结果
 
 - **显示/触摸/GUI**：MSM DRM + DSI AMB655X 1080x2400 面板（`fb0=msmdrmfb`，
@@ -123,8 +135,9 @@
   93%、8.69V（2S）、约 35°C、current_now 约 +20mA、status=Charging/Discharging 随机变化；
   `/sys/class/power_supply` 里另有 `mp2650-charger`。这修正了“系统完全没有电量”的状态。
 - **安全充电（MP2650，i2c5@0x5c）**：采用 minhtritt 的
-  `drivers/power/supply/mps_mp2650_charger.c`（只操作 REG08 CHG_EN、REG09 watchdog 位；
-  **不写充电电压/电流寄存器**），并额外做 **DWC3 USB role 门控**：只有
+  `drivers/power/supply/mps_mp2650_charger.c`（v35 时只操作 REG08 CHG_EN、REG09 watchdog 位；
+  v37 起按顶部 02:40 段的 PD policy 写 REG00/0F 与 REG02；不写 float 电压；
+  旧段说“不写充电电压/电流”仅指 v35 当时），并额外做 **DWC3 USB role 门控**：只有
   `usb_role_switch_get_role()==USB_ROLE_DEVICE`（Type‑C sink）才允许 CHG_EN，host/source
   （NIC）时强制 inhibit；角色状态通过 charger@5c 的 `role-switch=<&usb_1_dwc3>` 获取。
   默认 start/end=**95/100**（100 表示不设软件容量上限，由 MP2650 硬件完成 CC/CV/EOC/复充，

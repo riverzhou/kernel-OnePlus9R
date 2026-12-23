@@ -167,8 +167,8 @@ leaves hci0 DOWN RAW and BlueZ shows no controller.
 DTS nodes from v35: BQ27541 at i2c16@0x55, MP2650 CHG_EN gate at i2c5@0x5c with
 `role-switch = <&usb_1_dwc3>`.  The driver defaults to 95% start / 100% end
 (100 = no software capacity limit; hardware CC/CV/EOC/recharge) and only
-enables CHG_EN in `USB_ROLE_DEVICE` (Type-C sink).  It never writes charge
-voltage/current registers.  Standard USB-PD fixed sink PDOs are 5V/3A,
+enables CHG_EN in `USB_ROLE_DEVICE` (Type-C sink).  v37 adds an official-605 PD input/fast-charge policy writing REG00/0F and REG02;
+it never writes float voltage (REG04) or calibration.  Standard USB-PD fixed sink PDOs are 5V/3A,
 9V/3A, 12V/2.25A from the official 605 DTS.  **9V/3A (27W) fixed PDO was
 verified on 2026-12-24 with a Y700-proven USB-PD charger** (tcpm 9,000,000 uV /
 3,000,000 uA, MP2650 Charging, BQ +123 mA at 92% CV tail, 20 s stable).
@@ -193,3 +193,49 @@ and normal charging did not block shutdown in this test.  At the time of that te
 2026-12-24 01:45 a Y700-proven USB-PD charger negotiated **9V/3A (27W)**
 successfully.  The PC port and OnePlus factory charger were non-PD (5V only);
 the generic C charger provided no CC/VBUS.
+
+
+## 7. v37: PM8150 power key and sleep/wake policy
+
+`&pon_pwrkey { status = "okay"; }` is enabled in the board DTS and
+`CONFIG_POWER_RESET_QCOM_PON=y` + `CONFIG_INPUT_PM8941_PWRKEY=y` are built in.
+(The `pm8150.dtsi` pwrkey child is disabled by default; in v36 only the child
+was enabled while its qcom-pon parent was still a module and not loaded, so no
+input device appeared.) v37 boot shows `input: pm8941_pwrkey as .../pon@800:
+pwrkey/input/input0` and `/proc/bus/input/devices` lists `pm8941_pwrkey`,
+event0, KEY_POWER. No PMIC voltage/sequencing register was changed.
+
+User `phosh` GSettings (persisted in dconf across reboot):
+`org.gnome.settings-daemon.plugins.power power-button-action='nothing'`,
+`sleep-inactive-ac-type='nothing'`, `sleep-inactive-battery-type='nothing'`.
+Tested with `org.gnome.ScreenSaver.SetActive(true)` -> backlight `bl_power=4`;
+a short physical power-key press -> `bl_power=0`, brightness preserved,
+`sleep.target`, `suspend.target`, `hibernate.target` all inactive,
+`graphical.target` and `phosh.service` active.  SSH wake works with
+`org.gnome.ScreenSaver.SetActive(false)` (the generic
+`org.freedesktop.ScreenSaver.SimulateUserActivity` method returns NotSupported
+in Phosh).
+
+## 8. v37: MP2650 PD input-limit / fast-charge policy (Y700 comparison)
+
+Y700's SMB5 driver has a policy writing USBIN ICL and adapter voltage after
+PD; the 9R's external MP2650 driver only gated CHG_EN before v37. Official
+LE2100 605 `kona-mtp.dtsi` values: input_current_charger_ma=2000,
+pd_input_current_charger_ma=3000, temp_normal_fastchg_current_ma=1100,
+pd_temp_normal_fastchg_current_ma=3000; normal range 16-45 C (160..450
+decidegC); usb-icl-ua=3000000 and fcc-max-ua=3000000. MP2650 REG00/REG0F are
+input limits [6:0] at 50 mA/step (3 A = 0x3C), REG02 is charge current at
+50 mA/step (3 A = 0x3C). Live boot defaults were REG00/REG0F=0x1E (1.5 A),
+REG02=0x06 (0.3 A), REG04=0x68 (float unchanged).
+
+v37's five-second policy applies only when USB_ROLE_DEVICE, TCPM online, a PD
+USB_TYPE contract, and BQ27541 temperature 16..45 C all hold: it writes
+REG00/REG0F input limit to min(3 A, tcpm CURRENT_MAX) and REG02=3 A; otherwise
+it restores the probe-time boot defaults. It never writes REG04/float voltage.
+With the good Y700 PD head+cable at 9 V/3 A, 30.4 C: dmesg logged
+`PD policy: input=3000mA charge=3000mA temp=304 (0.1C)`, raw I2C reads showed
+REG00/REG02/REG0F=0x3C, BQ reported Charging 90-91%, +60..127 mA, 30.4-31.5 C.
+That SOC is high (CV tail); a lower-SOC 3 A battery-current test is still
+pending.  v37 final boot image SHA-256
+`e26d536c3df86b387746a9395dc414b98189c7f573ee6f28dbae10184b0ba404`,
+kernel commits d86f072ff + acdf040e1.

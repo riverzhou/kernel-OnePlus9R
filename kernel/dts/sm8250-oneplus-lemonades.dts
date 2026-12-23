@@ -910,3 +910,14 @@
 		vddrfa1p7-supply = <&vreg_pmu_rfa_1p7>;
 	};
 };
+
+/*
+ * PM8150 PON physical power key.  The mainline pm8941-pwrkey driver is already
+ * built-in (CONFIG_INPUT_PM8941_PWRKEY=y); only the child node is disabled in
+ * pm8150.dtsi.  Enabling it exposes KEY_POWER as an input device; it does not
+ * alter any PMIC voltage, current or power sequencing register.  Phosh/GSD
+ * power-button/suspend policy is configured in userspace.
+ */
+&pon_pwrkey {
+	status = "okay";
+};
