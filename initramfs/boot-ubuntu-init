@@ -14,7 +14,9 @@ $BB mount -t sysfs sysfs /sys 2>/dev/null || true
 $BB --install -s /bin 2>/dev/null || true
 
 log() {
-    $BB echo "LEMONADES-BOOT: $*" > /dev/kmsg 2>/dev/null || true
+    # Level 6 (info): this is progress, not a warning.  The plain tty0 copy
+    # stays unprefixed so the human-readable console output is unchanged.
+    $BB echo "<6>LEMONADES-BOOT: $*" > /dev/kmsg 2>/dev/null || true
     $BB echo "LEMONADES-BOOT: $*" > /dev/tty0 2>/dev/null || true
 }
 

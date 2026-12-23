@@ -1,8 +1,8 @@
 From 5b00df775c04df08784b3813e2de9998627c114a Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 00:05:42 +0800
-Subject: [PATCH 1/6] arm64: dts: qcom: lemonades: add MSM display, S3908 touch
- and USB3 host
+Subject: [PATCH 01/11] arm64: dts: qcom: lemonades: add MSM display, S3908
+ touch and USB3 host
 
 Adapt the display/touch patches from minhtritt1996/lemonades-linux (panel-samsung-amb655x, Synaptics S3908, DSI clock guard, optional GPU regulators, DPU LMS selection) to Linux 7.3.10. Board supplies, reset/IRQ, pinctrl and PDO/current limits come from the exact LE2100_14.0.0.605 CN01 DTB and OnePlusOSS 605 source. Remove simple-framebuffer and build MSM DRM/DSI with PM8150B TCPM, USB3 QMP PHY, VBUS regulator and common USB NIC drivers. Kernel logo is disabled.
 ---
@@ -1722,7 +1722,7 @@ index 000000000..48fdb2958
 From 7d04ceb1688b4781f1912029cc23b4adb8f76f19 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 01:10:28 +0800
-Subject: [PATCH 2/6] arm64: dts: qcom: lemonades: add safe charging, QCA6390
+Subject: [PATCH 02/11] arm64: dts: qcom: lemonades: add safe charging, QCA6390
  WiFi and Bluetooth
 
 Charging: expose BQ27541 on i2c16 and MP2650 CHG_EN gate on i2c5. The community MP2650 driver is extended with DWC3 role-switch gating (only USB_ROLE_DEVICE/sink may charge) and 95% start / 100% end; CC/CV/EOC/recharge remain in charger hardware. No charge voltage/current registers are written.
@@ -2534,7 +2534,7 @@ index 000000000..5a4023583
 From d86f072ff3e400f27ce53ad4cf8ffddf16a62db2 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 02:36:46 +0800
-Subject: [PATCH 3/6] arm64: dts: qcom: lemonades: enable PM8150 power key
+Subject: [PATCH 03/11] arm64: dts: qcom: lemonades: enable PM8150 power key
 
 Enable the mainline pm8941-pwrkey child of PM8150 PON (KEY_POWER). Build in qcom-pon and pwrkey so the weakey input device exists; tested: pressing the physical power button wakes a DPMS-blanked screen. No electrical setting is changed.
 ---
@@ -2580,7 +2580,7 @@ index 4d7a9024f..7141e5576 100644
 From acdf040e1e1ac2d93c408f48e474f164ebd80657 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 02:36:47 +0800
-Subject: [PATCH 4/6] power: supply: mp2650: apply official 605 PD input and
+Subject: [PATCH 04/11] power: supply: mp2650: apply official 605 PD input and
  fast-charge limits
 
 On the 9R the MP2650 stays at bootloader defaults REG00/REG0F=1.5A and REG02=0.3A, unlike Y700 whose SMB5 policy sets ICL/FCC from PD contract. Add a 5s policy: only with USB_ROLE_DEVICE, TCPM online, a PD contract (USB_TYPE), and BQ27541 at 16..45C, set REG00/REG0F to min(3A, CURRENT_MAX) and REG02 to the official qcom,pd_temp_normal_fastchg_current_ma=3A. Else restore probe-time boot defaults. Values derive from exact LE2100 605 kona-mtp.dtsi; float voltage is not written. Tested: 9V/3A PD, regs 0x3C/0x3C/0x3C, BQ Charging positive current.
@@ -2862,7 +2862,7 @@ index 5a4023583..8d908afc5 100644
 From 3a6b6fe9144c79c07d4ba7ae22acf2d4e8674ae0 Mon Sep 17 00:00:00 2001
 From: Jiekai He <i@seaslug.moe>
 Date: Mon, 14 Dec 2026 06:05:04 +0800
-Subject: [PATCH 5/6] usb: typec: qcom-pmic-typec: write TYPEC_MODE_CFG and
+Subject: [PATCH 05/11] usb: typec: qcom-pmic-typec: write TYPEC_MODE_CFG and
  hold CCOUT on set_cc
 
 qcom_pmic_typec_port_set_cc() computes EN_SRC_ONLY / EN_SNK_ONLY but
@@ -3021,7 +3021,7 @@ index d3523435f..08ab1e547 100644
 From 03481605e9fc1a4ee6d35782e843b435fb22c6f4 Mon Sep 17 00:00:00 2001
 From: Jiekai He <i@seaslug.moe>
 Date: Mon, 14 Dec 2026 06:05:05 +0800
-Subject: [PATCH 6/6] usb: typec: qcom-pmic-typec: fix Hard Reset frame type,
+Subject: [PATCH 06/11] usb: typec: qcom-pmic-typec: fix Hard Reset frame type,
  SIG_TX completion, and RX restart
 
 Fix three defects in qcom_pmic_typec_pdphy:
@@ -3147,6 +3147,180 @@ index 926fa017e..818768882 100644
  
  	regulator_disable(pmic_typec_pdphy->vdd_pdphy);
  }
+-- 
+2.43.0
+
+
+From 400889e7318954344fb46efa0924a0e59cce6de7 Mon Sep 17 00:00:00 2001
+From: OnePlus9R Bring-up <op9r@localhost>
+Date: Thu, 24 Dec 2026 02:58:53 +0800
+Subject: [PATCH 07/11] arm64: dts: qcom: lemonades: enable Adreno 650 GPU and
+ a650 zap firmware
+
+---
+ .../dts/qcom/sm8250-oneplus-lemonades.dts     | 21 +++++++++++++++++++
+ 1 file changed, 21 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+index 3a72510b5..d01d80c41 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
++++ b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+@@ -921,3 +921,24 @@ bluetooth {
+ &pon_pwrkey {
+ 	status = "okay";
+ };
++
++/*
++ * Adreno 650 GPU (SM8250-AC).  The mainline gpu/gmu/adreno_smmu nodes are
++ * inherited from sm8250.dtsi; enable them and point zap-shader at the
++ * linux-firmware qcom/sm8250 file.  gpu_mem (0x8e21a000, 0x2000) above
++ * matches the official 605 pil_gpu_region.  GPU CX/GX power comes from the
++ * gpucc GDSCs already referenced by the mainline mmu/gmu nodes; no new
++ * regulator value is introduced here.  The official 605 kgsl node uses the
++ * same 0x06050002 chip id (Adreno 650 rev 2) and gfx supplies.
++ */
++&gmu {
++	status = "okay";
++};
++
++&gpu {
++	status = "okay";
++};
++
++&gpu_zap_shader {
++	firmware-name = "qcom/sm8250/a650_zap.mbn";
++};
+-- 
+2.43.0
+
+
+From 962e1c78bef8dc8e4e44f04db002c735edb077f7 Mon Sep 17 00:00:00 2001
+From: OnePlus9R Bring-up <op9r@localhost>
+Date: Thu, 24 Dec 2026 03:20:47 +0800
+Subject: [PATCH 08/11] arm64: dts: qcom: lemonades: document 9R-signed a650
+ zap provenance
+
+---
+ .../arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts | 12 ++++++++----
+ 1 file changed, 8 insertions(+), 4 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+index d01d80c41..d4a35806f 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
++++ b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+@@ -924,10 +924,14 @@ &pon_pwrkey {
+ 
+ /*
+  * Adreno 650 GPU (SM8250-AC).  The mainline gpu/gmu/adreno_smmu nodes are
+- * inherited from sm8250.dtsi; enable them and point zap-shader at the
+- * linux-firmware qcom/sm8250 file.  gpu_mem (0x8e21a000, 0x2000) above
+- * matches the official 605 pil_gpu_region.  GPU CX/GX power comes from the
+- * gpucc GDSCs already referenced by the mainline mmu/gmu nodes; no new
++ * inherited from sm8250.dtsi; enable them and point zap-shader at the 9R
++ * board-signed 605 stock a650_zap.mbn (candidate from the lemonades
++ * divyam-dotfiles reference: 13964 B, SHA-256
++ * 2b0e2832c95b0fa911a121d79df5c907c231e40de27c1954a1ba74f9ec771637).
++ * Do NOT use the generic linux-firmware A650 zap here: PAS rejects it with
++ * -EINVAL on this board (K40S saw the same).  gpu_mem (0x8e21a000, 0x2000)
++ * above matches the official 605 pil_gpu_region.  GPU CX/GX power comes from
++ * the gpucc GDSCs already referenced by the mainline mmu/gmu nodes; no new
+  * regulator value is introduced here.  The official 605 kgsl node uses the
+  * same 0x06050002 chip id (Adreno 650 rev 2) and gfx supplies.
+  */
+-- 
+2.43.0
+
+
+From 2e32898915dc02a4f8bfe24fd911044bea8b63f8 Mon Sep 17 00:00:00 2001
+From: OnePlus9R Bring-up <op9r@localhost>
+Date: Thu, 24 Dec 2026 03:20:47 +0800
+Subject: [PATCH 09/11] arm64: configs: lemonades: enable QCOM OSM L3
+ interconnect
+
+The OSM L3 driver was =m and not loaded; the 18590000.interconnect consumer was missing, so qcom-cpufreq-hw stayed deferred forever (Failed to find icc paths). Build it in to enable CPU DVFS and clear that deferred probe.
+---
+ arch/arm64/configs/lemonades-bringup.config | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/arch/arm64/configs/lemonades-bringup.config b/arch/arm64/configs/lemonades-bringup.config
+index 7141e5576..e9753f600 100644
+--- a/arch/arm64/configs/lemonades-bringup.config
++++ b/arch/arm64/configs/lemonades-bringup.config
+@@ -143,3 +143,5 @@ CONFIG_BT_HCIUART_QCA=y
+ CONFIG_POWER_RESET_QCOM_PON=y
+ 
+ CONFIG_INPUT_PM8941_PWRKEY=y
++
++CONFIG_INTERCONNECT_QCOM_OSM_L3=y
+-- 
+2.43.0
+
+
+From fa5ca531ffbba5a6becf9e4d3ef97d8b05abc646 Mon Sep 17 00:00:00 2001
+From: OnePlus9R Bring-up <op9r@localhost>
+Date: Thu, 24 Dec 2026 03:20:48 +0800
+Subject: [PATCH 10/11] Bluetooth: hci_qca: demote benign late IBS wake-ack to
+ debug
+
+The QCA6390 occasionally emits a stale HCI_IBS_WAKE_ACK after reaching TX_ASLEEP. It is harmless (BT scans/connects work), but BT_ERR at each boot looks like a failure. Keep the state and real wake timeout errors intact; only this late-ACK case is BT_DBG.
+---
+ drivers/bluetooth/hci_qca.c | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/bluetooth/hci_qca.c b/drivers/bluetooth/hci_qca.c
+index fda05b040..67ee58ff4 100644
+--- a/drivers/bluetooth/hci_qca.c
++++ b/drivers/bluetooth/hci_qca.c
+@@ -883,7 +883,11 @@ static void device_woke_up(struct hci_uart *hu)
+ 
+ 	case HCI_IBS_TX_ASLEEP:
+ 	default:
+-		BT_ERR("Received HCI_IBS_WAKE_ACK in tx state %d",
++		/* A late/stale WAKE_ACK after the controller is already asleep
++		 * is harmless (the controller continues to work and wakes again);
++		 * keep it as debug instead of a spurious boot-time error.
++		 */
++		BT_DBG("Received HCI_IBS_WAKE_ACK in tx state %d",
+ 		       qca->tx_ibs_state);
+ 		break;
+ 	}
+-- 
+2.43.0
+
+
+From 3a346ecf696e4e32fc908f4e5324780772587f27 Mon Sep 17 00:00:00 2001
+From: OnePlus9R Bring-up <op9r@localhost>
+Date: Thu, 24 Dec 2026 03:24:28 +0800
+Subject: [PATCH 11/11] arm64: dts: qcom: lemonades: add SM8250-AC 3.1872GHz
+ Prime OPP
+
+The hardware LUT on this SD870/SM8250-AC reports 3187200 kHz, but upstream sm8250.dtsi stops at cpu7_opp21/3.0912GHz, so qcom-cpufreq-hw logs Voltage update failed and marks the top OPP invalid. Add cpu7_opp22 with the same 8368000/51609600 peak-bandwidth tuple used by the other SM8250-AC K40S and Y700 trees.
+---
+ .../boot/dts/qcom/sm8250-oneplus-lemonades.dts     | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+index d4a35806f..2bf64eef7 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
++++ b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+@@ -946,3 +946,17 @@ &gpu {
+ &gpu_zap_shader {
+ 	firmware-name = "qcom/sm8250/a650_zap.mbn";
+ };
++
++/*
++ * SM8250-AC (Snapdragon 870) adds the 3.1872 GHz Prime-core OPP.  The
++ * qcom-cpufreq-hw hardware LUT reports 3187200 kHz (seen as "Voltage update
++ * failed freq=3187200" without it), while the upstream SM8250 OPP table stops
++ * at cpu7_opp21/3.0912 GHz.  K40S and Y700 (also SM8250-AC) add the same
++ * entry with the same peak-bandwidth tuple; this is the only missing OPP.
++ */
++&cpu7_opp_table {
++	cpu7_opp22: opp-3187200000 {
++		opp-hz = /bits/ 64 <3187200000>;
++		opp-peak-kBps = <8368000 51609600>;
++	};
++};
 -- 
 2.43.0
 

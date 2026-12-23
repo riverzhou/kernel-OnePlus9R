@@ -14,13 +14,18 @@ The authoritative working tree is WSL `/home/river/op9r/linux`, branch
 | `acdf040e1` | `power: supply: mp2650: apply official 605 PD input and fast-charge limits` |
 | `3a6b6fe91` | `usb: typec: qcom-pmic-typec: write TYPEC_MODE_CFG and hold CCOUT on set_cc` |
 | `03481605e` | `usb: typec: qcom-pmic-typec: fix Hard Reset frame type, SIG_TX completion, and RX restart` |
+| `400889e73` | `arm64: dts: qcom: lemonades: enable Adreno 650 GPU and a650 zap firmware` |
+| `962e1c78b` | `arm64: dts: qcom: lemonades: document 9R-signed a650 zap provenance` |
+| `2e3289891` | `arm64: configs: lemonades: enable QCOM OSM L3 interconnect` |
+| `fa5ca531f` | `Bluetooth: hci_qca: demote benign late IBS wake-ack to debug` |
+| `3a346ecf6` | `arm64: dts: qcom: lemonades: add SM8250-AC 3.1872GHz Prime OPP` |
 
 Files:
 
-- `op9r-7.3.10-bringup-full.patch` — all eight commits from upstream v7.3.10.
+- `op9r-7.3.10-bringup-full.patch` — all thirteen commits from upstream v7.3.10.
 - `op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch` — commits after
   `4f76d7114` only (display, touch, USB3, charging/PD policy, WiFi/BT, power key,
-  TCPM protocol fixes).
+  TCPM protocol fixes, Adreno GPU, CPU DVFS, power key DTS, BT debug).
 
 ## Provenance and audit notes
 
@@ -68,6 +73,31 @@ Files:
   E-Marker C2C cable: 9V/3A, REG00/02/0F=0x3C, BQ Charging +186..288mA for
   30s, tx_sig count 0. (Sink still has no `port0-cable` sysfs; cable identity
   discovery is a source/DFP action and is not required for this fixed PDO.)
+- **Adreno 650 GPU (v39)** — mainline gpu/gmu/adreno_smmu nodes enabled
+  (`&gpu/&gmu okay`, `gpu_zap_shader firmware-name=qcom/sm8250/a650_zap.mbn`).
+  Chip 06050002 (A650 rev .2), gpucc GDSC supplies, official 7 OPPs, and
+  gpu_mem 0x8e21a000/0x2000 match the 605 source. Firmware: plain
+  `qcom/a650_gmu.bin` (41548 B, df79fa84…) and `qcom/a650_sqe.fw` (31964 B,
+  c863ceac…) plus **9R board-signed 605 zap** `qcom/sm8250/a650_zap.mbn`
+  (13964 B, SHA-256 2b0e2832…1637; candidate from
+  op9r-ref-divyam-dotfiles hosts/lemonades, still not extracted/compared from
+  vendor partition). Generic linux-firmware A650 zap is rejected by PAS with
+  -EINVAL. `eglinfo -B` surfaceless reports freedreno FD650 / GL 4.6 / GLES
+  3.2; GPU debug reports gpu-initialized 1, GMU v2.1.8. Phoc must use
+  `WLR_RENDERER=gles2` plus `WLR_DRM_NO_MODIFIERS=1` and
+  `WLR_NO_HARDWARE_CURSORS=1`; without the latter two a 120 Hz atomic-commit
+  failure is followed by a GPU fault/GL_CONTEXT_LOST, with them 0 fault and
+  normal Chinese-lock-screen screenshot. These envs are the current
+  deterministic setting (not a claim that both are independently required).
+- **CPU DVFS / dmesg (v40-v41)** — `CONFIG_INTERCONNECT_QCOM_OSM_L3=y` brings
+  in the 18590000 epss_l3 consumer, so qcom-cpufreq-hw probes (policy0/4/7).
+  CPU7 gains the SM8250-AC `opp-3187200000` (peak-kBps 8368000 51609600) so
+  the LUT's 3187200 kHz no longer gives Voltage update failed. Also add
+  cmdline `irqchip.gicv3_nolpi=1` (no ITS node), make boot-ubuntu-init
+  progress `<6>` info, and demote only the benign late HCI_IBS_WAKE_ACK
+  BT_ERR to BT_DBG. v41 dmesg warn count 127 (was 135); remaining big block
+  is one upstream DSI clk reparent WARN stack plus UFS ICE, firmware
+  alignment and clk_ignore_unused/genpd notices; no claim of zero dmesg.
 - **QCA6390 Wi-Fi** — mainline `pwrseq-qcom-wcn`, `ath11k`, `ath11k_pci`,
   MHI, QRTR and PCIe0.  PMU/PCIe supplies and the rail voltage constraints
   come from the official 605 CNSS and regulator nodes: S6 950 mV,
@@ -85,11 +115,11 @@ Files:
   source directory is `artifacts/initramfs-firmware` and
   `scripts/wsl/build-initramfs.sh` gained `EXTRA_FIRMWARE=...`.
 
-## Verified (v38, 2026-12-24)
+## Verified (v41, 2026-12-24)
 
-- boot v38 SHA `cbf771c140af6fba117d559ea41bb1576df8bc44c5f402dd25127d0d1989147b`
-  (Image `38c01173bdb68374518a28dde14d5c4bebbdfa5f1b5e93a4aeaaf14b6d0c9ccf`,
-  DTB `2984305ef30c443134fa1d15a11bfe35ef9c1be892d9f62269dfd9b2158230a6`)
+- boot v41 SHA `dffadc40bb5373bc2c58c2c2cbad62c2bb41f2dc529f622d0e131c6fe662c440`
+  (Image `5edb208925ac9e7ebeb98ea53767b050841ea358378ba1e412ec8fcf577d790b`,
+  DTB `a1aac1c231e8e7cadc836425ff4426fcdc01c275dab5b84efdd2d0ac46f2e862`)
   boots Ubuntu; MSM DRM panel + S3908 touch + apt official Phosh 0.54 auto GUI.
 - WiFi `wlp1s0` ath11k hw2.0 scans and connects; Bluetooth hci0 `UP RUNNING`
   at the locally administered DT address and scans devices.
@@ -115,5 +145,15 @@ Files:
   APDO; our sink-pdos has only Fixed PDOs and no PPS request was made.
   **12V/2.25A** is not separately verified. OnePlus factory charger is
   proprietary/non-PD and only gave 5V.
-- Not enabled: GPU acceleration (Pixman only), audio, camera, modem, vendor
-  proprietary charging/PPS.
+- v39: Adreno 650/FD650 works in Phoc GLES2 with
+  WLR_DRM_NO_MODIFIERS=1 + WLR_NO_HARDWARE_CURSORS=1; fault/ctxlost 0,
+  GPU devfreq transitions observed. v40-v41: CPU DVFS active; 135->127
+  dmesg warn lines; remaining are the upstream DSI clk warning stack, UFS
+  inline-encryption notice, firmware load alignment, and clk_ignore_unused /
+  pd_ignore_unused notices.
+- Apps via apt and Chinese locale/IBus libpinyin are installed and verified
+  in the live rootfs; see docs/status.md (apps: gnome-calls, chatty,
+  gnome-snapshot, contacts/calendar/weather/maps/music, loupe, evince, etc;
+  user service op9r-ibus-pinyin.service selects the IBus engine at boot).
+- Not enabled: GPU acceleration is now enabled (GLES2); audio, camera sensor/
+  ISP, modem, vendor proprietary charging/PPS remain unavailable.

@@ -10,13 +10,13 @@
 
 ## 当前状态
 
-**最终实机状态（2026-12-24，v38，Linux 7.3.10-lemonades-bringup）**：OnePlus 9R LE2100 运行自建
-主线 Linux 7.3.10（WSL 树提交 `bd2eb6d90` → `4f76d7114` → `5b00df775` → `7d04ceb16` → `d86f072ff` → `acdf040e1` → `3a6b6fe91` → `03481605e`）
+**最终实机状态（2026-12-24，v41，Linux 7.3.10-lemonades-bringup）**：OnePlus 9R LE2100 运行自建
+主线 Linux 7.3.10（WSL 树提交 `bd2eb6d90` → `4f76d7114` → `5b00df775` → `7d04ceb16` → `d86f072ff` → `acdf040e1` → `3a6b6fe91` → `03481605e` → `400889e73` → `962e1c78b` → `2e3289891` → `fa5ca531f` → `3a346ecf6`）
 与 Ubuntu 26.04.1 LTS arm64 rootfs（userdata 219G）。图形栈已从自编译 Phosh 0.59 切回
 **Ubuntu archive apt 官方 `phosh 0.54.0` / `phoc 0.54.0` / `phosh-osk-stevia 0.53.0` /
 `phosh-mobile-settings 0.53.0`**；自编译的 /usr/local 栈已彻底删除。`ubuntu-desktop-minimal`
 已安装，GDM display-manager 入口已禁用，`graphical.target` 为默认，开机由 `phosh.service`
-（apt 官方 unit）自动进入图形界面，Phosh 用 `WLR_RENDERER=pixman`（GPU 加速未启用）。
+（apt 官方 unit）自动进入图形界面，Phosh 用 Adreno 650/FD650 硬件 GLES2 渲染（`WLR_RENDERER=gles2` + `WLR_DRM_NO_MODIFIERS=1` + `WLR_NO_HARDWARE_CURSORS=1`）。
 MSM DRM/DSI AMB655X 1080x2400 面板、S3908 触摸、USB3 5Gbps `cdc_ncm` 网卡、QCA6390
 Wi‑Fi 6（ath11k `wlp1s0`）与蓝牙（`hci0`，本地管理地址由本机 WiFi MAC 派生，见 DTS）、BQ27541
 电量计与 MP2650 充电控制均已实机验证；Wi‑Fi 已扫描并连接至用户的 WiFi 网络，蓝牙扫描能发现设备。
@@ -38,7 +38,7 @@ Wi‑Fi 6（ath11k `wlp1s0`）与蓝牙（`hci0`，本地管理地址由本机 W
 
 **v38 追加（2026-12-24 02:47）**：移植 Y700 的两个 `qcom-pmic-typec` 修复（set_cc/CCOUT 保持、Hard Reset 帧类型、SIG_TX completion、PD RX restart）。**Y700 能用的带芯片 E-Marker C2C 线在 9R 上实测正常**：9V/3A、`usb_type=[PD_PPS]`、REG00/02/0F=0x3C、MP2650 Charging、BQ +191→288mA / Charging 30s、33.5–33.6°C、`isr: tx_sig` 计数 0（v37 曾反复打印）。boot v38 padded SHA-256 `cbf771c1…`。
 
-**安全/限制**：GPUs/Adreno 加速、音频、摄像头、Modem、厂商专有 Warp 快充与 PPS 未启用。
+**v39–v41 追加（2026-12-24 03:20）**：启用 Adreno 650（SM8250-AC rev .2，chip id 06050002）：DTS `&gpu/&gmu=okay`、`gpu_zap_shader` 指向 9R 板签名 605 `a650_zap.mbn`，并把 a650 gmu/sqe/zap 放入 rootfs+initramfs。**generic linux-firmware ZAP 会被 PAS 拒绝(-EINVAL)，必须用 9R 签名文件**。`eglinfo -B`（EGL surfaceless）实测 `freedreno FD650`、GL 4.6/GLES 3.2；Phoc 日志 `Creating GLES2 renderer`。只设 `gles2` 会在 120Hz 首帧 atomic commit 后 GPU fault/`GL_CONTEXT_LOST`；加 `WLR_DRM_NO_MODIFIERS=1` + `WLR_NO_HARDWARE_CURSORS=1` 后稳定跑 Phosh（fault=0、ctxlost=0，GPU devfreq 305↔670MHz 有切换，截图正常）。同时安装拨号/短信/相机等 apt 应用、配好中文 locale 与 IBus libpinyin。**安全/限制**：音频、摄像头、Modem、厂商专有 Warp 快充与 PPS 未启用（Adreno GPU 已启用）。
 标准 USB‑PD 固定 sink PDO 已写入（5V/3A=15W、9V/3A=27W、12V/2.25A=27W，来自官方 605
 `qcom,default-sink-caps`）；已用原厂非 PD 充电头做过 5V 输入下 MP2650 到 Full 的 CV
 尾段电流衰减/EOC 截止实测。**9V/3A=27W 固定 PD 档已用 Y700 同款 PD 充电头实测成功**（2026-12-24 01:45；`tcpm=9,000,000µV/3,000,000µA`）；12V/2.25A 档未单独验证。充电驱动只在 USB role-switch 报告 `USB_ROLE_DEVICE`（Type‑C sink）时允许
@@ -50,14 +50,18 @@ CHG_EN，USB host 的 NIC 模式自动禁止；默认 95% start / 100% end，100
 | --- | --- |
 | Bootloader | 已解锁，保持解锁；未重锁，未改引导关键分区 |
 | 官方源码证据 | OnePlusOSS op9r exact-605 公开提交 `98d452c`（内核）/`9f7e396`（DT）已核对 |
-| 主线源码 | WSL 独立 clone，基底 Linux 7.3.10 `ea5adf2e9e93`；本工程 4 个提交，见 `patches/` |
-| 当前 boot | **v38**，96 MiB padded，SHA-256 `cbf771c140af6fba117d559ea41bb1576df8bc44c5f402dd25127d0d1989147b`；全零 dtbo + 禁用验证 vbmeta |
+| 主线源码 | WSL 独立 clone，基底 Linux 7.3.10 `ea5adf2e9e93`；本工程 13 个提交，见 `patches/` |
+| 当前 boot | **v41**，96 MiB padded，SHA-256 `dffadc40bb5373bc2c58c2c2cbad62c2bb41f2dc529f622d0e131c6fe662c440`；全零 dtbo + 禁用验证 vbmeta |
 | 显示 / 触摸 | **可用**：MSM DRM + DSI AMB655X（`msmdrmfb`，`card0-DSI-1 connected/enabled`），S3908 `event0` 触摸，真实 Phosh 画面已确认 |
 | USB / 网络 | **可用**：USB3 SuperSpeed host，AX88179A `cdc_ncm` 1000Mbps；`root` SSH。当前用户还配置了 Wi‑Fi 静态入口，见 status |
 | Wi‑Fi / 蓝牙 | **可用**：ath11k QCA6390 `wlp1s0` 扫描成功并已连接至用户的 WiFi；蓝牙 hci0 `UP RUNNING`，扫描发现设备 |
-| Ubuntu / Phosh | Ubuntu 26.04.1 arm64 + `ubuntu-desktop-minimal`；apt 官方 Phosh 0.54.0/Phoc 0.54.0，`graphical.target` 默认自动启动，Pixman 渲染 |
+| Ubuntu / Phosh | Ubuntu 26.04.1 arm64 + `ubuntu-desktop-minimal`；apt 官方 Phosh 0.54.0/Phoc 0.54.0，`graphical.target` 默认自动启动，Adreno GLES2 硬件渲染 |
 | 电量 / 充电 | BQ27541：93%、8.69V、约 35°C；MP2650 CHG_EN 角色门控，5V 输入实测 Full/截止；9V/3A 27W PD 已实测；12V 档待测 |
 | 根文件系统 | ext4 `/dev/sda14` 扩展为 219G；rootfs 固件：linux-firmware-qualcomm-wireless + 解压后的 QCA6390 amss/m3/board-2 与 BT htbtfw20/htnv20（并放入 initramfs） |
+| 桌面应用（apt） | `gnome-calls`, `chatty`, `gnome-snapshot`, `gnome-contacts`, `gnome-calendar`, `gnome-weather`, `gnome-maps`, `gnome-music`, `loupe`, `evince`, `gnome-system-monitor`, `file-roller`, `seahorse`, `gnome-disk-utility`, `phosh-tour`；均能启动 smoke test；无 ModemManager 服务/无基带，拨号短信 UI 可开但不能蜂窝通信 |
+| 中文 / 输入法 | `LANG=zh_CN.UTF-8`、`LANGUAGE=zh_CN:zh`；`language-pack-zh-hans` + GNOME 中文包；`ibus-libpinyin 1.16.5`、`ibus-wayland`；输入源 `xkb/us` + `ibus/libpinyin`；user unit `op9r-ibus-pinyin.service` 开机选 `libpinyin`（重启后实测 `ibus engine=libpinyin`，中文锁屏可见） |
+| GPU / 渲染 | Adreno 650 rev .2 / FD650：`eglinfo -B` FD650、GL 4.6/GLES 3.2；Phoc `WLR_RENDERER=gles2` + `WLR_DRM_NO_MODIFIERS=1` + `WLR_NO_HARDWARE_CURSORS=1`；fault=0、ctxlost=0、GPU devfreq 305↔670MHz |
+| 电源键 / dmesg | PM8150 power key 唤醒不挂起；`CONFIG_INTERCONNECT_QCOM_OSM_L3=y` 开 CPU DVFS；v41 清除 ITS/cpufreq deferred/BT IBS/init info WARN；余 127 行主要=一个 DSI clk 上游 WARN 栈 + UFS ICE + firmware alignment + clk_ignore_unused/genpd 提示 |
 | 原厂 Android 回滚 | 精确 OTA 原厂 boot/dtbo/vbmeta 已备份，仍可通过 boot 分区恢复；本次未重刷 dtbo/vbmeta |
 
 ## 工程范围
@@ -103,8 +107,8 @@ CHG_EN，USB host 的 NIC 模式自动禁止；默认 95% start / 100% end，100
 3. 融合 K40S/Y700/nura/社区 lemonades 实现，形成官方参数审计清单；minhtritt 的完整 release DTS 因含未经本机审计的充电/功放/regulator/PDO 参数**不作为启动基线**。**进行中**
 4. 从上游 v7.3.10 建立独立 clone、最小设备树与保守配置，构建镜像。**已完成**
 5. 真机最小启动验证：**已通过**（v17 到 initramfs、USB ACM 串口、UFS、simpledrm）。根因修复为 `gpio-reserved-ranges = <28 4>, <40 4>`。**已完成**
-6. 逐步启用已核对的外设；面板/DSI/触摸、GPU、音频、Wi‑Fi/蓝牙、Modem、充电等仍未启用。**进行中**
-7. 生成 Ubuntu 26.04.1 ARM64 + 最新版 Phosh rootfs 并实机安装：**已安装并自动启动**；Phosh 桌面仍因显示/GPU/触摸与 rootfs schema 缺口不可用。**进行中**
+6. 逐步启用已核对的外设；面板/DSI/触摸、GPU、Wi‑Fi/蓝牙、充电已启用；音频、摄像头、Modem 等仍未启用。**进行中**
+7. 生成 Ubuntu 26.04.1 ARM64 + 最新版 Phosh rootfs 并实机安装：**已安装并自动启动**；Phosh 桌面、中文输入与 GPU 渲染已可用。**进行中**
 
 ## 构建与真机操作
 

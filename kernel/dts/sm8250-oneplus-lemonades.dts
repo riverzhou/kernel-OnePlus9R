@@ -921,3 +921,42 @@
 &pon_pwrkey {
 	status = "okay";
 };
+
+/*
+ * Adreno 650 GPU (SM8250-AC).  The mainline gpu/gmu/adreno_smmu nodes are
+ * inherited from sm8250.dtsi; enable them and point zap-shader at the 9R
+ * board-signed 605 stock a650_zap.mbn (candidate from the lemonades
+ * divyam-dotfiles reference: 13964 B, SHA-256
+ * 2b0e2832c95b0fa911a121d79df5c907c231e40de27c1954a1ba74f9ec771637).
+ * Do NOT use the generic linux-firmware A650 zap here: PAS rejects it with
+ * -EINVAL on this board (K40S saw the same).  gpu_mem (0x8e21a000, 0x2000)
+ * above matches the official 605 pil_gpu_region.  GPU CX/GX power comes from
+ * the gpucc GDSCs already referenced by the mainline mmu/gmu nodes; no new
+ * regulator value is introduced here.  The official 605 kgsl node uses the
+ * same 0x06050002 chip id (Adreno 650 rev 2) and gfx supplies.
+ */
+&gmu {
+	status = "okay";
+};
+
+&gpu {
+	status = "okay";
+};
+
+&gpu_zap_shader {
+	firmware-name = "qcom/sm8250/a650_zap.mbn";
+};
+
+/*
+ * SM8250-AC (Snapdragon 870) adds the 3.1872 GHz Prime-core OPP.  The
+ * qcom-cpufreq-hw hardware LUT reports 3187200 kHz (seen as "Voltage update
+ * failed freq=3187200" without it), while the upstream SM8250 OPP table stops
+ * at cpu7_opp21/3.0912 GHz.  K40S and Y700 (also SM8250-AC) add the same
+ * entry with the same peak-bandwidth tuple; this is the only missing OPP.
+ */
+&cpu7_opp_table {
+	cpu7_opp22: opp-3187200000 {
+		opp-hz = /bits/ 64 <3187200000>;
+		opp-peak-kBps = <8368000 51609600>;
+	};
+};

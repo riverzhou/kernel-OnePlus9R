@@ -1,13 +1,13 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-24 02:48（Asia/Shanghai）
+最后更新：2026-12-24 03:35（Asia/Shanghai）
 
 ## 当前阶段（2026-12-24 最终实机状态）
 
-**状态：核心目标已实机达成。** 当前 boot 为 **v38**（padded SHA-256
-`cbf771c140af6fba117d559ea41bb1576df8bc44c5f402dd25127d0d1989147b`，96 MiB；Image `38c01173…`、DTB `2984305e…`），Linux
-7.3.10-lemonades-bringup；WSL 独立树提交到 **`03481605e`**（`bd2eb6d90` → `4f76d7114`
-→ `5b00df775` → `7d04ceb16` → `d86f072ff` → `acdf040e1` → `3a6b6fe91` → `03481605e`）。dtbo 仍全零，vbmeta 仍禁用验证；Bootloader 未重锁。
+**状态：核心目标已实机达成。** 当前 boot 为 **v41**（padded SHA-256
+`dffadc40bb5373bc2c58c2c2cbad62c2bb41f2dc529f622d0e131c6fe662c440`，96 MiB；Image `5edb2089…`、DTB `a1aac1c2…`），Linux
+7.3.10-lemonades-bringup；WSL 独立树提交到 **`3a346ecf6`**（`bd2eb6d90` → `4f76d7114`
+→ `5b00df775` → `7d04ceb16` → `d86f072ff` → `acdf040e1` → `3a6b6fe91` → `03481605e` → `400889e73` → `962e1c78b` → `2e3289891` → `fa5ca531f` → `3a346ecf6`）。dtbo 仍全零，vbmeta 仍禁用验证；Bootloader 未重锁。
 
 
 ### 2026-12-24 01:30 追加：NetworkManager、WiFi 自动连接和关机卡顿（v35，无新内核）
@@ -87,6 +87,17 @@
 - 说明：sink 下 `/sys/class/typec/port0-cable` 仍不存在（cable identity discovery 是 source/DFP 的行为；固定 9V/3A PDO 不需要它）。由于 v37 的 ICL/FCC policy 与 v38 的 typec 修复都在，不能单独量化每项贡献；但 Y700 与 9R 的文件差异就是这两个 typec commit + 充电 driver policy，现在两项都补齐。
 - v38 final boot image: `artifacts/bringup-v38/boot-v38-typecfix.img`，size 21045248，SHA-256 `cbf771c140af6fba117d559ea41bb1576df8bc44c5f402dd25127d0d1989147b`；Image `38c01173bdb68374518a28dde14d5c4bebbdfa5f1b5e93a4aeaaf14b6d0c9ccf`；DTB `2984305e…`。patches 已重新导出 full 8 / partial 6 commits。
 
+
+### 2026-12-24 03:20 v39–v41：Adreno GPU、中文/应用、CPU DVFS、dmesg 清理
+
+- **apt 应用（v39）**：已装 `gnome-calls 49.1.1`, `chatty 0.8.9`, `gnome-snapshot 50.0`, `gnome-contacts`, `gnome-calendar`, `gnome-weather`, `gnome-maps`, `gnome-music`, `loupe`, `evince`, `gnome-system-monitor`, `file-roller`, `seahorse`, `gnome-disk-utility 46.1`, `phosh-tour 0.54`；在 Phosh Wayland 环境逐个 6s smoke test，均 rc=124（运行直到 timeout，无依赖缺失/崩溃）。**ModemManager 仍 disabled、无基带/Modem 驱动**，所以 Calls/Chats UI 可开但无法蜂窝通话/短信；摄像头 app 能开，但无 camera sensor/ISP 驱动（不能实际取景）。三类 app 的日志曾出现 Mesa Freedreno "could not get GPU ID"（当时无 GPU 节点），现 GPU 已启用。
+- **中文（v39）**：`language-pack-zh-hans` + `language-pack-gnome-zh-hans`（1:26.04+20260818），`locale-gen zh_CN.utf8`；`/etc/default/locale` + `/etc/locale.conf` 写 `LANG=zh_CN.UTF-8`、`LANGUAGE=zh_CN:zh`。重启后 phoc 环境确认 `LANG=zh_CN.UTF-8`/`LANGUAGE`；`grim` 中文锁屏（“星期三, 十二月 23”“向上滑动以解锁”）可见。输入法为已运行 IBus 栈：装 `ibus-libpinyin 1.16.5`、`ibus-wayland`；gsettings input-sources `[('xkb','us'),('ibus','libpinyin')]`、current=1、`preload-engines=['xkb:us::eng','libpinyin']`。因 Phosh 下 `ibus engine libpinyin` 设置成功但退出码 1、重启后 global engine 会回到 none，写了 `/home/phosh/.config/systemd/user/op9r-ibus-pinyin.service`（oneshot，读回 `ibus engine` 等于 libpinyin 才成功；`WantedBy=gnome-session-initialized.target`，After IBus service）。**重启后实测 `ibus engine=libpinyin`**；`systemctl --user is-failed` 为 inactive（oneshot 完成后 dead 正常）。OSK 仍 `phosh-osk-stevia` active。
+- **Adreno GPU（v39）**：原 DTS 没启用上游 disabled 的 `&gmu/&gpu`，v38 `msm_dpu: no GPU device was found`。v39 DTS 启用 `&gmu`/`&gpu`，`&gpu_zap_shader firmware-name=qcom/sm8250/a650_zap.mbn`。9R 是 **Adreno 650 rev .2 (chip id 06050002，A650，不是 A690)**，gpucc GDSC 供电；官方 605 的 GPU OPP 7 档与上游匹配，`gpu_mem 0x8e21a000/0x2000` 与官方相同。固件：linux-firmware-qualcomm-graphics 的 `a650_gmu.bin`/`a650_sqe.fw`（plain 解压），zap **必须用 9R 板签名 stock 候选** `op9r-ref-divyam-dotfiles/hosts/lemonades/firmware/a650_zap.mbn`（13,964B，SHA-256 `2b0e2832c95b0fa911a121d79df5c907c231e40de27c1954a1ba74f9ec771637`）；generic linux-firmware a650 zap (`0624d84e…`) 被 PAS 返回 **-EINVAL**，并在 `a6xx_gmu_set_oob` 超时后反复重试（不要用）。三文件放 rootfs+initramfs（FW_LOADER_COMPRESS 未开，必须 plain）。
+- **GPU 验证**：dmesg `bound 3d00000.gpu (ops a3xx_ops)`、`loaded qcom/a650_sqe.fw`、`loaded qcom/a650_gmu.bin`、`Loaded GMU firmware v2.1.8`；`/sys/kernel/debug/dri/0/gpu`：`gpu-initialized: 1`、`revision: 650 (06050002)`；`EGL_PLATFORM=surfaceless eglinfo -B` = freedreno **FD650**、OpenGL 4.6 / GLES 3.2 (Mesa 26.2.4)。**只设 `WLR_RENDERER=gles2` 时** Phoc 在 120Hz 首帧 atomic commit 失败后约 7s GPU fault (`status 00800005`/hangcheck recover/`GPU reset (guilty)`)，gpu devfreq曾到 670MHz；大量 `GL_CONTEXT_LOST`。加 **`WLR_DRM_NO_MODIFIERS=1` + `WLR_NO_HARDWARE_CURSORS=1`** 后，Phoc 日志 `Creating GLES2 renderer`，`dmesg gpu fault/hangcheck`=0、`journalctl _COMM=phoc GL_CONTEXT_LOST`=0；devfreq 可 305↔670MHz（trans_stat 有 14 次转换）；`grim` 1080x2400 中文锁屏正常；v41 重启后仍稳定。最终 dropin `/etc/systemd/system/phosh.service.d/10-op9r-gpu.conf`（3 个 Environment；旧 `10-op9r-pixman.conf` 已删）。这是 GPU 加速能工作的必要 workaround；原因/是否只 NO_MODIFIERS 或还需要软件光标未再拆分验证。`glmark2-es2-wayland --validate` 在 Pixman 桌面曾输出 Validation Failure（未单独调查，不能据此否定 EGL/FD650 或 Phoc GLES2 已实际使用 GPU）。
+- **CPU DVFS（v40–v41）**：`CONFIG_INTERCONNECT_QCOM_OSM_L3` 在 v38 resolved config 是 `=m` 但没加载，导致 `18591000.cpufreq deferred pending: qcom-cpufreq-hw: Failed to find icc paths`；v40 在 canonical config 设为 `=y` 后，`policy0/4/7` 出现，policy0 scaling_driver=`qcom-cpufreq-hw`，300000–1804800 kHz 可调，dvfs 生效。SM8250-AC 的 Prime LUT 报 3187200 kHz 而上游 SM8250 cpu7_opp_table 只到 3.0912GHz，v40→v41 加 `cpu7_opp22: opp-3187200000`（opp-peak-kBps=<8368000 51609600>，K40S/Y700 同款）后 `Voltage update failed freq=3187200`、`failed to update OPP` 4 行消失；v41 warn 127。
+- **dmesg 清理（v40–v41）**：由 135 行降至 **127 行**；已消掉 ITS（cmdline `irqchip.gicv3_nolpi=1`）、cpufreq deferred、BT HCI_IBS_WAKE_ACK（`hci_qca.c` late ACK BT_ERR→BT_DBG，仅此 benign case）、LEMONADES-BOOT progress（init log 用 `<6>` 前缀，tty0 仍 human-readable）与 CPU7 OPP 4 行。**剩余 127 行**主要是：① DSI PLL(0) lock failed + `dsi0_phy_pll_out_dsiclk already disabled/unprepared` 的两条 clk_core WARN（同一个上游 clk-core reparent orphan 问题，约 120 行含两次 dump；display 仍正常，PLL 后来自锁；未抑制/未盲改）；② `ufshcd-qcom: Disabling inline encryption support`（无 ICE node/配置，未处理）；③ `[Firmware Bug]: Kernel image misaligned at boot`（ABL load alignment，需 boot 镜像研究）；④ `clk_ignore_unused`/`pd_ignore_unused` 的 `Not disabling unused clocks/power domains`（故意保留，未做完整 consumer audit，不能盲目删 cmdline）；⑤ 零散 GPU/driver正常 info 不在 warn 里。均不能声称 dmesg 已清零。
+- **设备上 rootfs/用户状态**：上述软件、locale、IBus unit、GSettings（power-button-action/sleep-inactive=nothing 等）都在实时 ext4，已重启持久化验证；repo overlay 已把 Phosh dropin 换成 `10-op9r-gpu.conf`，但 apt 安装的 app/IBus unit/GSettings 不在自动构建队列中，详见 final-device-state。boot v41 `artifacts/bringup-v41/boot-v41-opp.img`，size 21102592，SHA-256 `dffadc40bb5373bc2c58c2c2cbad62c2bb41f2dc529f622d0e131c6fe662c440`；Image `5edb208925ac9e7ebeb98ea53767b050841ea358378ba1e412ec8fcf577d790b`；DTB `a1aac1c231e8e7cadc836425ff4426fcdc01c275dab5b84efdd2d0ac46f2e862`；initramfs v40 `2aea248f…`（包含 GPU+WiFi/BT firmware）。patches 已重新导出 full 13 / partial 11 commits。硬件参数审计见 `docs/param-audit-605.md`（有 P1 不一致，未擅自改高风险项）。
+
 ### 已达成的实机结果
 
 - **显示/触摸/GUI**：MSM DRM + DSI AMB655X 1080x2400 面板（`fb0=msmdrmfb`，
@@ -104,7 +115,7 @@
   `/etc/systemd/system/display-manager.service` 启用链接，将 default target 设为
   **`graphical.target`** → 重启实测 `graphical.target active`、`phosh.service active`、
   `gdm3/display-manager inactive`、`getty@tty1 inactive`，由 apt Phosh 自动进入 GUI。
-  `start-gui`/`stop-gui` 仍在 `/usr/local/bin`。GPU 未启用，Phosh 使用 Pixman 渲染。
+  `start-gui`/`stop-gui` 仍在 `/usr/local/bin`。v39 起使用 Adreno GLES2 硬件渲染（WLR_RENDERER=gles2 + WLR_DRM_NO_MODIFIERS=1 + WLR_NO_HARDWARE_CURSORS=1）；此前 v35–v38 用 Pixman。
 - **应用**：之前“其它 APP 打不开”的真实原因是精简 rootfs 根本没有终端模拟器，日志为
   `Failed to launch app vim.desktop: Unable to find terminal required for application`
   （htop/info/vim 都是 Terminal=true），不是自编译 Phosh 的 ABI 问题。装上 apt
@@ -174,13 +185,13 @@
   `systemctl set-default graphical.target`（因此现在开机自动进 apt Phosh，不再是 multi-user）。
   `phosh.service` 仍为 apt `/usr/lib/systemd/system/phosh.service`，drop-in 保留。
 - `/etc/systemd/system/phosh.service.d/10-op9r-pixman.conf` 为 `[Service]
-  Environment=WLR_RENDERER=pixman`（GPU 未启用时的必要软件渲染）。
+  Environment=WLR_RENDERER=pixman`（v35–v38 旧配置；v39 起换成 gles2 并加 NO_MODIFIERS/NO_HARDWARE_CURSORS）。
 - 当前网络由 WiFi 连接承载；USB 有线网卡已被用户断开（had `enx...` 网卡，
   `.109` alias 不再存在）。用户自配静态入口用于 SSH。
 
 ### 未启用 / 待验证（不要夸大）
 
-- 未启用：Adreno GPU 加速（v32+ 的 fbdev/DRM 显示由 MSM DRM 驱动，渲染仍 Pixman）、音频、
+- 未启用：音频、
   摄像头、Modem/蜂窝、厂商私有 Warp 快充、PPS；`linux-firmware` 其余外设未启用。
 - 待验证：标准 USB‑PD **12V/2.25A** 固定档（9V/3A=27W 已于 01:45 实测成功）、充电输入电流是否高于 5V 测试、长期充电热管理。
 - 根文件系统不是从零重建的 immutable 镜像；上述 apt 与配置改动在实时 ext4 中，可重建脚本

@@ -261,3 +261,79 @@ mode; sink-side cable identity discovery is not required for fixed 9V/3A.
 v38 final boot SHA-256
 `cbf771c140af6fba117d559ea41bb1576df8bc44c5f402dd25127d0d1989147b`,
 Image `38c01173bdb68374518a28dde14d5c4bebbdfa5f1b5e93a4aeaaf14b6d0c9ccf`.
+
+
+## 10. v39: Adreno 650 GPU and GLES2 Phoc (2026-12-24)
+
+The GPU is an Adreno 650 rev .2 (chip id 0x06050002, 605 DTS
+qcom,kgsl-3d0 -> qcom,chipid). v38 left the upstream disabled &gpu/&gmu
+off; v39 enables both and sets &gpu_zap_shader firmware-name to
+qcom/sm8250/a650_zap.mbn. GPU supplies are the upstream gpucc CX/GX GDSC
+power domains (no extra PMIC rail), gpu_mem remains 0x8e21a000/0x2000, and
+the 7 upstream OPPs match the 605 source.
+
+Plain firmware in /lib/firmware (also copied to the initramfs):
+qcom/a650_gmu.bin (41548 B, SHA-256 df79fa84...b01c), qcom/a650_sqe.fw
+(31964 B, c863ceac...364b), qcom/sm8250/a650_zap.mbn. The zap MUST be the
+9R board-signed 605 stock candidate (13964 B, SHA-256
+2b0e2832c95b0fa911a121d79df5c907c231e40de27c1954a1ba74f9ec771637, from the
+lemonades divyam-dotfiles reference; provenance not yet cross-extracted from
+the super/vendor partition). The generic linux-firmware a650 zap
+(0624d84e...) gives PAS -EINVAL and a GMU OOB timeout retry loop - do not use.
+
+v39 dmesg: bound 3d00000.gpu, loaded qcom/a650_sqe.fw + a650_gmu.bin, GMU
+firmware v2.1.8; /sys/kernel/debug/dri/0/gpu says gpu-initialized: 1,
+revision 650 (06050002). EGL_PLATFORM=surfaceless eglinfo -B reports
+freedreno FD650, GL 4.6 and GLES 3.2 (Mesa 26.2.4).
+
+Phoc GLES2: removing Pixman and setting only WLR_RENDERER=gles2 caused an
+atomic-commit failure then a GPU fault/hangcheck at ~7 s and lots of
+GL_CONTEXT_LOST. Adding **WLR_DRM_NO_MODIFIERS=1** and
+**WLR_NO_HARDWARE_CURSORS=1** eliminates it: Phoc logs Creating GLES2
+renderer, dmesg gpu-fault/hangcheck count 0, journal GL_CONTEXT_LOST count 0,
+GPU devfreq transitions 305<->670 MHz, and a grim screenshot of the Chinese
+lock screen is correct. The drop-in is
+/etc/systemd/system/phosh.service.d/10-op9r-gpu.conf (the old pixman file is
+deleted); do not remove those three Environment lines. glmark2-es2-wayland
+--validate under Pixman reported Validation Failure; not investigated,
+does not negate the FD650 EGL / Phoc GLES2 evidence.
+
+## 11. v40-v41: CPU DVFS, CPU7 3.1872GHz OPP, dmesg cleanup
+
+v38's cpufreq was still deferred because CONFIG_INTERCONNECT_QCOM_OSM_L3 was
+=m and not loaded; enabling it (=y) gives policy0/4/7 with qcom-cpufreq-hw
+and 300000..1804800 kHz on policy0. The SM8250-AC Prime LUT reports 3187200
+kHz while upstream stops at cpu7_opp21/3091200; adding cpu7_opp22
+opp-3187200000 (opp-peak-kBps = <8368000 51609600>, same as K40S/Y700)
+clears the four Voltage-update/OPP warnings and restores the top OPP.
+
+Also v40: cmdline irqchip.gicv3_nolpi=1 (no ITS); boot-ubuntu-init progress
+uses <6> prefix on /dev/kmsg; hci_qca late HCI_IBS_WAKE_ACK BT_ERR -> BT_DBG.
+v41 dmesg -l err,warn = 127 lines (v38 135). Remaining: one upstream DSI
+clk-reparent WARN stack (~120 lines incl. two dumps, display still works;
+PLL locks later), ufshcd Disabling inline encryption support, [Firmware Bug]
+Kernel image misaligned at boot, and two clk_ignore_unused/pd_ignore_unused
+notices (kept deliberately). None of these were suppressed or claimed gone.
+v41 boot SHA-256 dffadc40...440, Image 5edb2089...90b, DTB a1aac1c2...862.
+
+## 12. apt apps, Chinese locale and IBus Pinyin (live rootfs)
+
+Installed via apt: gnome-calls, chatty, gnome-snapshot, gnome-contacts,
+gnome-calendar, gnome-weather, gnome-maps, gnome-music, loupe, evince,
+gnome-system-monitor, file-roller, seahorse, gnome-disk-utility, phosh-tour
+(plus dependencies). Each was smoke-launched in the Phosh Wayland env and
+stayed alive until the 6 s timeout; no missing dependency/crash. ModemManager
+remains disabled and there is no modem/ISP driver, so Calls/Chats can open
+but cannot make cellular calls/SMS; gnome-snapshot opens without camera
+sensor/ISP support.
+
+Chinese: language-pack-zh-hans + language-pack-gnome-zh-hans, locale-gen
+zh_CN.utf8, LANG=zh_CN.UTF-8 and LANGUAGE=zh_CN:zh in /etc/default/locale and
+/etc/locale.conf. Rebooted Phoc env has these; grim shows Chinese lock
+screen. Input: ibus-libpinyin 1.16.5 + ibus-wayland, gsettings input-sources
+[('xkb','us'),('ibus','libpinyin')], current=1, preload-engines includes
+libpinyin. Phosh's IBus 'ibus engine libpinyin' returns rc 1 even though it
+changes the engine, so user service
+/home/phosh/.config/systemd/user/op9r-ibus-pinyin.service tries it and
+succeeds only after reading back ibus engine == libpinyin, WantedBy
+gnome-session-initialized.target. Verified after reboot: ibus engine = libpinyin.

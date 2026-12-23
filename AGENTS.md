@@ -37,20 +37,20 @@
 
 - **设备**：OnePlus9R / `lemonades` / LE2100 / SM8250-AC，8GB；Bootloader 解锁，保持解锁。
   精确 605 OTA、官方源码、参数审计与历史失败记录见 status/safety；不要把其它机型的数值照搬。
-- **当前内核：v38，Linux 7.3.10-lemonades-bringup**。WSL 独立树提交
+- **当前内核：v41，Linux 7.3.10-lemonades-bringup**。WSL 独立树提交
   `bd2eb6d90`（最小构建）→ `4f76d7114`（USB2 serial）→ `5b00df775`（MSM DRM/AMB655X
   display、S3908 touch、USB3 host）→ `7d04ceb16`（BQ27541/MP2650 charging、QCA6390
-  WiFi+BT）→ `d86f072ff`（PM8150 power key）→ `acdf040e1`（MP2650 PD ICL/FCC policy）→ `3a6b6fe91` → `03481605e`（Y700 qcom-pmic-typec protocol fixes）。补丁导出在 `patches/op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch`。
-  v38 boot padded SHA `cbf771c1…`（boot-v38-typecfix.img）已写入 boot 分区；dtbo 全零、vbmeta 禁用验证（未变）。
+  WiFi+BT）→ `d86f072ff`（PM8150 power key）→ `acdf040e1`（MP2650 PD ICL/FCC policy）→ `3a6b6fe91` → `03481605e`（Y700 qcom-pmic-typec protocol fixes）→ `400889e73`（Adreno 650 GPU）→ `962e1c78b`（signed zap provenance）→ `2e3289891`（OSM L3 / CPU DVFS）→ `fa5ca531f`（BT late-ACK debug）→ `3a346ecf6`（SM8250-AC CPU7 3.1872GHz OPP）。补丁导出在 `patches/op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch`。
+  v41 boot padded SHA `dffadc40…`（boot-v41-opp.img）已写入 boot 分区；dtbo 全零、vbmeta 禁用验证（未变）。
 - **系统：Ubuntu 26.04.1 LTS arm64** 在 `/dev/sda14`，ext4 219G；已安装
   `ubuntu-desktop-minimal`。**图形栈是 apt 官方 Phosh 0.54.0 / Phoc 0.54.0 /
   phosh-osk-stevia 0.53.0 / phosh-mobile-settings 0.53.0**，不是自编译 0.59；
   自编译 /usr/local 栈已经按要求彻底删除，别重新装回。Phosh 用 apt 的
   `/usr/lib/systemd/system/phosh.service`，drop-in
-  `/etc/systemd/system/phosh.service.d/10-op9r-pixman.conf` 设 `WLR_RENDERER=pixman`。
+  `/etc/systemd/system/phosh.service.d/10-op9r-gpu.conf` 设 `WLR_RENDERER=gles2`、`WLR_DRM_NO_MODIFIERS=1`、`WLR_NO_HARDWARE_CURSORS=1`（Adreno FD650 GLES2；后两项规避该板 wlroots DRM GPU fault）。
 - **显示/触摸已实机验证**：MSM DRM + DSI AMB655X（msmdrmfb，card0-DSI-1 connected/enabled），
   S3908 触摸 event0；Phosh GUI 曾由用户确认能显示和触摸，`grim` 抓图成功。无内核企鹅 logo
-  (`# CONFIG_LOGO is not set` + `logo.nologo`)。GPU/Adreno 加速未启用（所以用 Pixman）。
+  (`# CONFIG_LOGO is not set` + `logo.nologo`)。Adreno 650/FD650 硬件 GLES2 已启用（v39 起；v35–v38 才用 Pixman）。
 - **自动图形启动**：默认 target = `graphical.target`；GDM 的 `display-manager.service` 启用
   链接已 disable（`systemctl disable gdm3.service`），只有 `phosh.service` 在 graphical.target
   wants 中。`start-gui` / `stop-gui` 仍在 `/usr/local/bin` 可用于手动切换。开机自动进
@@ -77,7 +77,11 @@
 - **v37 电源键/唤醒（2026-12-24）**：DTS 启用 `&pon_pwrkey { status="okay"; };`，canonical config 加 `CONFIG_POWER_RESET_QCOM_PON=y` 与 `CONFIG_INPUT_PM8941_PWRKEY=y`；启动后 `pm8941_pwrkey` input（KEY_POWER, event0）出现。GSettings（用户 phosh）设 `org.gnome.settings-daemon.plugins.power power-button-action='nothing'`、`sleep-inactive-ac-type='nothing'`、`sleep-inactive-battery-type='nothing'`；实测 `ScreenSaver.SetActive(true)` 后 `bl_power=4`，短按物理电源键 → `bl_power=0`、屏幕亮、sleep/suspend/hibernate.target 全 inactive。不要再把 power-button-action 设回 interactive 或自动 suspend。
 - **v37 MP2650 PD 输入/充电限流 policy（2026-12-24）**：Y700 SMB5 有按 PD 合约写 ICL/FCC 的 policy，我们的 MP2650 原来只切 CHG_EN。v37 读官方 605 `kona-mtp.dtsi`：`input_current_charger_ma=2000`、`pd_input_current_charger_ma=3000`、`temp_normal_fastchg_current_ma=1100`、`pd_temp_normal_fastchg_current_ma=3000`、normal 16–45°C；在 `USB_ROLE_DEVICE`+PD+temp 16–45°C 时写 REG00/REG0F=输入 `min(3A, tcpm CURRENT_MAX)`、REG02=3A，否则恢复 probe 默认（实测 1.5A/0.3A）。不写 float 电压。实测 REG00/0F/02=0x3C、dmesg `PD policy: input=3000mA charge=3000mA`、BQ Charging 90–91%/+60..127mA；高电量 CV 下没测到 3A 电池电流，低电量高功率仍待验证。
 - **v38 带芯片 C2C 线/E-Marker 兼容（2026-12-24）**：移植 Y700 的两个 `qcom-pmic-typec` 修复（作者 Jiekai He）：set_cc 写 TYPEC_MODE_CFG 并在 PR_SWAP 期间保持 CCOUT / EXIT_SNK_BASED_ON_CC；PD PHY Hard Reset 用 frame type 0、SIG_TX IRQ 调用 `tcpm_pd_transmit_complete`、重新使能 RX 时 reset/ACK。v37 日志反复 `isr: tx_sig`；v38 下 **Y700 能用、9R 之前不行的带芯片 C2C 线已实测正常**：partner PD=yes、tcpm 9V/3A、REG00/02/0F=0x3C、MP2650 Charging、BQ 91% +191→288mA / Charging 30s、33.5–33.6°C、tx_sig=0。sink 下 `port0-cable` sysfs 仍不存在（sink 不要求 cable identity discovery）。
-- **尚未启用**：GPU 加速、音频、摄像头、Modem、厂商专有快充/PPS。`ubuntu-desktop-minimal`
+- **v39 Adreno 650 GPU（2026-12-24）**：DTS `&gpu`/`&gmu` okay，`gpu_zap_shader` 用 **9R 板签名 605 `a650_zap.mbn`**（13,964B，SHA-256 2b0e2832…1637；generic linux-firmware A650 ZAP 会被 PAS 判 -EINVAL）；`qcom/a650_gmu.bin`、`qcom/a650_sqe.fw` 解压为 plain 并放 rootfs+initramfs。EGL surfaceless `eglinfo -B` = freedreno FD650 / GL4.6 / GLES3.2；GPU debug `gpu-initialized:1, revision 650 (06050002)`，GMU v2.1.8。Phoc **只设 `WLR_RENDERER=gles2` 会 GPU fault / GL_CONTEXT_LOST**；加 `WLR_DRM_NO_MODIFIERS=1`、`WLR_NO_HARDWARE_CURSORS=1` 后 `Creating GLES2 renderer`，fault=0、ctxlost=0、devfreq 305↔670MHz，grim 截图正常。不要删这三个 env；不要用 generic ZAP。
+- **v40–v41 CPU DVFS / dmesg（2026-12-24）**：`CONFIG_INTERCONNECT_QCOM_OSM_L3=y`（原 =m 未加载导致 cpufreq deferred）；CPU7 加 SM8250-AC 的 `opp-3187200000`（`opp-peak-kBps=<8368000 51609600>`，K40S/Y700 同款）后 `qcom-cpufreq-hw` 激活，policy0/4/7 可调（policy0 300MHz–1.8048GHz；无 Voltage update failed）。cmdline 加 `irqchip.gicv3_nolpi=1`（无 ITS）；init `LEMONADES-BOOT` 用 `<6>` 级别；hci_qca late IBS WAKE_ACK 从 BT_ERR 降 BT_DBG。v41 `dmesg -l err,warn` 从 135 降到 127；余下主要是一个 DSI clk 上游 WARN 栈 + UFS ICE + firmware alignment + clk_ignore/genpd 两行；见 docs/status.md。
+- **apt 应用 / 中文（2026-12-24）**：已安装 `gnome-calls`, `chatty`, `gnome-snapshot`, `gnome-contacts`, `gnome-calendar`, `gnome-weather`, `gnome-maps`, `gnome-music`, `loupe`, `evince`, `gnome-system-monitor`, `file-roller`, `seahorse`, `gnome-disk-utility`, `phosh-tour`（smoke test 均能启动；ModemManager disabled，无基带→拨号/短信 UI 能开不能通信）。`language-pack-zh-hans` + `language-pack-gnome-zh-hans`，`LANG=zh_CN.UTF-8`、`LANGUAGE=zh_CN:zh`；`ibus-libpinyin 1.16.5` + `ibus-wayland`，input-sources `xkb/us` + `ibus/libpinyin`；`/home/phosh/.config/systemd/user/op9r-ibus-pinyin.service` 在 session 就绪后 `ibus engine libpinyin`（读回验证，oneshot）。重启实测 `ibus engine=libpinyin`，中文锁屏可见。
+- **参数审计 / 警告**：见 `docs/param-audit-605.md`（**未完全一致**：面板电源时序/缺 vout、120Hz vfront=1208 为社区值、USB3 L18 未保证 912mV、MP2650 <500mA 合约 floor 边界、pcie vddpe 借用 L11 等 P1；未擅自改高风险参数）。未解决警告分类见 docs/status.md；不要称全部 dmesg 已清零。
+- **尚未启用**：音频、摄像头、Modem、厂商专有快充/PPS。`ubuntu-desktop-minimal`
   已安装；桌面元包/Phosh 的官方 apt 版本已可用，不要再从源编译 Phosh。
 - **隐私**：用户设置的 Wi‑Fi 静态入口/地址、SSH 端口、密码、主机 IP 不写入仓库；会话里
   使用用户当前告知的入口，但不要把入口地址/端口/凭据写进 README/status。
