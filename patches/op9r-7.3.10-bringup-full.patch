@@ -1,7 +1,7 @@
 From bd2eb6d908e73aa00fe0ede9df77b3daedca9cb5 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Wed, 23 Dec 2026 19:24:19 +0800
-Subject: [PATCH 1/6] arm64: dts: qcom: add minimal OnePlus 9R build for Linux
+Subject: [PATCH 1/8] arm64: dts: qcom: add minimal OnePlus 9R build for Linux
  7.3.10
 
 Starts from pristine upstream v7.3.10. DTS uses exact OTA LE2100_14.0.0.605 selected DTB/DTBO data and OnePlusOSS exact-605 source for reserved memory, machine IDs, UFS supplies and regulator bounds. Initial bringup keeps charger, panel, touch, audio, radio and DSP drivers off.
@@ -470,7 +470,7 @@ index 000000000..50c80a630
 From 4f76d71145ee8fb472bb891bd22cb238315e0edd Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Wed, 23 Dec 2026 22:05:36 +0800
-Subject: [PATCH 2/6] arm64: dts: qcom: lemonades: add USB2 serial and reserve
+Subject: [PATCH 2/8] arm64: dts: qcom: lemonades: add USB2 serial and reserve
  GPIO banks
 
 ---
@@ -612,7 +612,7 @@ index 50c80a630..4399caf88 100644
 From 5b00df775c04df08784b3813e2de9998627c114a Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 00:05:42 +0800
-Subject: [PATCH 3/6] arm64: dts: qcom: lemonades: add MSM display, S3908 touch
+Subject: [PATCH 3/8] arm64: dts: qcom: lemonades: add MSM display, S3908 touch
  and USB3 host
 
 Adapt the display/touch patches from minhtritt1996/lemonades-linux (panel-samsung-amb655x, Synaptics S3908, DSI clock guard, optional GPU regulators, DPU LMS selection) to Linux 7.3.10. Board supplies, reset/IRQ, pinctrl and PDO/current limits come from the exact LE2100_14.0.0.605 CN01 DTB and OnePlusOSS 605 source. Remove simple-framebuffer and build MSM DRM/DSI with PM8150B TCPM, USB3 QMP PHY, VBUS regulator and common USB NIC drivers. Kernel logo is disabled.
@@ -2333,7 +2333,7 @@ index 000000000..48fdb2958
 From 7d04ceb1688b4781f1912029cc23b4adb8f76f19 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 01:10:28 +0800
-Subject: [PATCH 4/6] arm64: dts: qcom: lemonades: add safe charging, QCA6390
+Subject: [PATCH 4/8] arm64: dts: qcom: lemonades: add safe charging, QCA6390
  WiFi and Bluetooth
 
 Charging: expose BQ27541 on i2c16 and MP2650 CHG_EN gate on i2c5. The community MP2650 driver is extended with DWC3 role-switch gating (only USB_ROLE_DEVICE/sink may charge) and 95% start / 100% end; CC/CV/EOC/recharge remain in charger hardware. No charge voltage/current registers are written.
@@ -3145,7 +3145,7 @@ index 000000000..5a4023583
 From d86f072ff3e400f27ce53ad4cf8ffddf16a62db2 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 02:36:46 +0800
-Subject: [PATCH 5/6] arm64: dts: qcom: lemonades: enable PM8150 power key
+Subject: [PATCH 5/8] arm64: dts: qcom: lemonades: enable PM8150 power key
 
 Enable the mainline pm8941-pwrkey child of PM8150 PON (KEY_POWER). Build in qcom-pon and pwrkey so the weakey input device exists; tested: pressing the physical power button wakes a DPMS-blanked screen. No electrical setting is changed.
 ---
@@ -3191,7 +3191,7 @@ index 4d7a9024f..7141e5576 100644
 From acdf040e1e1ac2d93c408f48e474f164ebd80657 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 02:36:47 +0800
-Subject: [PATCH 6/6] power: supply: mp2650: apply official 605 PD input and
+Subject: [PATCH 6/8] power: supply: mp2650: apply official 605 PD input and
  fast-charge limits
 
 On the 9R the MP2650 stays at bootloader defaults REG00/REG0F=1.5A and REG02=0.3A, unlike Y700 whose SMB5 policy sets ICL/FCC from PD contract. Add a 5s policy: only with USB_ROLE_DEVICE, TCPM online, a PD contract (USB_TYPE), and BQ27541 at 16..45C, set REG00/REG0F to min(3A, CURRENT_MAX) and REG02 to the official qcom,pd_temp_normal_fastchg_current_ma=3A. Else restore probe-time boot defaults. Values derive from exact LE2100 605 kona-mtp.dtsi; float voltage is not written. Tested: 9V/3A PD, regs 0x3C/0x3C/0x3C, BQ Charging positive current.
@@ -3466,6 +3466,298 @@ index 5a4023583..8d908afc5 100644
  	return 0;
  }
  
+-- 
+2.43.0
+
+
+From 3a6b6fe9144c79c07d4ba7ae22acf2d4e8674ae0 Mon Sep 17 00:00:00 2001
+From: Jiekai He <i@seaslug.moe>
+Date: Mon, 14 Dec 2026 06:05:04 +0800
+Subject: [PATCH 7/8] usb: typec: qcom-pmic-typec: write TYPEC_MODE_CFG and
+ hold CCOUT on set_cc
+
+qcom_pmic_typec_port_set_cc() computes EN_SRC_ONLY / EN_SNK_ONLY but
+never writes TYPEC_MODE_CFG_REG, and leaves TYPEC_CC_OPEN mapped to
+EN_SRC_ONLY. During an incoming PD PR_SWAP (SRC -> SNK, e.g. USB-C
+dock or gamepad PD passthrough), the PMIC therefore keeps asserting Rp
+when the partner turns on VBUS and Rp, causing an Rp-Rp collision,
+CC disconnect, missed PS_RDY, Hard Reset, and loss of host role.
+
+Fix qcom_pmic_typec_port_set_cc() to program TYPEC_MODE_CFG_REG
+(TYPEC_DISABLE_CMD for TYPEC_CC_OPEN, EN_SNK_ONLY for TYPEC_CC_RD,
+EN_SRC_ONLY for Rp) while pinning TYPEC_CCOUT_CONTROL_REG to the active
+CC line during attached SRC<->SNK transitions (releasing CCOUT back to
+hardware control on disable/start/toggle). Also set
+EXIT_SNK_BASED_ON_CC in qcom_pmic_typec_port_start() so VBUS drop
+during Hard Reset is not mistaken for a physical detach.
+
+Verified on TB-9707F (SM8250) with USB-C HDMI/100W PD dock (KZWN01HR)
+and Legion G3 gamepad PD passthrough.
+
+Signed-off-by: Jiekai He <i@seaslug.moe>
+---
+ .../typec/tcpm/qcom/qcom_pmic_typec_port.c    | 75 +++++++++++++++++--
+ 1 file changed, 70 insertions(+), 5 deletions(-)
+
+diff --git a/drivers/usb/typec/tcpm/qcom/qcom_pmic_typec_port.c b/drivers/usb/typec/tcpm/qcom/qcom_pmic_typec_port.c
+index d3523435f..08ab1e547 100644
+--- a/drivers/usb/typec/tcpm/qcom/qcom_pmic_typec_port.c
++++ b/drivers/usb/typec/tcpm/qcom/qcom_pmic_typec_port.c
+@@ -474,20 +474,22 @@ static int qcom_pmic_typec_port_set_cc(struct tcpc_dev *tcpc,
+ 	if (ret)
+ 		goto done;
+ 
+-	mode = EN_SRC_ONLY;
+-
+ 	switch (cc) {
+ 	case TYPEC_CC_OPEN:
+ 		currsrc = TYPEC_SRC_RP_SEL_80UA;
++		mode = TYPEC_DISABLE_CMD;
+ 		break;
+ 	case TYPEC_CC_RP_DEF:
+ 		currsrc = TYPEC_SRC_RP_SEL_80UA;
++		mode = EN_SRC_ONLY;
+ 		break;
+ 	case TYPEC_CC_RP_1_5:
+ 		currsrc = TYPEC_SRC_RP_SEL_180UA;
++		mode = EN_SRC_ONLY;
+ 		break;
+ 	case TYPEC_CC_RP_3_0:
+ 		currsrc = TYPEC_SRC_RP_SEL_330UA;
++		mode = EN_SRC_ONLY;
+ 		break;
+ 	case TYPEC_CC_RD:
+ 		currsrc = TYPEC_SRC_RP_SEL_80UA;
+@@ -507,6 +509,50 @@ static int qcom_pmic_typec_port_set_cc(struct tcpc_dev *tcpc,
+ 			goto done;
+ 	}
+ 
++	if (mode == TYPEC_DISABLE_CMD) {
++		ret = regmap_update_bits(pmic_typec_port->regmap,
++					 pmic_typec_port->base + TYPEC_CCOUT_CONTROL_REG,
++					 TYPEC_CCOUT_SRC, 0);
++		if (ret)
++			goto done;
++
++		ret = regmap_update_bits(pmic_typec_port->regmap,
++					 pmic_typec_port->base + TYPEC_MODE_CFG_REG,
++					 TYPEC_POWER_ROLE_CMD_MASK | TYPEC_TRY_MODE_MASK,
++					 TYPEC_DISABLE_CMD);
++		if (ret)
++			goto done;
++	} else if (mode == EN_SNK_ONLY || !(misc & CC_ATTACHED) ||
++		   !(misc & SNK_SRC_MODE)) {
++		/*
++		 * During an attached PR_SWAP (SRC<->SNK), pin CCOUT to the
++		 * active CC orientation so the PD PHY keeps talking while
++		 * the Type-C state machine switches termination.
++		 */
++		if ((misc & CC_ATTACHED) &&
++		    ((mode == EN_SNK_ONLY && (misc & SNK_SRC_MODE)) ||
++		     (mode == EN_SRC_ONLY && !(misc & SNK_SRC_MODE)))) {
++			unsigned int orientation = (misc & CC_ORIENTATION) ?
++						   TYPEC_CCOUT_VALUE : 0;
++
++			ret = regmap_update_bits(pmic_typec_port->regmap,
++						 pmic_typec_port->base + TYPEC_CCOUT_CONTROL_REG,
++						 TYPEC_CCOUT_SRC | TYPEC_CCOUT_BUFFER_EN |
++						 TYPEC_CCOUT_VALUE,
++						 TYPEC_CCOUT_SRC | TYPEC_CCOUT_BUFFER_EN |
++						 orientation);
++			if (ret)
++				goto done;
++		}
++
++		ret = regmap_update_bits(pmic_typec_port->regmap,
++					 pmic_typec_port->base + TYPEC_MODE_CFG_REG,
++					 TYPEC_POWER_ROLE_CMD_MASK | TYPEC_TRY_MODE_MASK,
++					 mode);
++		if (ret)
++			goto done;
++	}
++
+ 	pmic_typec_port->cc = cc;
+ 	qcom_pmic_set_cc_debounce(pmic_typec_port);
+ 	ret = 0;
+@@ -516,7 +562,8 @@ static int qcom_pmic_typec_port_set_cc(struct tcpc_dev *tcpc,
+ 
+ 	dev_dbg(dev, "set_cc: currsrc=%x %s mode %s debounce %d attached %d cc=%s\n",
+ 		currsrc, rp_sel_to_name(currsrc),
+-		mode == EN_SRC_ONLY ? "EN_SRC_ONLY" : "EN_SNK_ONLY",
++		mode == EN_SRC_ONLY ? "EN_SRC_ONLY" :
++		mode == EN_SNK_ONLY ? "EN_SNK_ONLY" : "TYPEC_DISABLE_CMD",
+ 		pmic_typec_port->debouncing_cc, !!(misc & CC_ATTACHED),
+ 		misc_to_cc(misc));
+ 
+@@ -605,6 +652,13 @@ static int qcom_pmic_typec_port_start_toggling(struct tcpc_dev *tcpc,
+ 
+ 	qcom_pmic_set_cc_debounce(pmic_typec_port);
+ 
++	/* Return CCOUT routing to hardware automatic mode before toggling */
++	ret = regmap_update_bits(pmic_typec_port->regmap,
++				 pmic_typec_port->base + TYPEC_CCOUT_CONTROL_REG,
++				 TYPEC_CCOUT_SRC, 0);
++	if (ret)
++		goto done;
++
+ 	/* force it to toggle at least once */
+ 	ret = regmap_write(pmic_typec_port->regmap,
+ 			   pmic_typec_port->base + TYPEC_MODE_CFG_REG,
+@@ -669,8 +723,19 @@ static int qcom_pmic_typec_port_start(struct pmic_typec *tcpm,
+ 	if (ret)
+ 		goto done;
+ 
+-	/* Set CC threshold to 1.6 Volts | tPDdebounce = 10-20ms */
+-	mask = SEL_SRC_UPPER_REF | USE_TPD_FOR_EXITING_ATTACHSRC;
++	ret = regmap_update_bits(pmic_typec_port->regmap,
++				 pmic_typec_port->base + TYPEC_CCOUT_CONTROL_REG,
++				 TYPEC_CCOUT_SRC, 0);
++	if (ret)
++		goto done;
++
++	/*
++	 * Set CC threshold to 1.6 Volts | tPDdebounce = 10-20ms.
++	 * Leave attached sink on CC detach only so VBUS drop during Hard Reset
++	 * is not mistaken for a physical detach.
++	 */
++	mask = SEL_SRC_UPPER_REF | USE_TPD_FOR_EXITING_ATTACHSRC |
++	       EXIT_SNK_BASED_ON_CC;
+ 	ret = regmap_update_bits(pmic_typec_port->regmap,
+ 				 pmic_typec_port->base + TYPEC_EXIT_STATE_CFG_REG,
+ 				 mask, mask);
+-- 
+2.43.0
+
+
+From 03481605e9fc1a4ee6d35782e843b435fb22c6f4 Mon Sep 17 00:00:00 2001
+From: Jiekai He <i@seaslug.moe>
+Date: Mon, 14 Dec 2026 06:05:05 +0800
+Subject: [PATCH 8/8] usb: typec: qcom-pmic-typec: fix Hard Reset frame type,
+ SIG_TX completion, and RX restart
+
+Fix three defects in qcom_pmic_typec_pdphy:
+1. Transmit TCPC_TX_HARD_RESET with frame type 0 (not 1, which is Cable
+   Reset), matching Qualcomm qpnp-pdphy hardware.
+2. Report TCPC_TX_SUCCESS to tcpm_pd_transmit_complete() on
+   PMIC_PDPHY_SIG_TX_IRQ instead of only logging "isr: tx_sig" and
+   letting TCPM hit a 100 ms TX timeout.
+3. Reset the PD PHY cleanly when set_pd_rx() transitions off -> on
+   (disabling IRQs and flushing reset_work before reset) so RX recovers
+   after Hard Reset / Error Recovery.
+
+Verified on TB-9707F (SM8250).
+
+Signed-off-by: Jiekai He <i@seaslug.moe>
+---
+ .../typec/tcpm/qcom/qcom_pmic_typec_pdphy.c   | 56 ++++++++++++++++---
+ 1 file changed, 49 insertions(+), 7 deletions(-)
+
+diff --git a/drivers/usb/typec/tcpm/qcom/qcom_pmic_typec_pdphy.c b/drivers/usb/typec/tcpm/qcom/qcom_pmic_typec_pdphy.c
+index 926fa017e..818768882 100644
+--- a/drivers/usb/typec/tcpm/qcom/qcom_pmic_typec_pdphy.c
++++ b/drivers/usb/typec/tcpm/qcom/qcom_pmic_typec_pdphy.c
+@@ -101,6 +101,7 @@ struct pmic_typec_pdphy {
+ 	struct work_struct		receive_work;
+ 	struct regulator		*vdd_pdphy;
+ 	spinlock_t			lock;		/* Register atomicity */
++	bool				rx_on;
+ };
+ 
+ static void qcom_pmic_typec_pdphy_reset_on(struct pmic_typec_pdphy *pmic_typec_pdphy)
+@@ -199,8 +200,9 @@ qcom_pmic_typec_pdphy_pd_transmit_signal(struct pmic_typec_pdphy *pmic_typec_pdp
+ 	else
+ 		val |= TX_CONTROL_RETRY_COUNT(3);
+ 
+-	if (type == TCPC_TX_CABLE_RESET || type == TCPC_TX_HARD_RESET)
+-		val |= TX_CONTROL_FRAME_TYPE(1);
++	/* Hard Reset is frame type 0 */
++	if (type == TCPC_TX_CABLE_RESET)
++		val |= TX_CONTROL_FRAME_TYPE_CABLE_RESET;
+ 
+ 	ret = regmap_write(pmic_typec_pdphy->regmap,
+ 			   pmic_typec_pdphy->base + USB_PDPHY_TX_CONTROL_REG, val);
+@@ -375,11 +377,11 @@ static irqreturn_t qcom_pmic_typec_pdphy_isr(int irq, void *dev_id)
+ {
+ 	struct pmic_typec_pdphy_irq_data *irq_data = dev_id;
+ 	struct pmic_typec_pdphy *pmic_typec_pdphy = irq_data->pmic_typec_pdphy;
+-	struct device *dev = pmic_typec_pdphy->dev;
+ 
+ 	switch (irq_data->virq) {
+ 	case PMIC_PDPHY_SIG_TX_IRQ:
+-		dev_err(dev, "isr: tx_sig\n");
++		tcpm_pd_transmit_complete(pmic_typec_pdphy->tcpm_port,
++					  TCPC_TX_SUCCESS);
+ 		break;
+ 	case PMIC_PDPHY_SIG_RX_IRQ:
+ 		schedule_work(&pmic_typec_pdphy->reset_work);
+@@ -404,10 +406,12 @@ static irqreturn_t qcom_pmic_typec_pdphy_isr(int irq, void *dev_id)
+ 	return IRQ_HANDLED;
+ }
+ 
+-static int qcom_pmic_typec_pdphy_set_pd_rx(struct tcpc_dev *tcpc, bool on)
++static int pmic_typec_pdphy_reset(struct pmic_typec_pdphy *pmic_typec_pdphy);
++
++static int
++qcom_pmic_typec_pdphy_write_rx_ack(struct pmic_typec_pdphy *pmic_typec_pdphy,
++				   bool on)
+ {
+-	struct pmic_typec *tcpm = tcpc_to_tcpm(tcpc);
+-	struct pmic_typec_pdphy *pmic_typec_pdphy = tcpm->pmic_typec_pdphy;
+ 	unsigned long flags;
+ 	int ret;
+ 
+@@ -418,6 +422,43 @@ static int qcom_pmic_typec_pdphy_set_pd_rx(struct tcpc_dev *tcpc, bool on)
+ 
+ 	spin_unlock_irqrestore(&pmic_typec_pdphy->lock, flags);
+ 
++	return ret;
++}
++
++static int
++qcom_pmic_typec_pdphy_restart(struct pmic_typec_pdphy *pmic_typec_pdphy)
++{
++	int i, ret;
++
++	for (i = 0; i < pmic_typec_pdphy->nr_irqs; i++)
++		disable_irq(pmic_typec_pdphy->irq_data[i].irq);
++
++	flush_work(&pmic_typec_pdphy->reset_work);
++
++	ret = pmic_typec_pdphy_reset(pmic_typec_pdphy);
++	if (!ret)
++		ret = qcom_pmic_typec_pdphy_write_rx_ack(pmic_typec_pdphy, true);
++
++	for (i = 0; i < pmic_typec_pdphy->nr_irqs; i++)
++		enable_irq(pmic_typec_pdphy->irq_data[i].irq);
++
++	return ret;
++}
++
++static int qcom_pmic_typec_pdphy_set_pd_rx(struct tcpc_dev *tcpc, bool on)
++{
++	struct pmic_typec *tcpm = tcpc_to_tcpm(tcpc);
++	struct pmic_typec_pdphy *pmic_typec_pdphy = tcpm->pmic_typec_pdphy;
++	int ret;
++
++	if (on && !pmic_typec_pdphy->rx_on)
++		ret = qcom_pmic_typec_pdphy_restart(pmic_typec_pdphy);
++	else
++		ret = qcom_pmic_typec_pdphy_write_rx_ack(pmic_typec_pdphy, on);
++
++	if (!ret)
++		pmic_typec_pdphy->rx_on = on;
++
+ 	dev_dbg(pmic_typec_pdphy->dev, "set_pd_rx: %s\n", str_on_off(on));
+ 
+ 	return ret;
+@@ -546,6 +587,7 @@ static void qcom_pmic_typec_pdphy_stop(struct pmic_typec *tcpm)
+ 	cancel_work_sync(&pmic_typec_pdphy->reset_work);
+ 
+ 	qcom_pmic_typec_pdphy_reset_on(pmic_typec_pdphy);
++	pmic_typec_pdphy->rx_on = false;
+ 
+ 	regulator_disable(pmic_typec_pdphy->vdd_pdphy);
+ }
 -- 
 2.43.0
 

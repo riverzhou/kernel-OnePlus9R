@@ -1,13 +1,13 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-24 02:42（Asia/Shanghai）
+最后更新：2026-12-24 02:48（Asia/Shanghai）
 
 ## 当前阶段（2026-12-24 最终实机状态）
 
-**状态：核心目标已实机达成。** 当前 boot 为 **v37**（padded SHA-256
-`e26d536c3df86b387746a9395dc414b98189c7f573ee6f28dbae10184b0ba404`，96 MiB；Image `b7a6e075…`、DTB `2984305e…`），Linux
-7.3.10-lemonades-bringup；WSL 独立树提交到 **`acdf040e1`**（`bd2eb6d90` → `4f76d7114`
-→ `5b00df775` → `7d04ceb16` → `d86f072ff` → `acdf040e1`）。dtbo 仍全零，vbmeta 仍禁用验证；Bootloader 未重锁。
+**状态：核心目标已实机达成。** 当前 boot 为 **v38**（padded SHA-256
+`cbf771c140af6fba117d559ea41bb1576df8bc44c5f402dd25127d0d1989147b`，96 MiB；Image `38c01173…`、DTB `2984305e…`），Linux
+7.3.10-lemonades-bringup；WSL 独立树提交到 **`03481605e`**（`bd2eb6d90` → `4f76d7114`
+→ `5b00df775` → `7d04ceb16` → `d86f072ff` → `acdf040e1` → `3a6b6fe91` → `03481605e`）。dtbo 仍全零，vbmeta 仍禁用验证；Bootloader 未重锁。
 
 
 ### 2026-12-24 01:30 追加：NetworkManager、WiFi 自动连接和关机卡顿（v35，无新内核）
@@ -77,6 +77,15 @@
 - **PM8150 电源键（同版 v37）**：`&pon_pwrkey { status="okay"; }` 加入 DTS；canonical config 加 `CONFIG_POWER_RESET_QCOM_PON=y` 与 `CONFIG_INPUT_PM8941_PWRKEY=y`。v36 只启用了 `pon_pwrkey`，但 `CONFIG_POWER_RESET_QCOM_PON=m` 未加载，父 `qcom,pm8998-pon` 不存在 → 子 `pm8941_pwrkey` 未生成。v37 把父驱动 built-in 后，启动日志 `input: pm8941_pwrkey as .../pon@800:pwrkey/input/input0`，`/proc/bus/input/devices` 有 `pm8941_pwrkey` event0（KEY_POWER）；未改任何电压/上电时序寄存器。
 - **电源键行为设置**：以 phosh 用户 gsettings：`org.gnome.settings-daemon.plugins.power power-button-action='nothing'`、`sleep-inactive-ac-type='nothing'`、`sleep-inactive-battery-type='nothing'`（重启后仍保持）。实测先 `org.gnome.ScreenSaver.SetActive(true)` → `backlight bl_power=4`、brightness 51；**短按物理电源键** → `bl_power=0`、`sleep/suspend/hibernate.target` 全 inactive、`graphical.target/phosh.service active`。电源键只唤醒屏幕，不进 suspend/不弹 interactive 菜单。屏幕也可从 SSH 用 `org.gnome.ScreenSaver.SetActive(false)` 唤醒。
 - v37 final boot image: `artifacts/bringup-v37/boot-v37-final.img` size 21045248, SHA-256 `e26d536c3df86b387746a9395dc414b98189c7f573ee6f28dbae10184b0ba404`; kernel `b7a6e07594d1094dac837957b80f608ec73216968b8b083cc3898faba6592bf4`; DTB `2984305ef30c443134fa1d15a11bfe35ef9c1be892d9f62269dfd9b2158230a6`. Kernel commits d86f072ff + acdf040e1 (patches re-exported 6 full / 4 partial).
+
+
+### 2026-12-24 02:47 v38：带 E-Marker 芯片的 C2C 线兼容性修复（Y700 qcom-pmic-typec 补丁）
+
+- 用户要求解决“Y700 能用的带芯片 C2C 线、9R 用不了”。对比 Y700 `drivers/usb/typec/tcpm/qcom`，它有 **两个 9R 没有的通用协议修复**（作者 Jiekai He）：`a65bd019a usb: typec: qcom-pmic-typec: write TYPEC_MODE_CFG and hold CCOUT on set_cc` 与 `87a48caa3 usb: typec: qcom-pmic-typec: fix Hard Reset frame type, SIG_TX completion, and RX restart`。9R 该目录在 v37 时与上游 v7.3.10 完全一致。两者已 cherry-pick/format-patch 到 9R 树：new commits `3a6b6fe91`、`03481605e`（原提交者/提交说明保留）。
+- 修复内容：`set_cc` 真正写 `TYPEC_MODE_CFG`（OPEN→DISABLE、RP→EN_SRC_ONLY、RD→EN_SNK_ONLY），在 PR_SWAP/SRC↔SNK 时 pin CCOUT 到当前 CC 方向，并加 `EXIT_SNK_BASED_ON_CC` 避免 Hard Reset 的 VBUS 掉落被误判成物理断开；PD PHY **Hard Reset 使用 frame type 0（之前误当 Cable Reset）**、**SIG_TX IRQ 调用 `tcpm_pd_transmit_complete(TCPC_TX_SUCCESS)`（之前只打印 `isr: tx_sig`）**、在 `set_pd_rx(on)` 从 off→on 时 disable IRQ→flush→reset PD PHY→RX ACK（之前 RX 关闭后不会真正重启）。这正好解释带芯片/active cable 参与多轮 PD 协商时的挂起/超时。
+- **v38 实测（同一根 Y700 能用、9R 之前不能用的带芯片 C2C 线 + PD 充电器）**：partner `supports_usb_power_delivery=yes`；`tcpm` **9V/3A**、`usb_type=[PD_PPS]`、online=1；MP2650 `online=1/Charging/CHG_EN=1`；BQ **91% / +191→288mA / Charging / 33.5–33.6°C**，持续 30s 稳定；I2C 读回 REG00=0x3C、REG02=0x3C、REG0F=0x3C（v37 policy 同时生效）；`dmesg` 的 `isr: tx_sig` 计数 **0**（v37 时反复打印）。**芯片线充电兼容性已解决**。
+- 说明：sink 下 `/sys/class/typec/port0-cable` 仍不存在（cable identity discovery 是 source/DFP 的行为；固定 9V/3A PDO 不需要它）。由于 v37 的 ICL/FCC policy 与 v38 的 typec 修复都在，不能单独量化每项贡献；但 Y700 与 9R 的文件差异就是这两个 typec commit + 充电 driver policy，现在两项都补齐。
+- v38 final boot image: `artifacts/bringup-v38/boot-v38-typecfix.img`，size 21045248，SHA-256 `cbf771c140af6fba117d559ea41bb1576df8bc44c5f402dd25127d0d1989147b`；Image `38c01173bdb68374518a28dde14d5c4bebbdfa5f1b5e93a4aeaaf14b6d0c9ccf`；DTB `2984305e…`。patches 已重新导出 full 8 / partial 6 commits。
 
 ### 已达成的实机结果
 

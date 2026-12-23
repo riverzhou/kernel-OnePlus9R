@@ -239,3 +239,25 @@ That SOC is high (CV tail); a lower-SOC 3 A battery-current test is still
 pending.  v37 final boot image SHA-256
 `e26d536c3df86b387746a9395dc414b98189c7f573ee6f28dbae10184b0ba404`,
 kernel commits d86f072ff + acdf040e1.
+
+
+## 9. v38: Y700 qcom-pmic-typec protocol fixes and E-Marker cable compatibility
+
+Y700's tree had two general qcom-pmic-typec fixes absent from v7.3.10 and
+from the 9R tree (our files were identical to upstream): (1) write
+TYPEC_MODE_CFG in set_cc, hold CCOUT during PR_SWAP, use
+EXIT_SNK_BASED_ON_CC; (2) PD PHY Hard Reset must use frame type 0 (not cable
+reset), SIG_TX IRQ must call tcpm_pd_transmit_complete(), and enabling PD RX
+from off must reset/restart the PHY and ACK RX. They were cherry-picked from
+Y700 commits a65bd019a/87a48caa3 as v38 commits 3a6b6fe91/03481605e
+(original author Jiekai He).
+
+Tested with the exact Y700-working E-Marker/active C2C cable + PD charger:
+partner supports PD yes; tcpm 9V/3A, usb_type [PD_PPS], online 1;
+MP2650 online/Charging/CHG_EN 1; BQ 91% +191→288 mA Charging 33.5–33.6 C
+for 30 s; REG00/REG02/REG0F=0x3C; dmesg tx_sig count 0 (v37 repeatedly
+printed isr: tx_sig). `/sys/class/typec/port0-cable` remains absent in sink
+mode; sink-side cable identity discovery is not required for fixed 9V/3A.
+v38 final boot SHA-256
+`cbf771c140af6fba117d559ea41bb1576df8bc44c5f402dd25127d0d1989147b`,
+Image `38c01173bdb68374518a28dde14d5c4bebbdfa5f1b5e93a4aeaaf14b6d0c9ccf`.

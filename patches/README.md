@@ -12,12 +12,15 @@ The authoritative working tree is WSL `/home/river/op9r/linux`, branch
 | `7d04ceb16` | `arm64: dts: qcom: lemonades: add safe charging, QCA6390 WiFi and Bluetooth` |
 | `d86f072ff` | `arm64: dts: qcom: lemonades: enable PM8150 power key` |
 | `acdf040e1` | `power: supply: mp2650: apply official 605 PD input and fast-charge limits` |
+| `3a6b6fe91` | `usb: typec: qcom-pmic-typec: write TYPEC_MODE_CFG and hold CCOUT on set_cc` |
+| `03481605e` | `usb: typec: qcom-pmic-typec: fix Hard Reset frame type, SIG_TX completion, and RX restart` |
 
 Files:
 
-- `op9r-7.3.10-bringup-full.patch` — all six commits from upstream v7.3.10.
+- `op9r-7.3.10-bringup-full.patch` — all eight commits from upstream v7.3.10.
 - `op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch` — commits after
-  `4f76d7114` only (display, touch, USB3, charging/PD policy, WiFi/BT, power key).
+  `4f76d7114` only (display, touch, USB3, charging/PD policy, WiFi/BT, power key,
+  TCPM protocol fixes).
 
 ## Provenance and audit notes
 
@@ -54,6 +57,17 @@ Files:
   `org.gnome.settings-daemon.plugins.power power-button-action='nothing'`,
   `sleep-inactive-ac-type='nothing'`, `sleep-inactive-battery-type='nothing'`.
   A short press woke DPMS blank (`backlight bl_power` 4 → 0) with no suspend.
+- **USB-C PD protocol / E-Marker-active cable compatibility** — two
+  `qcom-pmic-typec` fixes cherry-picked from the Y700 tree (author Jiekai He,
+  source commits `a65bd019a8bd5394ff2c39a6d846bb4da9157e1b` and
+  `87a48caa333d555e49a8eb2896e0356a75f533ac`; our v7.3.10 files were
+  identical). `set_cc` now writes `TYPEC_MODE_CFG`, holds CCOUT during
+  PR_SWAP and uses `EXIT_SNK_BASED_ON_CC`; the PD PHY sends the correct Hard
+  Reset frame type, completes TX in the SIG_TX IRQ rather than only logging
+  `isr: tx_sig`, and restarts RX when re-enabled. With a Y700-working
+  E-Marker C2C cable: 9V/3A, REG00/02/0F=0x3C, BQ Charging +186..288mA for
+  30s, tx_sig count 0. (Sink still has no `port0-cable` sysfs; cable identity
+  discovery is a source/DFP action and is not required for this fixed PDO.)
 - **QCA6390 Wi-Fi** — mainline `pwrseq-qcom-wcn`, `ath11k`, `ath11k_pci`,
   MHI, QRTR and PCIe0.  PMU/PCIe supplies and the rail voltage constraints
   come from the official 605 CNSS and regulator nodes: S6 950 mV,
@@ -71,10 +85,10 @@ Files:
   source directory is `artifacts/initramfs-firmware` and
   `scripts/wsl/build-initramfs.sh` gained `EXTRA_FIRMWARE=...`.
 
-## Verified (v37, 2026-12-24)
+## Verified (v38, 2026-12-24)
 
-- boot v37 SHA `e26d536c3df86b387746a9395dc414b98189c7f573ee6f28dbae10184b0ba404`
-  (Image `b7a6e07594d1094dac837957b80f608ec73216968b8b083cc3898faba6592bf4`,
+- boot v38 SHA `cbf771c140af6fba117d559ea41bb1576df8bc44c5f402dd25127d0d1989147b`
+  (Image `38c01173bdb68374518a28dde14d5c4bebbdfa5f1b5e93a4aeaaf14b6d0c9ccf`,
   DTB `2984305ef30c443134fa1d15a11bfe35ef9c1be892d9f62269dfd9b2158230a6`)
   boots Ubuntu; MSM DRM panel + S3908 touch + apt official Phosh 0.54 auto GUI.
 - WiFi `wlp1s0` ath11k hw2.0 scans and connects; Bluetooth hci0 `UP RUNNING`
@@ -91,6 +105,10 @@ Files:
 - `pm8941_pwrkey` input exists in v37 and a physical short press woke the
   DPMS-blanked screen (backlight bl_power 4 → 0); sleep/suspend targets stayed
   inactive with power-button-action=nothing and inactive-battery-type=nothing.
+- v38 adds the two Y700 qcom-pmic-typec fixes and was tested with the
+  Y700-working chip cable: 9V/3A, `usb_type=[PD_PPS]`, REG00/02/0F=0x3C,
+  MP2650 Charging, BQ 91% +191→288mA over 30s, 33.5–33.6°C, zero `isr: tx_sig`
+  messages (v37 had repeatedly logged `isr: tx_sig`).
 - USB-PD **9V/3A (27W) fixed PDO** verified on 2026-12-24 with a Y700-proven
   USB-PD charger (tcpm 9,000,000 uV / 3,000,000 uA, MP2650 Charging, stable).
   Its `usb_type=[PD_PPS]` is TCPM capability classification from the source PPS
