@@ -27,6 +27,13 @@
 - **同一手机接 PC 正常**：换接 PC USB‑C 后立刻出现 partner，tcpm `5V/3A`，但 partner `supports_usb_power_delivery=no`（PC 口非 PD）；MP2650 `online=1/Charging`，CHG_EN=1，BQ `current_now≈+198mA`、充电中。说明手机侧 TCPM/充电输入路径是通的。**5V/3A 非 PD 下重新 `systemctl reboot` 也成功**：38.5s 后经 WiFi SSH 回新 boot，`graphical.target active`、`phosh.service active`，WiFi 自动连。上一 boot 日志仍旧是 `session-1.scope: Stopping timed out. Killing.` → SIGKILL `gnome-session-init-worker` → `Reached target reboot.target`。
 - **结论**：目前没有任何证据表明“插充电器/PD 协商导致关机卡死”；PC 插着充电仍可正常关机重启（15s 超时修复生效）。卡关机实测根因仍是残留 session scope 的 `gnome-session-init-worker`。之前通用头导致的现象，是因为它未提供 VBUS/CC（或被用户拔掉时改变了状态）；具体是头还是线/插接需替换设备再判断。**真正的标准 USB‑PD 9V/12V 固定档仍未被协商过**，需换一个能正常上线且支持固定 PD PDO 的充电器；现在台上的 PC 5V 与一加原厂头都是 `supports_usb_power_delivery=no`，通用头则未检测到。
 
+
+### 2026-12-24 01:43 追加：A2C 5V 充电器正常，PD 仍待验
+
+- 换成 USB‑A→USB‑C（A2C）充电器后，Type‑C partner 出现，tcpm `5V/3A`，但 partner `supports_usb_power_delivery=no`（非 PD，仅 5V）。MP2650 `online=1/Charging/hw_charge_enabled=1`；BQ27541 显示 `92% / 8.705V / +224mA / Charging / 34.1°C`，连续 30s 电流 +224→180mA（接近满电 CV 尾段）、容量 92%、温度稳定、无过压/过流/thermal 错误。**基础 5V 充电已验证可用**。
+- 旧两头 C 口通用头则从未产生 CC/VBUS（tcpm 0、无 partner、MP2650 online=0、BQ 负电流），不是 PD 协商卡死；PC 口也是 5V/3A 非 PD。**标准 USB‑PD 9V/3A、12V/2.25A 固定档仍未实测**，需一个能正常供 5V/CC 并声明 PD 固定 PDO 的合规 PD 源。
+- 关机线索复核（先放一边）：插着 C 口通用头执行 `systemctl poweroff`，userspace 正常到达 `poweroff.target` 并进入 `systemd-shutdown`/journal stopped，但设备约 **25.5s 后以新 boot_id 自动开机**（不是 reboot 命令路径）；具体是固件/PMIC poweroff 后自动上电还是充电硬件行为尚未定位，按用户要求先不处理。A2C 充电器下未再测 poweroff。
+
 ### 已达成的实机结果
 
 - **显示/触摸/GUI**：MSM DRM + DSI AMB655X 1080x2400 面板（`fb0=msmdrmfb`，
