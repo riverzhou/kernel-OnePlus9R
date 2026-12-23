@@ -20,6 +20,13 @@
   `[Manager] DefaultTimeoutStopSec=15s`（overlay 已含），正常服务照常停，残留 session scope 15s 后 SIGKILL。实测后续物理无有线 cold boot via SSH 39.5s 返回，上一 boot journal 明确：`session-1.scope: Stopping timed out. Killing.` → `Killing process 1205 (gnome-session-i) with signal SIGKILL` → `Reached target reboot.target - System Reboot.`。无需手动强关；kernel/Phosh 包无需改动。
 - 相关证据（ignored）：`artifacts/prev-boot-shutdown.log`（失败 boot）、当前 boot journal、`artifacts/bt-dyndbg.log`。真实 MAC/SSID/IP/端口不写入仓库。
 
+
+### 2026-12-24 01:40 追加：充电器/PD 对比诊断（v35，无新内核）
+
+- **“通用充电器”未进入协商**：用户把两头 C 口的通用充电器插上后，实测 `/sys/class/typec/port0-partner` 不存在、orientation=unknown，tcpm `voltage_now=0/current_max=0/online=0`，MP2650 `online=0/Not charging`，BQ `current_now≈-34mA` 持续放电。多次重插仍一样。Type‑C 驱动绑定正常（qcom,pmic-typec→TCPM，port_type dual，PD revision 3.0），**所以不是 PD 协商进程卡死，而是该充电器/线没有给手机提供可检测的 CC/VBUS source**。
+- **同一手机接 PC 正常**：换接 PC USB‑C 后立刻出现 partner，tcpm `5V/3A`，但 partner `supports_usb_power_delivery=no`（PC 口非 PD）；MP2650 `online=1/Charging`，CHG_EN=1，BQ `current_now≈+198mA`、充电中。说明手机侧 TCPM/充电输入路径是通的。**5V/3A 非 PD 下重新 `systemctl reboot` 也成功**：38.5s 后经 WiFi SSH 回新 boot，`graphical.target active`、`phosh.service active`，WiFi 自动连。上一 boot 日志仍旧是 `session-1.scope: Stopping timed out. Killing.` → SIGKILL `gnome-session-init-worker` → `Reached target reboot.target`。
+- **结论**：目前没有任何证据表明“插充电器/PD 协商导致关机卡死”；PC 插着充电仍可正常关机重启（15s 超时修复生效）。卡关机实测根因仍是残留 session scope 的 `gnome-session-init-worker`。之前通用头导致的现象，是因为它未提供 VBUS/CC（或被用户拔掉时改变了状态）；具体是头还是线/插接需替换设备再判断。**真正的标准 USB‑PD 9V/12V 固定档仍未被协商过**，需换一个能正常上线且支持固定 PD PDO 的充电器；现在台上的 PC 5V 与一加原厂头都是 `supports_usb_power_delivery=no`，通用头则未检测到。
+
 ### 已达成的实机结果
 
 - **显示/触摸/GUI**：MSM DRM + DSI AMB655X 1080x2400 面板（`fb0=msmdrmfb`，

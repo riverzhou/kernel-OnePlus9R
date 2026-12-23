@@ -172,3 +172,21 @@ voltage/current registers.  Standard USB-PD fixed sink PDOs are 5V/3A,
 9V/3A, 12V/2.25A from the official 605 DTS.  9V/12V fixed-PDO negotiation had
 not yet been tested with a standard PD source at the time of this note; the
 OnePlus factory charger was non-PD (5V only).
+
+
+## 6. Charger / PD contrast note (2026-12-24 01:40)
+
+A generic C-to-C charger never produced Type-C attach on LE2100:
+no `port0-partner`, orientation unknown, tcpm voltage/current/online all 0,
+MP2650 online=0 and BQ current negative (discharging), repeated after reseating.
+This is not a stuck PD negotiation; the phone never saw CC/VBUS.  The same
+phone connected to a PC USB-C port immediately showed a partner at 5V/3A
+(partner reports `supports_usb_power_delivery=no`), MP2650 online/Charging and
+BQ positive charge current.  Rebooting while attached to that PC charger
+completed successfully in 38.5 s via WiFi SSH; the previous-boot log showed
+`session-1.scope: Stopping timed out. Killing.` → SIGKILL gnome-session-init-worker
+(the 15 s timeout) → `Reached target reboot.target`.  Thus the charging input
+and normal charging did not block shutdown in this test.  Real fixed
+USB-PD 9V/12V negotiation is still untested until a working PD source is
+available; the PC port, OnePlus factory charger and the generic charger all
+failed to provide a PD-capable source (the generic one provided no CC/VBUS).
