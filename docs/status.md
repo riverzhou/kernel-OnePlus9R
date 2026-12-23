@@ -53,7 +53,13 @@
 ### 2026-12-24 01:59 最终确认：可用 Y700 PD 头 9V/3A 实际充电正常
 
 - 用户换回之前能正常工作的 Y700 PD 充电头后（C2C，PD=yes）：`tcpm=9,000,000µV / 3,000,000µA`（**9V/3A=27W 固定 PDO**），`orientation reverse`；`MP2650 online=1/Charging/hw_charge_enabled=1`；BQ27541 **`+184→187mA / Charging / 92% / 34.1°C`**，连续采样稳定正向充电。
-- A/B 结论：手机侧 TCPM、9V/3A PD 协商与 MP2650 实际充电都正常（27W 档已实际给电池充电）。**那只双口 Charger 的 C2C 口**虽协商到 9V/3A，但 MP2650 Not charging、BQ 负电流（GUI 只有插电/line-power、电池仍 discharging），属该口/该线 9V 带载异常；同一只双口 Charger 的 A2C 口 5V/3A 正常充电。使用该双口 Charger 时建议用 A2C 口，或使用已验证的 Y700 PD 头。12V/2.25A 档仍未单独验证。
+- A/B 结论：手机侧 TCPM、9V/3A PD 协商与 MP2650 实际充电都正常（27W 档已实际给电池充电）。**那只双口 Charger 的 C2C 口**虽协商到 9V/3A，但 MP2650 Not charging、BQ 负电流（GUI 只有插电/line-power、电池仍 discharging），当时判断为该 C 口/线 9V 带载异常；随后 02:06 换另一根 C2C 线后已证实旧线是问题、充电器 C 口正常（见下）。同一只双口 Charger 的 A2C 口 5V/3A 正常充电。12V/2.25A 档仍未单独验证。
+
+
+### 2026-12-24 02:06 更正：换一根 C2C 线后双口 Charger C 口 9V/3A 实际充电成功
+
+- 用户换了一根新的 C2C 线接同一只双口充电器 C 口。刚插入最初读数仍为 MP2650 `Not charging`、BQ 负电流，但约 1.5 分钟后转为：`tcpm=9,000,000/3,000,000/online=1`、`MP2650 online=1/Charging/CHG_EN=1`、BQ **`+88→66→52→61mA` 正向充电 / Charging / 92% / 33.5–33.6°C**，连续 30s 稳定。故先前“C 口带载异常”判断更正为：**旧 C2C 线有故障**；换线后该充电器 C 口可实际 9V/3A 27W 固定 PDO 充电（有约 1–2 分钟启动延迟）。
+- 屏幕黑屏：读取 `backlight ae94000.dsi.0` `bl_power=4`（DPMS off）、brightness 40/1023，Phosh 仍 active；直接写 `bl_power=0` 不生效。`org.freedesktop.ScreenSaver.SimulateUserActivity` 在 Phosh 上 NotSupported。成功方式是 phosh 会话总线上调用 **`org.gnome.ScreenSaver.SetActive(false)`**（对象 `/org/gnome/ScreenSaver`）；随后 `bl_power` 从 4→0、屏保 active=false，屏幕恢复。省电息屏后可由该 DBus 调用或电源键/触摸唤醒。
 
 ### 已达成的实机结果
 
