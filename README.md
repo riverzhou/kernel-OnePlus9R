@@ -32,6 +32,8 @@ Wi‑Fi 6（ath11k `wlp1s0`）与蓝牙（`hci0`，本地管理地址由本机 W
 **标准 PD 9V/3A（27W）实测成功（2026-12-24 01:45）**：换上 Y700 同款 PD 充电头后，partner `supports_usb_power_delivery=yes`，`tcpm-source-psy` 为 **9,000,000µV / 3,000,000µA（9V/3A=27W）**，MP2650 `Charging`，BQ 92%/8.696V/+123mA/33.9°C，20s 稳定、零 typec 错误。`usb_type` 的 `[PD_PPS]` 是源带 PPS APDO 时 TCPM 的分类，我们的 sink-pdos 只有 Fixed PDO，未请求 PPS。12V/2.25A 档未单独验证。
 
 **双口充电器补充（2026-12-24 01:54）**：同一只双口的 A2C 口 5V/3A 正常充电（MP2650 Charging→Full，BQ +180→+16mA）；C2C 口虽协商到 PD 9V/3A（27W），但 MP2650 一直 Not charging、BQ 放电（约 -100mA，UPower DisplayDevice discharging），GUI 无正常插电/充电状态；只留 C2C 一根线同样。之前另一个 Y700 PD 头在 9V/3A 下是真正充电（BQ +123mA）。因此 9V/3A PD 合约已成功；这只双口 C2C 口的带载/供电异常，建议换 A2C 或之前的 Y700 PD 头充电。
+
+**最终 PD A/B（2026-12-24 01:59）**：换回之前能用的 Y700 PD 头后，`tcpm=9V/3A`，MP2650 `Charging`，BQ **+184→187mA / Charging / 92% / 34.1°C**，确认手机侧 27W PD 实际充电正常。那只双口 Charger 的 C2C 口虽协商到 9V/3A，却 MP2650 `Not charging`、BQ 放电（制限在该充电器 C 口/线带载）；同只双口 A2C 口 5V/3A 正常。
 **安全/限制**：GPUs/Adreno 加速、音频、摄像头、Modem、厂商专有 Warp 快充与 PPS 未启用。
 标准 USB‑PD 固定 sink PDO 已写入（5V/3A=15W、9V/3A=27W、12V/2.25A=27W，来自官方 605
 `qcom,default-sink-caps`）；已用原厂非 PD 充电头做过 5V 输入下 MP2650 到 Full 的 CV

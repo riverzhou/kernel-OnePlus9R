@@ -49,6 +49,12 @@
 - **同一只双口充电器的 C2C 口**：partner PD=yes，`tcpm=9V/3A`（27W）合约成功，orientation reverse；但 MP2650 虽然 `online=1/CHG_EN=1/charge_behaviour=auto`，状态一直是 **Not charging**；BQ 保持 `Discharging`（约 -100~-153mA、0.44W），等 1 分钟无变化；把 CHG_EN 0→1 toggle 也不启充。UPower line-power 对象 `online=yes`，但 `DisplayDevice/battery state=discharging`，因此 GUI 没有正常插电/充电状态。typec 错误=0。只保留 C2C 一根线（拔掉 A2C 线）后结果相同。
 - 之前另一个 Y700 用的 PD 充电头在 C2C 9V/3A 合约下实测 MP2650 `Charging`、BQ +123mA，是真正充电。因此当前双口头的 **C2C 口带载异常或该口 9V 供电有问题**（它完成 PD 协商但未实际向手机供电/充电）；手机 TCPM、MP2650、PD 固定 PDO 在另一个 PD 头上已证明可工作。**9V/3A=27W 固定 PDO 协商成功属于已验证**；此双口 C2C 口的实际供电失败未在手机侧解决（需要换合规 PD 源/确认该口带载；可能是充电器/线问题）。A2C 5V/3A 与之前 Y700 PD 头可正常充电。
 
+
+### 2026-12-24 01:59 最终确认：可用 Y700 PD 头 9V/3A 实际充电正常
+
+- 用户换回之前能正常工作的 Y700 PD 充电头后（C2C，PD=yes）：`tcpm=9,000,000µV / 3,000,000µA`（**9V/3A=27W 固定 PDO**），`orientation reverse`；`MP2650 online=1/Charging/hw_charge_enabled=1`；BQ27541 **`+184→187mA / Charging / 92% / 34.1°C`**，连续采样稳定正向充电。
+- A/B 结论：手机侧 TCPM、9V/3A PD 协商与 MP2650 实际充电都正常（27W 档已实际给电池充电）。**那只双口 Charger 的 C2C 口**虽协商到 9V/3A，但 MP2650 Not charging、BQ 负电流（GUI 只有插电/line-power、电池仍 discharging），属该口/该线 9V 带载异常；同一只双口 Charger 的 A2C 口 5V/3A 正常充电。使用该双口 Charger 时建议用 A2C 口，或使用已验证的 Y700 PD 头。12V/2.25A 档仍未单独验证。
+
 ### 已达成的实机结果
 
 - **显示/触摸/GUI**：MSM DRM + DSI AMB655X 1080x2400 面板（`fb0=msmdrmfb`，
