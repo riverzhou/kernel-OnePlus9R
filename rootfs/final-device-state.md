@@ -337,3 +337,15 @@ changes the engine, so user service
 /home/phosh/.config/systemd/user/op9r-ibus-pinyin.service tries it and
 succeeds only after reading back ibus engine == libpinyin, WantedBy
 gnome-session-initialized.target. Verified after reboot: ibus engine = libpinyin.
+
+
+## 13. Vulkan Turnip (v41 live, 2026-12-24 03:31)
+
+Installed vulkan-tools. `vulkaninfo --summary`: GPU0 = Turnip Adreno (TM) 650
+(vendorID 0x5143, deviceID 0x6050002, apiVersion 1.3.354, Mesa 26.2.4,
+driverID turnip), GPU1 = CPU llvmpipe. `vkcube --wsi wayland --c 60` printed
+"Selected GPU 0: Turnip Adreno (TM) 650, type: IntegratedGpu" and kept
+rendering normally until the 20 s timeout (rc 124 from timeout, not a crash);
+dmesg gpu fault/hangcheck count 0.  This validates the Vulkan hardware path
+with Turnip; large third-party Vulkan apps/games and all WSI paths were not
+tested.  glmark2 --validate failure noted in section 10 was not investigated.
