@@ -1,3 +1,11 @@
+> **2026-12-24 整改更新（v46）**：本文件是**初始只读审计**。P1/P2 中所有有 605 证据的项目已在
+> v44–v46 实施并读回验证：面板 L2C vout 1.28V / vddio→vout→vdd 顺序、L11C 3.104V、
+> 120Hz timing 与 panel connector 修复、L18=912mV、MP2650 contract clamp、PCIe L11 删除、
+> source PDO/op-sink、BT_EN/UART6/I2C5 400k/touch reset、backlight 2047。**R10 三个
+> mainline-only parent-supply links 无 605 证据保持 HOLD**；其它有意保留的差异见
+> `docs/param-remediation-605.md` 的“What remains unchanged deliberately”。下面审计文字
+> 保留为历史证据，不应再作为当前 “未整改” 状态引用。
+
 # OnePlus 9R (LE2100) hardware-parameter audit against ColorOS 14.0.0.605
 
 Date: 2026-12-24. Scope: board-specific values introduced or enabled by

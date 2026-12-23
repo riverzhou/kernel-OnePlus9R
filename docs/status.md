@@ -1,13 +1,13 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-24 03:38（Asia/Shanghai）
+最后更新：2026-12-24 04:18（Asia/Shanghai）
 
 ## 当前阶段（2026-12-24 最终实机状态）
 
-**状态：核心目标已实机达成。** 当前 boot 为 **v41**（padded SHA-256
-`dffadc40bb5373bc2c58c2c2cbad62c2bb41f2dc529f622d0e131c6fe662c440`，96 MiB；Image `5edb2089…`、DTB `a1aac1c2…`），Linux
-7.3.10-lemonades-bringup；WSL 独立树提交到 **`3a346ecf6`**（`bd2eb6d90` → `4f76d7114`
-→ `5b00df775` → `7d04ceb16` → `d86f072ff` → `acdf040e1` → `3a6b6fe91` → `03481605e` → `400889e73` → `962e1c78b` → `2e3289891` → `fa5ca531f` → `3a346ecf6`）。dtbo 仍全零，vbmeta 仍禁用验证；Bootloader 未重锁。
+**状态：核心目标已实机达成。** 当前 boot 为 **v46**（padded SHA-256
+`e8b2e96883712b863040f8f57eb7395f929c1eefd951de164e30ef0ad4079960`，96 MiB；Image `460c1c89…`、DTB `689a6cbd…`），Linux
+7.3.10-lemonades-bringup；WSL 独立树提交到 **`037134e1c`**（`bd2eb6d90` → `4f76d7114`
+→ `5b00df775` → `7d04ceb16` → `d86f072ff` → `acdf040e1` → `3a6b6fe91` → `03481605e` → `400889e73` → `962e1c78b` → `2e3289891` → `fa5ca531f` → `3a346ecf6` → `8ef553fbd` → `acf4d7083` → `de181606e` → `e11b44d4d` → `037134e1c`）。dtbo 仍全零，vbmeta 仍禁用验证；Bootloader 未重锁。
 
 
 ### 2026-12-24 01:30 追加：NetworkManager、WiFi 自动连接和关机卡顿（v35，无新内核）
@@ -107,6 +107,15 @@
 - Phoc 日志：`[render/vulkan/renderer.c:2504] ... validation`、`Vulkan device: 'Turnip Adreno (TM) 650'`、`Device type integrated`、`Supported API version 1.3.354`、`Driver name turnip Mesa driver (Mesa 26.2.4)`、`Found matching Vulkan physical device: Turnip Adreno (TM) 650`。Phoc 进程 env `WLR_RENDERER=vulkan`。
 - 实测：`systemctl is-active graphical.target phosh.service` = active active；`dmesg gpu fault|hangcheck`=0；`journalctl _COMM=phoc GL_CONTEXT_LOST`=0；`grim` 截图 1080x2400 正常中文 app grid（电话/短信/相机等图标）；启动最初几秒有 atomic commit failed（与早先 GLES2 boot 同样存在，之后不再增长，非 Vulkan 持续错误）。纯 Vulkan 未保留 NO_MODIFIERS/NO_HARDWARE_CURSORS 也稳定；`vulkaninfo --summary` GPU0 Turnip，`vkcube --wsi wayland --c 60` 选 GPU0 运行至 timeout、dmesg fault=0。
 - 无内核变化（仍 boot v41 / commit 3a346ecf6）；仅 rootfs overlay 与设备 dropin、文档更新。GLES2 + 两个 workaround 作为历史回退保留说明，当前不再使用。
+
+
+### 2026-12-24 04:15 v42–v46：花屏/启动/应用错误修复与 605 全量整改
+
+- **K40S 型花屏修复（v42, commit 8ef553fbd）**：K40S 最终根因是 `dispcc-sm8250` probe 早于面板 reset 改写 PLL。9R 在 probe 最前经 TLMM SOUTH tile（of_iomap index 1）GPIO75 io_reg `0x4b004` 清 BIT(1)，dmesg `LEMONADES-EARLY-RESET TLMM gpio75 io 00000003 -> 00000000`；加 K40S 的 clk orphan reparent 修复（prepare_count=0 清 CLK_OPS_PARENT_ENABLE）与 fresh zero fbdev GEM（不再用 MSM_BO_STOLEN）。结果：**DSI PLL/clk WARN 栈完全消失，dmesg warn 127→4**；启动 kernel 4.965→1.35s；`systemd-analyze` 总 8.511→4.432s（v44 kernel1.475 + userspace2.956）。GPU/Vulkan/WiFi/BT/触控/充电回归正常；**实际开机花屏需要用户目视确认**。
+- **启动/应用错误（v43–v46）**：FUSE 是 `=m` 无模块导致 `/dev/fuse`/document portal 失败 → v43 `CONFIG_FUSE_FS=y`；安装 `xdg-desktop-portal-wlr` 后 Screenshot/ScreenCast 不再落回 gnome portal（Mutter ServiceChannel 错误消失）；`rtkit` 安装；accounts-daemon 的 `/run/systemd/seats` 启动竞态用 `After=systemd-logind` + tmpfiles 修复；enable ModemManager（Chatty/控制中心 StartServiceByName 错误消失）；`calls-daemon.service` 因 49.1.1 的 `gnome-calls --daemon` 未知选项失败 → mask（手动 UI 仍可用；mask 后 user failed=0）；禁用无用 boot timers/services（apt-daily、xfs_scrub、fwupd、man-db、fstrim、motd、sysstat、logrotate、avahi、cups、kdump 等）。**system+user failed=0**。Weather 的 GJS 输出是 Adwaita/Gio deprecation 警告；Nautilus 的 Mutter ServiceChannel 是非致命警告，无崩溃。Localsearch Landlock 警告由 v44 `CONFIG_SECURITY_LANDLOCK=y` 解决。
+- **605 整改 v44–v46**：Stage1 `de181606e`（MP2650 clamp、PCIe vddpe L11 删除、source PDO/op-sink、BT_EN、UART6、I2C5 400k、touch reset、connector guard、Landlock）；Stage2 `e11b44d4d`（120Hz vfront=4/vtotal=2416、backlight 2047、120Hz 尾部命令）；Stage3 `037134e1c`（L2C vout、逐路 vddio→vout→vdd、L18 912mV、vdda-phy/pll 对调）。v46 readback：L2C 1280mV、L11C 3104mV、L14A 1800mV、L18 912mV；`panel on: computed vrefresh=120 Hz`；120Hz Vulkan Phoc 截图正常；WiFi wlp1s0 connected、BT hci0 UP RUNNING、touch input1、MP2650 Charging 且 PD policy input=3000mA charge=3000mA。**R10 parent links 无 605 证据保持 HOLD**；其余报告见 `docs/param-remediation-605.md`。
+- **剩余 dmesg（v46 warn=5）**：Firmware image misalignment；qcom-pcie `vddpe-3v3 not found, using dummy regulator`（R5 预期，后续可改 pcie 驱动不报）；UFS `Disabling inline encryption support`；`clk: Not disabling unused clocks`；`PM: genpd: Not disabling unused power domains`。v45 曾一次性 `dpu_crtc_get_vblank_counter: no encoder found for crtc 0`，v46 未出现；未压制任何警告。
+- **Y700 深读**：`docs/y700-guidance.md` 合并两份只读调研（4K60 DP/音频/suspend/A2DP/相机/speed + 60 commit/config diff）。安全可复用项已列出（UFS ICE log demote、RTC_DRV_PM8XXX、UCLAMP、HIDRAW/UHID、音频 Q6DSP =y 通用补丁、camera =y 等），当前未全部实施，作为下一步。
 
 ### 已达成的实机结果
 

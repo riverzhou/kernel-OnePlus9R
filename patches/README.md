@@ -19,10 +19,15 @@ The authoritative working tree is WSL `/home/river/op9r/linux`, branch
 | `2e3289891` | `arm64: configs: lemonades: enable QCOM OSM L3 interconnect` |
 | `fa5ca531f` | `Bluetooth: hci_qca: demote benign late IBS wake-ack to debug` |
 | `3a346ecf6` | `arm64: dts: qcom: lemonades: add SM8250-AC 3.1872GHz Prime OPP` |
+| `8ef553fbd` | `fix: avoid bootloader logo corruption and DSI clock warnings (K40S-proven display fixes)` |
+| `acf4d7083` | `arm64: configs: lemonades: build FUSE in (=y)` |
+| `de181606e` | `fix: align safe 605 hardware parameters and panel mode selector (remediation stage 1)` |
+| `e11b44d4d` | `fix: use stock 120Hz panel timing and normal backlight range (remediation stage 2)` |
+| `037134e1c` | `fix: align panel power rails/sequence and USB3 QMP L18 to official 605 (remediation stage 3)` |
 
 Files:
 
-- `op9r-7.3.10-bringup-full.patch` — all thirteen commits from upstream v7.3.10.
+- `op9r-7.3.10-bringup-full.patch` — all eighteen commits from upstream v7.3.10.
 - `op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch` — commits after
   `4f76d7114` only (display, touch, USB3, charging/PD policy, WiFi/BT, power key,
   TCPM protocol fixes, Adreno GPU, CPU DVFS, power key DTS, BT debug).
@@ -115,11 +120,11 @@ Files:
   source directory is `artifacts/initramfs-firmware` and
   `scripts/wsl/build-initramfs.sh` gained `EXTRA_FIRMWARE=...`.
 
-## Verified (v41, 2026-12-24)
+## Verified (v46, 2026-12-24)
 
-- boot v41 SHA `dffadc40bb5373bc2c58c2c2cbad62c2bb41f2dc529f622d0e131c6fe662c440`
-  (Image `5edb208925ac9e7ebeb98ea53767b050841ea358378ba1e412ec8fcf577d790b`,
-  DTB `a1aac1c231e8e7cadc836425ff4426fcdc01c275dab5b84efdd2d0ac46f2e862`)
+- boot v46 SHA `e8b2e96883712b863040f8f57eb7395f929c1eefd951de164e30ef0ad4079960`
+  (Image `460c1c89589f907d7659fa4a357ebae4779640cba91840fc1a56b3cc58ac83e7`,
+  DTB `689a6cbdab3c84fe9a0d29bdcedea9bff06070c9bdc9b39770c5a68ee4c53ad1`)
   boots Ubuntu; MSM DRM panel + S3908 touch + apt official Phosh 0.54 auto GUI.
 - WiFi `wlp1s0` ath11k hw2.0 scans and connects; Bluetooth hci0 `UP RUNNING`
   at the locally administered DT address and scans devices.
@@ -155,5 +160,15 @@ Files:
   in the live rootfs; see docs/status.md (apps: gnome-calls, chatty,
   gnome-snapshot, contacts/calendar/weather/maps/music, loupe, evince, etc;
   user service op9r-ibus-pinyin.service selects the IBus engine at boot).
-- Not enabled: GPU acceleration is now enabled (GLES2); audio, camera sensor/
+- v42: K40S-proven display early GPIO75 reset + clk orphan fix + fresh fbdev;
+  DSI PLL warnings gone, boot 8.51→~4.4s; Phoc Vulkan remains active.
+- v43–v46: FUSE=y, xdg-desktop-portal-wlr, rtkit, accounts-daemon ordering,
+  ModemManager enabled, calls-daemon masked, unused boot timers disabled;
+  system+user failed units 0. 605 remediation stages 1–3 applied and verified:
+  L2C 1280mV, L11C 3104mV, L14A 1800mV, L18 912mV, 120Hz vrefresh, backlight
+  max 2047, MP2650 clamp, source PDO 5V1.5A, BT_EN/UART6/I2C5/touch reset.
+  v46 dmesg err,warn = 5 (alignment, pcie dummy, UFS ICE, clk/genpd ignore).
+  R10 parent supply links held (no 605 evidence). See docs/param-remediation-605.md
+  and docs/y700-guidance.md.
+- Not enabled: GPU acceleration is enabled (Vulkan Phoc); audio, camera sensor/
   ISP, modem, vendor proprietary charging/PPS remain unavailable.

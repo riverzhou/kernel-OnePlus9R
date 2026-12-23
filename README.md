@@ -10,8 +10,8 @@
 
 ## 当前状态
 
-**最终实机状态（2026-12-24，v41，Linux 7.3.10-lemonades-bringup）**：OnePlus 9R LE2100 运行自建
-主线 Linux 7.3.10（WSL 树提交 `bd2eb6d90` → `4f76d7114` → `5b00df775` → `7d04ceb16` → `d86f072ff` → `acdf040e1` → `3a6b6fe91` → `03481605e` → `400889e73` → `962e1c78b` → `2e3289891` → `fa5ca531f` → `3a346ecf6`）
+**最终实机状态（2026-12-24，v46，Linux 7.3.10-lemonades-bringup）**：OnePlus 9R LE2100 运行自建
+主线 Linux 7.3.10（WSL 树提交 `bd2eb6d90` → `4f76d7114` → `5b00df775` → `7d04ceb16` → `d86f072ff` → `acdf040e1` → `3a6b6fe91` → `03481605e` → `400889e73` → `962e1c78b` → `2e3289891` → `fa5ca531f` → `3a346ecf6` → `8ef553fbd` → `acf4d7083` → `de181606e` → `e11b44d4d` → `037134e1c`）
 与 Ubuntu 26.04.1 LTS arm64 rootfs（userdata 219G）。图形栈已从自编译 Phosh 0.59 切回
 **Ubuntu archive apt 官方 `phosh 0.54.0` / `phoc 0.54.0` / `phosh-osk-stevia 0.53.0` /
 `phosh-mobile-settings 0.53.0`**；自编译的 /usr/local 栈已彻底删除。`ubuntu-desktop-minimal`
@@ -38,7 +38,7 @@ Wi‑Fi 6（ath11k `wlp1s0`）与蓝牙（`hci0`，本地管理地址由本机 W
 
 **v38 追加（2026-12-24 02:47）**：移植 Y700 的两个 `qcom-pmic-typec` 修复（set_cc/CCOUT 保持、Hard Reset 帧类型、SIG_TX completion、PD RX restart）。**Y700 能用的带芯片 E-Marker C2C 线在 9R 上实测正常**：9V/3A、`usb_type=[PD_PPS]`、REG00/02/0F=0x3C、MP2650 Charging、BQ +191→288mA / Charging 30s、33.5–33.6°C、`isr: tx_sig` 计数 0（v37 曾反复打印）。boot v38 padded SHA-256 `cbf771c1…`。
 
-**v39–v41 追加（2026-12-24 03:20）**：启用 Adreno 650（SM8250-AC rev .2，chip id 06050002）：DTS `&gpu/&gmu=okay`、`gpu_zap_shader` 指向 9R 板签名 605 `a650_zap.mbn`，并把 a650 gmu/sqe/zap 放入 rootfs+initramfs。**generic linux-firmware ZAP 会被 PAS 拒绝(-EINVAL)，必须用 9R 签名文件**。`eglinfo -B`（EGL surfaceless）实测 `freedreno FD650`、GL 4.6/GLES 3.2；**Vulkan 实测 `Turnip Adreno (TM) 650`（vulkaninfo GPU0，vkcube --wsi wayland 选中 GPU0，无 GPU fault）**；Phoc 日志 `Creating GLES2 renderer`。只设 `gles2` 会在 120Hz 首帧 atomic commit 后 GPU fault/`GL_CONTEXT_LOST`；加 `WLR_DRM_NO_MODIFIERS=1` + `WLR_NO_HARDWARE_CURSORS=1` 后稳定跑 Phosh（fault=0、ctxlost=0，GPU devfreq 305↔670MHz 有切换，截图正常）。同时安装拨号/短信/相机等 apt 应用、配好中文 locale 与 IBus libpinyin。**v42 追加（2026-12-24 03:36，纯用户态）**：Phoc 改用 **纯 `WLR_RENDERER=vulkan`**（仅此一个 env，已删除 NO_MODIFIERS/NO_HARDWARE_CURSORS）：日志 `Vulkan device: 'Turnip Adreno (TM) 650'` / `Found matching Vulkan physical device: Turnip Adreno (TM) 650`，fault=0、GL_CONTEXT_LOST=0，`grim` 中文 app grid 截图正常；`vulkaninfo` GPU0 Turnip 650，`vkcube` 选中 GPU0。完整 Phosh 合成器现在跑在 Vulkan 上，不再用 GLES2。**安全/限制**：音频、摄像头、Modem、厂商专有 Warp 快充与 PPS 未启用（Adreno GPU 已启用）。
+**v39–v41 追加（2026-12-24 03:20）**：启用 Adreno 650（SM8250-AC rev .2，chip id 06050002）：DTS `&gpu/&gmu=okay`、`gpu_zap_shader` 指向 9R 板签名 605 `a650_zap.mbn`，并把 a650 gmu/sqe/zap 放入 rootfs+initramfs。**generic linux-firmware ZAP 会被 PAS 拒绝(-EINVAL)，必须用 9R 签名文件**。`eglinfo -B`（EGL surfaceless）实测 `freedreno FD650`、GL 4.6/GLES 3.2；**Vulkan 实测 `Turnip Adreno (TM) 650`（vulkaninfo GPU0，vkcube --wsi wayland 选中 GPU0，无 GPU fault）**；Phoc 日志 `Creating GLES2 renderer`。只设 `gles2` 会在 120Hz 首帧 atomic commit 后 GPU fault/`GL_CONTEXT_LOST`；加 `WLR_DRM_NO_MODIFIERS=1` + `WLR_NO_HARDWARE_CURSORS=1` 后稳定跑 Phosh（fault=0、ctxlost=0，GPU devfreq 305↔670MHz 有切换，截图正常）。同时安装拨号/短信/相机等 apt 应用、配好中文 locale 与 IBus libpinyin。**v42 追加（2026-12-24 03:36，纯用户态）**：Phoc 改用 **纯 `WLR_RENDERER=vulkan`**（仅此一个 env，已删除 NO_MODIFIERS/NO_HARDWARE_CURSORS）：日志 `Vulkan device: 'Turnip Adreno (TM) 650'` / `Found matching Vulkan physical device: Turnip Adreno (TM) 650`，fault=0、GL_CONTEXT_LOST=0，`grim` 中文 app grid 截图正常；`vulkaninfo` GPU0 Turnip 650，`vkcube` 选中 GPU0。完整 Phosh 合成器现在跑在 Vulkan 上，不再用 GLES2。**v42–v46 追加（2026-12-24 04:15）**：① **K40S-proven 花屏修复**：`dispcc-sm8250` probe 开头经 TLMM SOUTH tile GPIO75（不是 K40S 的 GPIO12）拉低面板 reset（日志 `LEMONADES-EARLY-RESET TLMM gpio75 io 00000003 -> 00000000`），`clk_core_reparent_orphans_nolock` 不再临时 enable 未准备 orphan parent，`msm_fbdev` 用 fresh zero GEM 不再用 stolen；**DSI PLL/clk WARN 127→4 全消、启动 8.51→约4.5s**。② **FUSE=y + portal**：`xdg-document-portal` 正常工作；装 `xdg-desktop-portal-wlr` 后 Phosh 的截图/ScreenCast 不再回退 gnome.portal/Mutter ServiceChannel；accounts-daemon 用 `After=systemd-logind` + early seats tmpfile 修好；装 `rtkit`；启用 ModemManager；`calls-daemon.service`（包内 `--daemon` 未知选项）mask 掉；禁用 apt-daily/xfs_scrub/fwupd/man-db/fstrim/motd 等无用开机 timer。**system+user failed=0**，启动降至 **v44 4.432s**（kernel 1.475 + userspace 2.956）。③ **605 参数整改 R1–R13（R14 注释部分）**：MP2650 contract clamp、去 PCIe vddpe L11、source PDO 5V1.5A+SUSPEND、op-sink 15W、BT_EN/UART6/I2C5 400k/touch reset；panel connector 赋值（真正选中 120Hz 命令）、120Hz vfront=4/vtotal 2416、backlight max 2047、120Hz 命令尾；**L2C vout 1.28V 三路顺序 vddio→vout→vdd**，L18 固定 912mV + QMP supply 对调。实测 readback L2C 1280 / L11C 3104 / L14A 1800 / L18 912mV；`panel on: computed vrefresh=120 Hz`，Vulkan Phoc 正常、WiFi/BT/touch/Charging 正常。完整整改见 [docs/param-remediation-605.md](docs/param-remediation-605.md)，Y700 深读指导见 [docs/y700-guidance.md](docs/y700-guidance.md)。**安全/限制**：音频、摄像头、Modem、厂商专有 Warp 快充与 PPS 未启用（Adreno GPU 已启用）。
 标准 USB‑PD 固定 sink PDO 已写入（5V/3A=15W、9V/3A=27W、12V/2.25A=27W，来自官方 605
 `qcom,default-sink-caps`）；已用原厂非 PD 充电头做过 5V 输入下 MP2650 到 Full 的 CV
 尾段电流衰减/EOC 截止实测。**9V/3A=27W 固定 PD 档已用 Y700 同款 PD 充电头实测成功**（2026-12-24 01:45；`tcpm=9,000,000µV/3,000,000µA`）；12V/2.25A 档未单独验证。充电驱动只在 USB role-switch 报告 `USB_ROLE_DEVICE`（Type‑C sink）时允许
@@ -50,8 +50,8 @@ CHG_EN，USB host 的 NIC 模式自动禁止；默认 95% start / 100% end，100
 | --- | --- |
 | Bootloader | 已解锁，保持解锁；未重锁，未改引导关键分区 |
 | 官方源码证据 | OnePlusOSS op9r exact-605 公开提交 `98d452c`（内核）/`9f7e396`（DT）已核对 |
-| 主线源码 | WSL 独立 clone，基底 Linux 7.3.10 `ea5adf2e9e93`；本工程 13 个提交，见 `patches/` |
-| 当前 boot | **v41**，96 MiB padded，SHA-256 `dffadc40bb5373bc2c58c2c2cbad62c2bb41f2dc529f622d0e131c6fe662c440`；全零 dtbo + 禁用验证 vbmeta |
+| 主线源码 | WSL 独立 clone，基底 Linux 7.3.10 `ea5adf2e9e93`；本工程 18 个提交，见 `patches/` |
+| 当前 boot | **v46**，SHA-256 `e8b2e96883712b863040f8f57eb7395f929c1eefd951de164e30ef0ad4079960`；全零 dtbo + 禁用验证 vbmeta |
 | 显示 / 触摸 | **可用**：MSM DRM + DSI AMB655X（`msmdrmfb`，`card0-DSI-1 connected/enabled`），S3908 `event0` 触摸，真实 Phosh 画面已确认 |
 | USB / 网络 | **可用**：USB3 SuperSpeed host，AX88179A `cdc_ncm` 1000Mbps；`root` SSH。当前用户还配置了 Wi‑Fi 静态入口，见 status |
 | Wi‑Fi / 蓝牙 | **可用**：ath11k QCA6390 `wlp1s0` 扫描成功并已连接至用户的 WiFi；蓝牙 hci0 `UP RUNNING`，扫描发现设备 |
@@ -61,7 +61,8 @@ CHG_EN，USB host 的 NIC 模式自动禁止；默认 95% start / 100% end，100
 | 桌面应用（apt） | `gnome-calls`, `chatty`, `gnome-snapshot`, `gnome-contacts`, `gnome-calendar`, `gnome-weather`, `gnome-maps`, `gnome-music`, `loupe`, `evince`, `gnome-system-monitor`, `file-roller`, `seahorse`, `gnome-disk-utility`, `phosh-tour`；均能启动 smoke test；无 ModemManager 服务/无基带，拨号短信 UI 可开但不能蜂窝通信 |
 | 中文 / 输入法 | `LANG=zh_CN.UTF-8`、`LANGUAGE=zh_CN:zh`；`language-pack-zh-hans` + GNOME 中文包；`ibus-libpinyin 1.16.5`、`ibus-wayland`；输入源 `xkb/us` + `ibus/libpinyin`；user unit `op9r-ibus-pinyin.service` 开机选 `libpinyin`（重启后实测 `ibus engine=libpinyin`，中文锁屏可见） |
 | GPU / 渲染 | Adreno 650 rev .2 / Turnip Vulkan：`vulkaninfo` GPU0 `Turnip Adreno (TM) 650`，`vkcube --wsi wayland` 选中 GPU0；Phoc **纯 `WLR_RENDERER=vulkan`**，`Vulkan device Turnip Adreno`、fault=0、GL_CONTEXT_LOST=0；GLES2+workaround 仅历史回退 |
-| 电源键 / dmesg | PM8150 power key 唤醒不挂起；`CONFIG_INTERCONNECT_QCOM_OSM_L3=y` 开 CPU DVFS；v41 清除 ITS/cpufreq deferred/BT IBS/init info WARN；余 127 行主要=一个 DSI clk 上游 WARN 栈 + UFS ICE + firmware alignment + clk_ignore_unused/genpd 提示 |
+| 电源键 / dmesg | PM8150 power key 唤醒不挂起；CPU DVFS（OSM L3+CPU7 OPP）生效；v46 `dmesg -l err,warn` = **5 行**（alignment、pcie vddpe dummy、UFS ICE、clk_ignore_unused、genpd ignore），DSI/PLL 栈已全消 |
+| 启动 / 花屏 | K40S 根因的 early GPIO75 reset + clk orphan + fresh fbdev 已修；v44 boot **4.432s**（kernel 1.475 + userspace 2.956），Phoc Vulkan active，中文截图正常 |
 | 原厂 Android 回滚 | 精确 OTA 原厂 boot/dtbo/vbmeta 已备份，仍可通过 boot 分区恢复；本次未重刷 dtbo/vbmeta |
 
 ## 工程范围

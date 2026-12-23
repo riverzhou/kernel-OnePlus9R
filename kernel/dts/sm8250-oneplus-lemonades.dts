@@ -322,16 +322,17 @@
 		};
 
 		/*
-		 * Exact-605 OTA L18: min 800000, max 920000, init 800000 uV
-		 * (read back with fdtget from merged-15-17.dtb).  It is the
-		 * official ssphy vdd-supply; mainline calls the same rail
-		 * vdda-pll.  Keep the full official range and leave the
-		 * bootloader's initial 0.8 V state untouched.
+		 * PM8150 L18 = official QMP PHY vdd-supply.  The 605 PHY
+		 * fixes it at 912 mV (qcom,vdd-voltage-level = <0 912000
+		 * 912000>, kona-usb.dtsi:168-170); the raw regulator range is
+		 * 800000..920000, init 800000.  It has no other consumer, so
+		 * constrain it to the required 912 mV like upstream sm8250
+		 * (the regulator core's apply_uV raises it before the PHY).
 		 */
 		vreg_l18a_0p92: ldo18 {
 			regulator-name = "vreg_l18a_0p92";
-			regulator-min-microvolt = <800000>;
-			regulator-max-microvolt = <920000>;
+			regulator-min-microvolt = <912000>;
+			regulator-max-microvolt = <912000>;
 		};
 
 		/* Exact OTA PM8150 L13: fixed 3.008 V (touch vdd). */
@@ -373,6 +374,17 @@
 			regulator-name = "vreg_l1c_1p8";
 			regulator-min-microvolt = <1800000>;
 			regulator-max-microvolt = <1800000>;
+		};
+
+		/*
+		 * Exact OTA PM8150A L2: 1.2..1.304 V, init 1.2 V.  The 605
+		 * panel supply table ("vout", entry@1) asks for 1.28 V; the
+		 * panel driver applies that before enabling it.
+		 */
+		vreg_l2c_1p28: ldo2 {
+			regulator-name = "vreg_l2c_1p28";
+			regulator-min-microvolt = <1200000>;
+			regulator-max-microvolt = <1304000>;
 		};
 
 		/* Exact OTA PM8150L L11: 2.9..3.304 V, init 3.0 V (panel vdd). */
@@ -457,9 +469,9 @@
 
 	/*
 	 * Exact-605 OTA touch pinctrl (pmx_ts_int_active_oplus and
-	 * pmx_ts_reset_active_oplus): GPIO39 IRQ and GPIO38 reset are plain
-	 * GPIO, drive-strength 2, bias-disable.  Official suspend1 states
-	 * keep the same drive2/bias-disable values.
+	 * pmx_ts_reset_active_oplus): GPIO39 IRQ is plain GPIO drive2/bias-disable;
+	 * GPIO38 reset is drive2/bias-disable **output-low** in both active and
+	 * suspend1 states.  The driver still owns reset-gpios (ACTIVE_LOW).
 	 */
 	ts_int_default: ts-int-state {
 		pins = "gpio39";
@@ -472,6 +484,7 @@
 		pins = "gpio38";
 		function = "gpio";
 		drive-strength = <2>;
+		output-low;
 		bias-disable;
 	};
 
@@ -486,6 +499,7 @@
 		pins = "gpio38";
 		function = "gpio";
 		drive-strength = <2>;
+		output-low;
 		bias-disable;
 	};
 
@@ -494,6 +508,11 @@
 	 * pwrseq-qcom-wcn driver raises WLAN_EN (GPIO20) / BT_EN (GPIO21) for
 	 * the requested power-up.  Drive/bias values are the 605 CNSS pinctrl
 	 * values.
+	 */
+	/*
+	 * 605 cnss_wlan_en_active: drive16/pull-up, output-high.  Keep output-low
+	 * here as the mainline pwrseq pre-enable state (driver raises GPIO20);
+	 * pwrseq-qcom-wcn does not use this pad state's output bit for the value.
 	 */
 	wlan_en_default: wlan-default-state {
 		pins = "gpio20";
@@ -514,8 +533,9 @@
 	bt_en_default: bt-default-state {
 		pins = "gpio21";
 		function = "gpio";
-		drive-strength = <16>;
-		bias-pull-up;
+		/* 605 bt_en_sleep: drive2, pull-down, output-low. */
+		drive-strength = <2>;
+		bias-pull-down;
 		output-low;
 	};
 
@@ -532,6 +552,28 @@
 		pins = "gpio124";
 		function = "gpio";
 		bias-pull-down;
+	};
+
+	/* 605 kona-pinctrl qupv3_se6_4uart active states. */
+	uart6_ctsrx: uart6-ctsrx-state {
+		pins = "gpio16", "gpio19";
+		function = "qup6";
+		drive-strength = <2>;
+		bias-disable;
+	};
+
+	uart6_rts: uart6-rts-state {
+		pins = "gpio17";
+		function = "qup6";
+		drive-strength = <2>;
+		bias-pull-down;
+	};
+
+	uart6_tx: uart6-tx-state {
+		pins = "gpio18";
+		function = "qup6";
+		drive-strength = <2>;
+		bias-pull-up;
 	};
 };
 
@@ -564,8 +606,8 @@
  *
  * Exact-605 OTA supply evidence:
  *   HS PHY  vdda-pll=L5 0.88 V, vdda18=L12 1.8 V, vdda33=L2 3.072 V.
- *   QMP PHY vdd=L18 0.8..0.92 V (mainline vdda-pll), core=L9 1.2 V
- *           (mainline vdda-phy).  No DP alt-mode is enabled here.
+ *   QMP PHY vdd=L18 fixed 912 mV (mainline vdda-phy), core=L9 1.2 V
+ *           (mainline vdda-pll).  No DP alt-mode is enabled here.
  *   PD PHY  vdd-pdphy=L2 3.072 V (official usb-pdphy@1700 supply 0x187).
  *   VBUS    official qpnp-smb5.c lines 695-700: SMB5 default OTG current
  *           limit MICRO_3PA (3 A); the mainline regulator supports 500 mA
@@ -586,8 +628,8 @@
 
 &usb_1_qmpphy {
 	status = "okay";
-	vdda-phy-supply = <&vreg_l9a_1p2>;
-	vdda-pll-supply = <&vreg_l18a_0p92>;
+	vdda-phy-supply = <&vreg_l18a_0p92>;
+	vdda-pll-supply = <&vreg_l9a_1p2>;
 };
 
 /*
@@ -617,7 +659,13 @@
 		data-role = "dual";
 		try-power-role = "sink";
 		self-powered;
-		op-sink-microwatt = <18000000>;
+		/*
+		 * 605 has no equivalent property.  Its smallest default sink
+		 * PDO is 5 V/3 A = 15 W (pm8150b.dtsi:263-265), so 18 W
+		 * (a K40S value) falsely flags CAP_MISMATCH on that contract.
+		 * Use the 15 W lower official-PDO bound.
+		 */
+		op-sink-microwatt = <15000000>;
 		vbus-supply = <&pm8150b_vbus>;
 
 		/*
@@ -626,8 +674,14 @@
 		 * 5 V/3 A, 9 V/3 A, 12 V/2.25 A.  The NIC test does not
 		 * request high-voltage PPS; no external charger path is added.
 		 */
-		source-pdos = <PDO_FIXED(5000, 3000,
+		/*
+		 * 605 vendor default source capability is 0x36019096:
+		 * 5 V / 1.5 A with PR_SWAP|USB_SUSP|USB_COMM|DR_SWAP
+		 * (policy_engine.c:368; mainline bit names below).
+		 */
+		source-pdos = <PDO_FIXED(5000, 1500,
 			       PDO_FIXED_DUAL_ROLE |
+			       PDO_FIXED_SUSPEND |
 			       PDO_FIXED_USB_COMM |
 			       PDO_FIXED_DATA_SWAP)>;
 		sink-pdos = <PDO_FIXED(5000, 3000,
@@ -692,6 +746,7 @@
 		reg = <0>;
 		reset-gpios = <&tlmm 75 GPIO_ACTIVE_LOW>;
 		vddio-supply = <&vreg_l14a_1p8>;
+		vout-supply = <&vreg_l2c_1p28>;
 		vdd-supply = <&vreg_l11c_3p0>;
 		pinctrl-names = "default", "sleep";
 		pinctrl-0 = <&panel_reset_default &panel_vout_default &panel_vsync>;
@@ -760,6 +815,8 @@
 };
 
 &i2c5 {
+	/* 605 kona-mtp.dtsi:1218 qcom,clk-freq-out = <400000>. */
+	clock-frequency = <400000>;
 	status = "okay";
 
 	charger@5c {
@@ -849,14 +906,16 @@
 };
 
 /*
- * QCA6390 Wi-Fi on PCIe0.  Mainline pcie0 binding supply names map to the
- * official 605 PCIe rails: vdda=1.2 V (L9), vddpe-3v3=3.0 V (PM8150L L11),
- * PHY vdda-phy=0.88 V (L5), vdda-pll=1.2 V (L9).  perst-gpios (GPIO79) and
- * wake-gpios (GPIO81) are already supplied by the mainline SM8250 dtsi.
+ * QCA6390 Wi-Fi on PCIe0.  The 605 PCIe0 node has only the 1.2 V L9 rail
+ * (vendor name "vreg-1p8", voltage-level 1200000), the 0.88 V L5
+ * ("vreg-0p9") and the CX GDSC; there is no 3.3 V endpoint supply and no
+ * L11 consumption (kona-pcie.dtsi:46-51).  Mainline gets a dummy regulator
+ * for the absent vddpe-3v3 (regulator_get NORMAL_GET), so do not point it
+ * at L11C, which is the panel vdd rail.  perst-gpios (GPIO79) and
+ * wake-gpios (GPIO81) come from sm8250.dtsi.
  */
 &pcie0 {
 	vdda-supply = <&vreg_l9a_1p2>;
-	vddpe-3v3-supply = <&vreg_l11c_3p0>;
 	status = "okay";
 };
 
@@ -888,6 +947,7 @@
  * the qca6390_pmu node above.  hci_qca binds the serdev child by compatible.
  */
 &uart6 {
+	pinctrl-0 = <&uart6_ctsrx &uart6_rts &uart6_tx>;
 	status = "okay";
 
 	bluetooth {

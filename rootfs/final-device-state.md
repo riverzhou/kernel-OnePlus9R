@@ -368,3 +368,42 @@ is normal.  The initial few "Atomic commit failed" lines exist like other
 boots and stop after startup.  NO_MODIFIERS/NO_HARDWARE_CURSORS were removed
 for the pure Vulkan test and it remained stable.  No kernel change: still
 boot v41, commit 3a346ecf6.
+
+
+## 15. v42: boot flicker / DSI clock fixes (2026-12-24 04:05)
+
+K40S final root cause applied to 9R: dispcc-sm8250 probe now races the panel
+reset before any PLL write via TLMM SOUTH tile GPIO75 (of_iomap(tlmm,1),
+offset 0x4b004, clear BIT(1), log LEMONADES-EARLY-RESET ... 00000003 -> 0).
+clk_core_reparent_orphans_nolock avoids parent-enabling unprepared orphans;
+msm_fbdev uses fresh zeroed MSM_BO_SCANOUT|MSM_BO_WC, no MSM_BO_STOLEN.
+DSI PLL/clk warning stack disappeared (warn 127->4), boot kernel 4.965->1.35s,
+total 8.511->~4.4s. The actual ABL-logo flicker requires user visual check.
+
+## 16. v43-v46: FUSE/portal/accounts/rtkit/app errors and speed
+
+FUSE_FS=m without modules broke /dev/fuse and xdg-document-portal; build =y in
+v43. Installed xdg-desktop-portal-wlr so Screenshot/ScreenCast stop falling
+back to gnome portal; installed rtkit; accounts-daemon ordered after
+systemd-logind (seats dir race; also tmpfile d /run/systemd/seats 0755); enable
+ModemManager; mask calls-daemon.service (gnome-calls 49.1.1 has no --daemon);
+disabled apt-daily/xfs_scrub/fwupd-refresh/man-db/fstrim/motd-news/sysstat/
+logrotate/update-notifier timers, avahi/cups/kdump/unattended-upgrades etc.
+system and user failed units 0. v44 boot 4.432s (kernel 1.475 +
+userspace 2.956). Remaining app warnings are non-fatal (Weather libadwaita
+deprecation, Nautilus Mutter ServiceChannel); no audio card/USBGuard/sensors.
+
+## 17. v44-v46: 605 parameter remediation applied
+
+Stage 1 de181606e: MP2650 policy clamp (unknown/<500mA not 3A, CHG_EN
+inhibited), PCIe vddpe L11 removed, source PDO 5V1.5A+SUSPEND, op-sink 15W,
+BT_EN drive2/pull-down, UART6 official pinctrl, I2C5 400kHz, touch reset
+output-low, panel connector assignment/NULL guard, LANDLOCK=y.
+Stage 2 e11b44d4d: 120Hz vfront=4/vtotal=2416/clock342105, backlight 2047,
+60Hz-only trailing 53 20+110ms, dev_info panel vrefresh=120.
+Stage 3 037134e1c: add L2C vout 1.28V, panel supplies ordered individually
+vddio 1.8 -> vout 1.28 -> vdd 3.104-3.304V, L18 fixed 912mV and QMP
+vdda-phy=L18/vdda-pll=L9. Readback at v46: L2C 1280, L11C 3104, L14A 1800,
+L18 912mV; computed vrefresh=120Hz; WiFi/BT/touch/Charging OK; 5 WARN remain
+(misaligned image, pcie dummy vddpe, UFS ICE, clk/genpd ignore). R10 parent
+links (no 605 evidence) not applied. Full docs/param-remediation-605.md.
