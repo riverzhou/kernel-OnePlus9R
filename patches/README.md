@@ -83,12 +83,12 @@ Files:
   op9r-ref-divyam-dotfiles hosts/lemonades, still not extracted/compared from
   vendor partition). Generic linux-firmware A650 zap is rejected by PAS with
   -EINVAL. `eglinfo -B` surfaceless reports freedreno FD650 / GL 4.6 / GLES
-  3.2; GPU debug reports gpu-initialized 1, GMU v2.1.8. Phoc must use
-  `WLR_RENDERER=gles2` plus `WLR_DRM_NO_MODIFIERS=1` and
-  `WLR_NO_HARDWARE_CURSORS=1`; without the latter two a 120 Hz atomic-commit
-  failure is followed by a GPU fault/GL_CONTEXT_LOST, with them 0 fault and
-  normal Chinese-lock-screen screenshot. These envs are the current
-  deterministic setting (not a claim that both are independently required).
+  3.2; GPU debug reports gpu-initialized 1, GMU v2.1.8. Phoc used GLES2 with `WLR_DRM_NO_MODIFIERS=1` and `WLR_NO_HARDWARE_CURSORS=1`
+  in v39–v41 (plain gles2 faulted). The final userspace setting (03:36) is pure
+  `WLR_RENDERER=vulkan` only: Phoc log shows "Vulkan device: Turnip Adreno
+  (TM) 650", active, gpu fault/hangcheck 0, GL_CONTEXT_LOST 0, Chinese app-grid
+  grim screenshot normal; the GLES2 workaround envs were removed. No kernel
+  commit for this change.
 - **CPU DVFS / dmesg (v40-v41)** — `CONFIG_INTERCONNECT_QCOM_OSM_L3=y` brings
   in the 18590000 epss_l3 consumer, so qcom-cpufreq-hw probes (policy0/4/7).
   CPU7 gains the SM8250-AC `opp-3187200000` (peak-kBps 8368000 51609600) so

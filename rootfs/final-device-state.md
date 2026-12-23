@@ -349,3 +349,22 @@ rendering normally until the 20 s timeout (rc 124 from timeout, not a crash);
 dmesg gpu fault/hangcheck count 0.  This validates the Vulkan hardware path
 with Turnip; large third-party Vulkan apps/games and all WSI paths were not
 tested.  glmark2 --validate failure noted in section 10 was not investigated.
+
+
+## 14. Phoc finally runs on pure Vulkan (v41 userspace, 2026-12-24 03:36)
+
+The earlier v39 Phoc was GLES2 (`WLR_RENDERER=gles2` + WLR_DRM_NO_MODIFIERS=1 +
+WLR_NO_HARDWARE_CURSORS=1).  Final drop-in is only:
+
+    [Service]
+    Environment=WLR_RENDERER=vulkan
+
+Phoc log: "Vulkan device: 'Turnip Adreno (TM) 650'", "Supported API version
+1.3.354", "Driver name: turnip Mesa driver (Mesa 26.2.4-1ubuntu1~26.04.1)",
+"Found matching Vulkan physical device: Turnip Adreno (TM) 650"; env
+WLR_RENDERER=vulkan.  Active graphical.target/phosh.service; dmesg GPU
+fault/hangcheck=0; GL_CONTEXT_LOST=0; grim screenshot of the Chinese app grid
+is normal.  The initial few "Atomic commit failed" lines exist like other
+boots and stop after startup.  NO_MODIFIERS/NO_HARDWARE_CURSORS were removed
+for the pure Vulkan test and it remained stable.  No kernel change: still
+boot v41, commit 3a346ecf6.

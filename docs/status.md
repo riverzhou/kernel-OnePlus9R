@@ -1,6 +1,6 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-24 03:35（Asia/Shanghai）
+最后更新：2026-12-24 03:38（Asia/Shanghai）
 
 ## 当前阶段（2026-12-24 最终实机状态）
 
@@ -99,6 +99,14 @@
 - **设备上 rootfs/用户状态**：上述软件、locale、IBus unit、GSettings（power-button-action/sleep-inactive=nothing 等）都在实时 ext4，已重启持久化验证；repo overlay 已把 Phosh dropin 换成 `10-op9r-gpu.conf`，但 apt 安装的 app/IBus unit/GSettings 不在自动构建队列中，详见 final-device-state。boot v41 `artifacts/bringup-v41/boot-v41-opp.img`，size 21102592，SHA-256 `dffadc40bb5373bc2c58c2c2cbad62c2bb41f2dc529f622d0e131c6fe662c440`；Image `5edb208925ac9e7ebeb98ea53767b050841ea358378ba1e412ec8fcf577d790b`；DTB `a1aac1c231e8e7cadc836425ff4426fcdc01c275dab5b84efdd2d0ac46f2e862`；initramfs v40 `2aea248f…`（包含 GPU+WiFi/BT firmware）。patches 已重新导出 full 13 / partial 11 commits。硬件参数审计见 `docs/param-audit-605.md`（有 P1 不一致，未擅自改高风险项）。
 
 - **Vulkan（2026-12-24 03:31，同一 v41 boot）**：安装 `vulkan-tools` 后 `vulkaninfo --summary` 枚举 **GPU0 `Turnip Adreno (TM) 650`**（vendorID 0x5143, deviceID 0x6050002, apiVersion 1.3.354, Mesa 26.2.4, driverID turnip）；GPU1 为 CPU llvmpipe。`vkcube --wsi wayland --c 60` 选择 `GPU 0: Turnip Adreno (TM) 650, type: IntegratedGpu`，运行到 20s timeout 仍正常（rc=124 由 timeout 终止，不是崩溃）；dmesg `gpu fault/hangcheck`=0。故 Vulkan 硬件 Turnip 已验证可运行；未测试第三方大型 Vulkan app/游戏与全部 WSI 路径，`glmark2 validate` 异常见上文。
+
+
+### 2026-12-24 03:36 Phoc 切换到纯 Vulkan renderer（Turnip Adreno 650）
+
+- 用户要求 Phosh 系统本身完整跑在 Vulkan。前一步的 Vulkan 只证明了 vulkaninfo/vkcube 可用，Phoc 仍是 GLES2；本次实际改 `/etc/systemd/system/phosh.service.d/10-op9r-gpu.conf` 为 **只含 `Environment=WLR_RENDERER=vulkan`**（去掉 GLES2 的 NO_MODIFIERS/NO_HARDWARE_CURSORS workaround）。
+- Phoc 日志：`[render/vulkan/renderer.c:2504] ... validation`、`Vulkan device: 'Turnip Adreno (TM) 650'`、`Device type integrated`、`Supported API version 1.3.354`、`Driver name turnip Mesa driver (Mesa 26.2.4)`、`Found matching Vulkan physical device: Turnip Adreno (TM) 650`。Phoc 进程 env `WLR_RENDERER=vulkan`。
+- 实测：`systemctl is-active graphical.target phosh.service` = active active；`dmesg gpu fault|hangcheck`=0；`journalctl _COMM=phoc GL_CONTEXT_LOST`=0；`grim` 截图 1080x2400 正常中文 app grid（电话/短信/相机等图标）；启动最初几秒有 atomic commit failed（与早先 GLES2 boot 同样存在，之后不再增长，非 Vulkan 持续错误）。纯 Vulkan 未保留 NO_MODIFIERS/NO_HARDWARE_CURSORS 也稳定；`vulkaninfo --summary` GPU0 Turnip，`vkcube --wsi wayland --c 60` 选 GPU0 运行至 timeout、dmesg fault=0。
+- 无内核变化（仍 boot v41 / commit 3a346ecf6）；仅 rootfs overlay 与设备 dropin、文档更新。GLES2 + 两个 workaround 作为历史回退保留说明，当前不再使用。
 
 ### 已达成的实机结果
 

@@ -16,7 +16,7 @@
 **Ubuntu archive apt 官方 `phosh 0.54.0` / `phoc 0.54.0` / `phosh-osk-stevia 0.53.0` /
 `phosh-mobile-settings 0.53.0`**；自编译的 /usr/local 栈已彻底删除。`ubuntu-desktop-minimal`
 已安装，GDM display-manager 入口已禁用，`graphical.target` 为默认，开机由 `phosh.service`
-（apt 官方 unit）自动进入图形界面，Phosh 用 Adreno 650/FD650 硬件 GLES2 渲染（`WLR_RENDERER=gles2` + `WLR_DRM_NO_MODIFIERS=1` + `WLR_NO_HARDWARE_CURSORS=1`）。
+（apt 官方 unit）自动进入图形界面，Phosh 用 Adreno 650 的 **Turnip Vulkan** 渲染（`WLR_RENDERER=vulkan`，Vulkan device `Turnip Adreno (TM) 650`）。
 MSM DRM/DSI AMB655X 1080x2400 面板、S3908 触摸、USB3 5Gbps `cdc_ncm` 网卡、QCA6390
 Wi‑Fi 6（ath11k `wlp1s0`）与蓝牙（`hci0`，本地管理地址由本机 WiFi MAC 派生，见 DTS）、BQ27541
 电量计与 MP2650 充电控制均已实机验证；Wi‑Fi 已扫描并连接至用户的 WiFi 网络，蓝牙扫描能发现设备。
@@ -38,7 +38,7 @@ Wi‑Fi 6（ath11k `wlp1s0`）与蓝牙（`hci0`，本地管理地址由本机 W
 
 **v38 追加（2026-12-24 02:47）**：移植 Y700 的两个 `qcom-pmic-typec` 修复（set_cc/CCOUT 保持、Hard Reset 帧类型、SIG_TX completion、PD RX restart）。**Y700 能用的带芯片 E-Marker C2C 线在 9R 上实测正常**：9V/3A、`usb_type=[PD_PPS]`、REG00/02/0F=0x3C、MP2650 Charging、BQ +191→288mA / Charging 30s、33.5–33.6°C、`isr: tx_sig` 计数 0（v37 曾反复打印）。boot v38 padded SHA-256 `cbf771c1…`。
 
-**v39–v41 追加（2026-12-24 03:20）**：启用 Adreno 650（SM8250-AC rev .2，chip id 06050002）：DTS `&gpu/&gmu=okay`、`gpu_zap_shader` 指向 9R 板签名 605 `a650_zap.mbn`，并把 a650 gmu/sqe/zap 放入 rootfs+initramfs。**generic linux-firmware ZAP 会被 PAS 拒绝(-EINVAL)，必须用 9R 签名文件**。`eglinfo -B`（EGL surfaceless）实测 `freedreno FD650`、GL 4.6/GLES 3.2；**Vulkan 实测 `Turnip Adreno (TM) 650`（vulkaninfo GPU0，vkcube --wsi wayland 选中 GPU0，无 GPU fault）**；Phoc 日志 `Creating GLES2 renderer`。只设 `gles2` 会在 120Hz 首帧 atomic commit 后 GPU fault/`GL_CONTEXT_LOST`；加 `WLR_DRM_NO_MODIFIERS=1` + `WLR_NO_HARDWARE_CURSORS=1` 后稳定跑 Phosh（fault=0、ctxlost=0，GPU devfreq 305↔670MHz 有切换，截图正常）。同时安装拨号/短信/相机等 apt 应用、配好中文 locale 与 IBus libpinyin。**安全/限制**：音频、摄像头、Modem、厂商专有 Warp 快充与 PPS 未启用（Adreno GPU 已启用）。
+**v39–v41 追加（2026-12-24 03:20）**：启用 Adreno 650（SM8250-AC rev .2，chip id 06050002）：DTS `&gpu/&gmu=okay`、`gpu_zap_shader` 指向 9R 板签名 605 `a650_zap.mbn`，并把 a650 gmu/sqe/zap 放入 rootfs+initramfs。**generic linux-firmware ZAP 会被 PAS 拒绝(-EINVAL)，必须用 9R 签名文件**。`eglinfo -B`（EGL surfaceless）实测 `freedreno FD650`、GL 4.6/GLES 3.2；**Vulkan 实测 `Turnip Adreno (TM) 650`（vulkaninfo GPU0，vkcube --wsi wayland 选中 GPU0，无 GPU fault）**；Phoc 日志 `Creating GLES2 renderer`。只设 `gles2` 会在 120Hz 首帧 atomic commit 后 GPU fault/`GL_CONTEXT_LOST`；加 `WLR_DRM_NO_MODIFIERS=1` + `WLR_NO_HARDWARE_CURSORS=1` 后稳定跑 Phosh（fault=0、ctxlost=0，GPU devfreq 305↔670MHz 有切换，截图正常）。同时安装拨号/短信/相机等 apt 应用、配好中文 locale 与 IBus libpinyin。**v42 追加（2026-12-24 03:36，纯用户态）**：Phoc 改用 **纯 `WLR_RENDERER=vulkan`**（仅此一个 env，已删除 NO_MODIFIERS/NO_HARDWARE_CURSORS）：日志 `Vulkan device: 'Turnip Adreno (TM) 650'` / `Found matching Vulkan physical device: Turnip Adreno (TM) 650`，fault=0、GL_CONTEXT_LOST=0，`grim` 中文 app grid 截图正常；`vulkaninfo` GPU0 Turnip 650，`vkcube` 选中 GPU0。完整 Phosh 合成器现在跑在 Vulkan 上，不再用 GLES2。**安全/限制**：音频、摄像头、Modem、厂商专有 Warp 快充与 PPS 未启用（Adreno GPU 已启用）。
 标准 USB‑PD 固定 sink PDO 已写入（5V/3A=15W、9V/3A=27W、12V/2.25A=27W，来自官方 605
 `qcom,default-sink-caps`）；已用原厂非 PD 充电头做过 5V 输入下 MP2650 到 Full 的 CV
 尾段电流衰减/EOC 截止实测。**9V/3A=27W 固定 PD 档已用 Y700 同款 PD 充电头实测成功**（2026-12-24 01:45；`tcpm=9,000,000µV/3,000,000µA`）；12V/2.25A 档未单独验证。充电驱动只在 USB role-switch 报告 `USB_ROLE_DEVICE`（Type‑C sink）时允许
@@ -55,12 +55,12 @@ CHG_EN，USB host 的 NIC 模式自动禁止；默认 95% start / 100% end，100
 | 显示 / 触摸 | **可用**：MSM DRM + DSI AMB655X（`msmdrmfb`，`card0-DSI-1 connected/enabled`），S3908 `event0` 触摸，真实 Phosh 画面已确认 |
 | USB / 网络 | **可用**：USB3 SuperSpeed host，AX88179A `cdc_ncm` 1000Mbps；`root` SSH。当前用户还配置了 Wi‑Fi 静态入口，见 status |
 | Wi‑Fi / 蓝牙 | **可用**：ath11k QCA6390 `wlp1s0` 扫描成功并已连接至用户的 WiFi；蓝牙 hci0 `UP RUNNING`，扫描发现设备 |
-| Ubuntu / Phosh | Ubuntu 26.04.1 arm64 + `ubuntu-desktop-minimal`；apt 官方 Phosh 0.54.0/Phoc 0.54.0，`graphical.target` 默认自动启动，Adreno GLES2 硬件渲染 |
+| Ubuntu / Phosh | Ubuntu 26.04.1 arm64 + `ubuntu-desktop-minimal`；apt 官方 Phosh 0.54.0/Phoc 0.54.0，`graphical.target` 默认自动启动，Phoc Vulkan Turnip Adreno 650（WLR_RENDERER=vulkan） |
 | 电量 / 充电 | BQ27541：93%、8.69V、约 35°C；MP2650 CHG_EN 角色门控，5V 输入实测 Full/截止；9V/3A 27W PD 已实测；12V 档待测 |
 | 根文件系统 | ext4 `/dev/sda14` 扩展为 219G；rootfs 固件：linux-firmware-qualcomm-wireless + 解压后的 QCA6390 amss/m3/board-2 与 BT htbtfw20/htnv20（并放入 initramfs） |
 | 桌面应用（apt） | `gnome-calls`, `chatty`, `gnome-snapshot`, `gnome-contacts`, `gnome-calendar`, `gnome-weather`, `gnome-maps`, `gnome-music`, `loupe`, `evince`, `gnome-system-monitor`, `file-roller`, `seahorse`, `gnome-disk-utility`, `phosh-tour`；均能启动 smoke test；无 ModemManager 服务/无基带，拨号短信 UI 可开但不能蜂窝通信 |
 | 中文 / 输入法 | `LANG=zh_CN.UTF-8`、`LANGUAGE=zh_CN:zh`；`language-pack-zh-hans` + GNOME 中文包；`ibus-libpinyin 1.16.5`、`ibus-wayland`；输入源 `xkb/us` + `ibus/libpinyin`；user unit `op9r-ibus-pinyin.service` 开机选 `libpinyin`（重启后实测 `ibus engine=libpinyin`，中文锁屏可见） |
-| GPU / 渲染 | Adreno 650 rev .2 / FD650：`eglinfo -B` FD650、GL 4.6/GLES 3.2；Phoc `WLR_RENDERER=gles2` + `WLR_DRM_NO_MODIFIERS=1` + `WLR_NO_HARDWARE_CURSORS=1`；fault=0、ctxlost=0、GPU devfreq 305↔670MHz |
+| GPU / 渲染 | Adreno 650 rev .2 / Turnip Vulkan：`vulkaninfo` GPU0 `Turnip Adreno (TM) 650`，`vkcube --wsi wayland` 选中 GPU0；Phoc **纯 `WLR_RENDERER=vulkan`**，`Vulkan device Turnip Adreno`、fault=0、GL_CONTEXT_LOST=0；GLES2+workaround 仅历史回退 |
 | 电源键 / dmesg | PM8150 power key 唤醒不挂起；`CONFIG_INTERCONNECT_QCOM_OSM_L3=y` 开 CPU DVFS；v41 清除 ITS/cpufreq deferred/BT IBS/init info WARN；余 127 行主要=一个 DSI clk 上游 WARN 栈 + UFS ICE + firmware alignment + clk_ignore_unused/genpd 提示 |
 | 原厂 Android 回滚 | 精确 OTA 原厂 boot/dtbo/vbmeta 已备份，仍可通过 boot 分区恢复；本次未重刷 dtbo/vbmeta |
 
