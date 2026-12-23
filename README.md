@@ -25,14 +25,15 @@ Wi‑Fi 6（ath11k `wlp1s0`）与蓝牙（`hci0`，本地管理地址由本机 W
 
 **网络与冷启动（2026-12-24 追加验证）**：NetworkManager 统一管理有线与 WiFi；`systemd-networkd` 与旧 usb0 networkd 规则已禁用/移除（`networkctl` 全部 unmanaged，只有 NM 在管理）。WiFi profile 已清除 MAC 绑定并用 `wifi.cloned-mac-address` 固定 MAC，解决 QCA6390 固件 MAC 每次启动变化导致 NM 拒绝连接；**物理拔掉有线网卡后冷启动**实测 39.5 秒回到 WiFi SSH，自动进入 `graphical.target`/Phosh 并自动连接 WiFi，无需手动 `nmcli up`。关机时会因 `gnome-session-init-worker` 残留 session scope 等 90s；已在 `/etc/systemd/system.conf.d/90-op9r-shutdown-timeout.conf` 将 `DefaultTimeoutStopSec` 设为 15s，实测正常完成关机/重启，无手动强制。K40S/Y700 的旧问题按用户更正为有线由 networkd 管而非 NM，**不是** ttyGS0；我们的 initramfs 没有 ttyGS0/ACM 等待。
 
-**充电器/PD 追加测试（2026-12-24 01:40）**：通用两头 C 口充电器插上后系统未检测到 partner/VBUS/CC（tcpm 全 0、MP2650 online=0、BQ 放电），所以不是 PD 协商卡死；接 PC 后立即识别为 5V/3A（非 PD）、正常充电，并在插着 PC 充电时成功完成重启（15s stop timeout 生效，日志仍显示 session scope 强杀 gnome-session-init-worker 后到 reboot.target）。标准 PD 9V/12V 仍待一个可正常上线的 PD 源实测。
+**充电器/PD 追加测试（2026-12-24 01:40）**：通用两头 C 口充电器插上后系统未检测到 partner/VBUS/CC（tcpm 全 0、MP2650 online=0、BQ 放电），所以不是 PD 协商卡死；接 PC 后立即识别为 5V/3A（非 PD）、正常充电，并在插着 PC 充电时成功完成重启（15s stop timeout 生效，日志仍显示 session scope 强杀 gnome-session-init-worker 后到 reboot.target）。标准 PD 9V/3A 随后于 01:45 用 Y700 同款 PD 头实测成功（见下）。
 
-**A2C 充电器结果（2026-12-24 01:43）**：USB‑A→USB‑C 的 A2C 充电器已实测正常充电：tcpm 5V/3A、partner 非 PD、MP2650 Charging、BQ 92%/8.705V/+224→180mA/34.1°C、30s 稳定无报错。标准 PD 9V/12V 仍需合规 PD 源实测。插着 C 口通用头 `poweroff` 后约 25s 自动重新开机（userspace 已到 poweroff.target/systemd-shutdown），原因待查、按用户要求先放一边。
+**A2C 充电器结果（2026-12-24 01:43）**：USB‑A→USB‑C 的 A2C 充电器已实测正常充电：tcpm 5V/3A、partner 非 PD、MP2650 Charging、BQ 92%/8.705V/+224→180mA/34.1°C、30s 稳定无报错。标准 PD 9V/3A 随后于 01:45 实测成功（见下）。插着 C 口通用头 `poweroff` 后约 25s 自动重新开机（userspace 已到 poweroff.target/systemd-shutdown），原因待查、按用户要求先放一边。
+
+**标准 PD 9V/3A（27W）实测成功（2026-12-24 01:45）**：换上 Y700 同款 PD 充电头后，partner `supports_usb_power_delivery=yes`，`tcpm-source-psy` 为 **9,000,000µV / 3,000,000µA（9V/3A=27W）**，MP2650 `Charging`，BQ 92%/8.696V/+123mA/33.9°C，20s 稳定、零 typec 错误。`usb_type` 的 `[PD_PPS]` 是源带 PPS APDO 时 TCPM 的分类，我们的 sink-pdos 只有 Fixed PDO，未请求 PPS。12V/2.25A 档未单独验证。
 **安全/限制**：GPUs/Adreno 加速、音频、摄像头、Modem、厂商专有 Warp 快充与 PPS 未启用。
 标准 USB‑PD 固定 sink PDO 已写入（5V/3A=15W、9V/3A=27W、12V/2.25A=27W，来自官方 605
 `qcom,default-sink-caps`）；已用原厂非 PD 充电头做过 5V 输入下 MP2650 到 Full 的 CV
-尾段电流衰减/EOC 截止实测。**9V/12V 固定 PD 档尚未用标准 PD 源实测**（待用户找到 PD
-充电器）。充电驱动只在 USB role-switch 报告 `USB_ROLE_DEVICE`（Type‑C sink）时允许
+尾段电流衰减/EOC 截止实测。**9V/3A=27W 固定 PD 档已用 Y700 同款 PD 充电头实测成功**（2026-12-24 01:45；`tcpm=9,000,000µV/3,000,000µA`）；12V/2.25A 档未单独验证。充电驱动只在 USB role-switch 报告 `USB_ROLE_DEVICE`（Type‑C sink）时允许
 CHG_EN，USB host 的 NIC 模式自动禁止；默认 95% start / 100% end，100 表示不设软件容量上限，
 由 MP2650 硬件完成 CC/CV/EOC 与复充；不写充电电压/电流寄存器，也没有厂商专有协议驱动。
 详细证据、每一步失败与修复见 [docs/status.md](docs/status.md)。
@@ -47,7 +48,7 @@ CHG_EN，USB host 的 NIC 模式自动禁止；默认 95% start / 100% end，100
 | USB / 网络 | **可用**：USB3 SuperSpeed host，AX88179A `cdc_ncm` 1000Mbps；`root` SSH。当前用户还配置了 Wi‑Fi 静态入口，见 status |
 | Wi‑Fi / 蓝牙 | **可用**：ath11k QCA6390 `wlp1s0` 扫描成功并已连接至用户的 WiFi；蓝牙 hci0 `UP RUNNING`，扫描发现设备 |
 | Ubuntu / Phosh | Ubuntu 26.04.1 arm64 + `ubuntu-desktop-minimal`；apt 官方 Phosh 0.54.0/Phoc 0.54.0，`graphical.target` 默认自动启动，Pixman 渲染 |
-| 电量 / 充电 | BQ27541：93%、8.69V、约 35°C；MP2650 CHG_EN 角色门控，5V 输入实测 Full/截止；标准 PD 9V/12V 固定档待测 |
+| 电量 / 充电 | BQ27541：93%、8.69V、约 35°C；MP2650 CHG_EN 角色门控，5V 输入实测 Full/截止；9V/3A 27W PD 已实测；12V 档待测 |
 | 根文件系统 | ext4 `/dev/sda14` 扩展为 219G；rootfs 固件：linux-firmware-qualcomm-wireless + 解压后的 QCA6390 amss/m3/board-2 与 BT htbtfw20/htnv20（并放入 initramfs） |
 | 原厂 Android 回滚 | 精确 OTA 原厂 boot/dtbo/vbmeta 已备份，仍可通过 boot 分区恢复；本次未重刷 dtbo/vbmeta |
 

@@ -73,9 +73,7 @@
   绕过。不写充电电压/电流寄存器。已用一加原厂非 PD 充电头在 5V 下看到电流 +72mA→≈0、
   MP2650 Full/Not charging 的 CV/EOC 行为（容量读数 93%，8.69V，约 35°C）。
 - **PD 边界**：标准 USB‑PD 固定 sink PDO 已按官方 605 写入：5V/3A(15W)、9V/3A(27W)、
-  12V/2.25A(27W)；PPS、Warp 65W 等私有协议暂不实现。**9V/12V 固定 PD 档仍待标准 PD
-  充电器实测**（原厂头只给 5V、非 PD）；当前只验证了 5V 输入 CV/EOC。用户之后会找标准
-  PD 源。继续前先读 status 最新段和提示，充电时不要把 NIC/host 和充电混在一起。
+  12V/2.25A(27W)；PPS、Warp 65W 等私有协议暂不实现。**9V/3A=27W 固定 PD 档已于 2026-12-24 01:45 用 Y700 同款 PD 充电头实测成功**（tcpm 9,000,000µV / 3,000,000µA，MP2650 Charging，BQ 92%/8.696V/+123mA/33.9°C，稳定 20s、零 typec 错误；`usb_type=[PD_PPS]` 是源带 PPS APDO 的分类，我们的 sink-pdos 只有 Fixed PDO、实际未请求 PPS）。**12V/2.25A 档尚未单独验证**；原厂头/PC 是 5V 非 PD，通用 C 口头没有 CC/VBUS。继续前先读 status 最新段和提示。
 - **尚未启用**：GPU 加速、音频、摄像头、Modem、厂商专有快充/PPS。`ubuntu-desktop-minimal`
   已安装；桌面元包/Phosh 的官方 apt 版本已可用，不要再从源编译 Phosh。
 - **隐私**：用户设置的 Wi‑Fi 静态入口/地址、SSH 端口、密码、主机 IP 不写入仓库；会话里

@@ -169,9 +169,12 @@ DTS nodes from v35: BQ27541 at i2c16@0x55, MP2650 CHG_EN gate at i2c5@0x5c with
 (100 = no software capacity limit; hardware CC/CV/EOC/recharge) and only
 enables CHG_EN in `USB_ROLE_DEVICE` (Type-C sink).  It never writes charge
 voltage/current registers.  Standard USB-PD fixed sink PDOs are 5V/3A,
-9V/3A, 12V/2.25A from the official 605 DTS.  9V/12V fixed-PDO negotiation had
-not yet been tested with a standard PD source at the time of this note; the
-OnePlus factory charger was non-PD (5V only).
+9V/3A, 12V/2.25A from the official 605 DTS.  **9V/3A (27W) fixed PDO was
+verified on 2026-12-24 with a Y700-proven USB-PD charger** (tcpm 9,000,000 uV /
+3,000,000 uA, MP2650 Charging, BQ +123 mA at 92% CV tail, 20 s stable).
+`usb_type` showed [PD_PPS] only because the source also offered PPS APDOs;
+our sink-pdos contains Fixed PDOs only and no PPS request was sent.  The
+12V/2.25A fixed PDO has not been separately verified.
 
 
 ## 6. Charger / PD contrast note (2026-12-24 01:40)
@@ -186,7 +189,7 @@ BQ positive charge current.  Rebooting while attached to that PC charger
 completed successfully in 38.5 s via WiFi SSH; the previous-boot log showed
 `session-1.scope: Stopping timed out. Killing.` → SIGKILL gnome-session-init-worker
 (the 15 s timeout) → `Reached target reboot.target`.  Thus the charging input
-and normal charging did not block shutdown in this test.  Real fixed
-USB-PD 9V/12V negotiation is still untested until a working PD source is
-available; the PC port, OnePlus factory charger and the generic charger all
-failed to provide a PD-capable source (the generic one provided no CC/VBUS).
+and normal charging did not block shutdown in this test.  At the time of that test fixed high-voltage PD was still untested; later on
+2026-12-24 01:45 a Y700-proven USB-PD charger negotiated **9V/3A (27W)**
+successfully.  The PC port and OnePlus factory charger were non-PD (5V only);
+the generic C charger provided no CC/VBUS.

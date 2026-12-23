@@ -68,7 +68,11 @@ Files:
 - BQ27541 capacity/voltage/temp visible.  MP2650 CHG_EN is inhibited in USB
   host/NIC mode and enabled in sink; 5V charger test reached Full with CV
   current taper and EOC, then Not charging.
-- Not yet tested: standard USB-PD 9V/3A and 12V/2.25A fixed-PDO contracts.
-  OnePlus factory charger is proprietary/non-PD and only gave 5V.
+- USB-PD **9V/3A (27W) fixed PDO** verified on 2026-12-24 with a Y700-proven
+  USB-PD charger (tcpm 9,000,000 uV / 3,000,000 uA, MP2650 Charging, stable).
+  Its `usb_type=[PD_PPS]` is TCPM capability classification from the source PPS
+  APDO; our sink-pdos has only Fixed PDOs and no PPS request was made.
+  **12V/2.25A** is not separately verified. OnePlus factory charger is
+  proprietary/non-PD and only gave 5V.
 - Not enabled: GPU acceleration (Pixman only), audio, camera, modem, vendor
   proprietary charging/PPS.

@@ -1,6 +1,6 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-24 01:35（Asia/Shanghai）
+最后更新：2026-12-24 01:47（Asia/Shanghai）
 
 ## 当前阶段（2026-12-24 最终实机状态）
 
@@ -25,14 +25,22 @@
 
 - **“通用充电器”未进入协商**：用户把两头 C 口的通用充电器插上后，实测 `/sys/class/typec/port0-partner` 不存在、orientation=unknown，tcpm `voltage_now=0/current_max=0/online=0`，MP2650 `online=0/Not charging`，BQ `current_now≈-34mA` 持续放电。多次重插仍一样。Type‑C 驱动绑定正常（qcom,pmic-typec→TCPM，port_type dual，PD revision 3.0），**所以不是 PD 协商进程卡死，而是该充电器/线没有给手机提供可检测的 CC/VBUS source**。
 - **同一手机接 PC 正常**：换接 PC USB‑C 后立刻出现 partner，tcpm `5V/3A`，但 partner `supports_usb_power_delivery=no`（PC 口非 PD）；MP2650 `online=1/Charging`，CHG_EN=1，BQ `current_now≈+198mA`、充电中。说明手机侧 TCPM/充电输入路径是通的。**5V/3A 非 PD 下重新 `systemctl reboot` 也成功**：38.5s 后经 WiFi SSH 回新 boot，`graphical.target active`、`phosh.service active`，WiFi 自动连。上一 boot 日志仍旧是 `session-1.scope: Stopping timed out. Killing.` → SIGKILL `gnome-session-init-worker` → `Reached target reboot.target`。
-- **结论**：目前没有任何证据表明“插充电器/PD 协商导致关机卡死”；PC 插着充电仍可正常关机重启（15s 超时修复生效）。卡关机实测根因仍是残留 session scope 的 `gnome-session-init-worker`。之前通用头导致的现象，是因为它未提供 VBUS/CC（或被用户拔掉时改变了状态）；具体是头还是线/插接需替换设备再判断。**真正的标准 USB‑PD 9V/12V 固定档仍未被协商过**，需换一个能正常上线且支持固定 PD PDO 的充电器；现在台上的 PC 5V 与一加原厂头都是 `supports_usb_power_delivery=no`，通用头则未检测到。
+- **结论**：目前没有任何证据表明“插充电器/PD 协商导致关机卡死”；PC 插着充电仍可正常关机重启（15s 超时修复生效）。卡关机实测根因仍是残留 session scope 的 `gnome-session-init-worker`。之前通用头导致的现象，是因为它未提供 VBUS/CC（或被用户拔掉时改变了状态）；具体是头还是线/插接需替换设备再判断。当时尚未验证标准 PD 固定档；随后 01:45 用 Y700 同款 PD 充电头测得 9V/3A 27W 成功（见下方追加小节）。
 
 
 ### 2026-12-24 01:43 追加：A2C 5V 充电器正常，PD 仍待验
 
 - 换成 USB‑A→USB‑C（A2C）充电器后，Type‑C partner 出现，tcpm `5V/3A`，但 partner `supports_usb_power_delivery=no`（非 PD，仅 5V）。MP2650 `online=1/Charging/hw_charge_enabled=1`；BQ27541 显示 `92% / 8.705V / +224mA / Charging / 34.1°C`，连续 30s 电流 +224→180mA（接近满电 CV 尾段）、容量 92%、温度稳定、无过压/过流/thermal 错误。**基础 5V 充电已验证可用**。
-- 旧两头 C 口通用头则从未产生 CC/VBUS（tcpm 0、无 partner、MP2650 online=0、BQ 负电流），不是 PD 协商卡死；PC 口也是 5V/3A 非 PD。**标准 USB‑PD 9V/3A、12V/2.25A 固定档仍未实测**，需一个能正常供 5V/CC 并声明 PD 固定 PDO 的合规 PD 源。
+- 旧两头 C 口通用头则从未产生 CC/VBUS（tcpm 0、无 partner、MP2650 online=0、BQ 负电流），不是 PD 协商卡死；PC 口也是 5V/3A 非 PD。当时仍待合规 PD 源；随后 01:45 的 Y700 PD 充电头测得 9V/3A 27W（见下方追加）。
 - 关机线索复核（先放一边）：插着 C 口通用头执行 `systemctl poweroff`，userspace 正常到达 `poweroff.target` 并进入 `systemd-shutdown`/journal stopped，但设备约 **25.5s 后以新 boot_id 自动开机**（不是 reboot 命令路径）；具体是固件/PMIC poweroff 后自动上电还是充电硬件行为尚未定位，按用户要求先不处理。A2C 充电器下未再测 poweroff。
+
+
+### 2026-12-24 01:45 追加：标准 USB‑PD 9V/3A（27W）实测成功（v35，无新内核）
+
+- 换用用户提供的、**Y700 上用过且确定支持 27W 的 USB‑PD 充电头**后：`/sys/class/typec/port0-partner` 存在且 `supports_usb_power_delivery=yes`；`tcpm-source-psy` 显示 **`voltage_now=9,000,000` µV、`current_max=3,000,000` µA、online=1** → **固定 9V/3A = 27W**。`power_role` 当前 sink、orientation normal。
+- `usb_type` 显示 `C PD [PD_PPS] PD_SPR_AVS ...` 是 TCPM 因为**源还提供 PPS APDO** 设置的分类（`tcpm.c:tcpm_pd_select_pdo()` 看到 APDO PPS 就设 `pps_data.supported=true` 并在 select 末设 `usb_type=PD_PPS`），**不代表实际请求了 PPS**。我们的 `sink-pdos` 只有 3 个 `PDO_FIXED`（5V3A/9V3A/12V2.25A），没有 PPS APDO；实际走 `tcpm_pd_build_request()` 的 fixed PDO 路径。未实现 PPS。
+- MP2650 `online=1/Charging/hw_charge_enabled=1`，BQ27541 `92% / 8.696V / +123mA / 33.9°C / Charging`；持续 20s 以上 tcpm 电压/电流上限 /online 保持 `9V/3A` 不回退，typec/充电错误计数 0。电池已到 92%（8.7V 附近，CV 尾段），所以 BQ 充电电流只有 ~0.12A，不代表输入限制；PD 合约本身为 9V/3A 27W。
+- 已实测的 PD 档：**9V/3A 27W**（另有 5V/3A 15W 认证路径）；**12V/2.25A 尚未单独验证**（该头选择 9V；是否支持 12V 未确认）。这是首次真正完成标准 PD 高电压 fixed-PDO 协商；此前 PC / 一加原厂头都是 5V 非 PD，通用 C 口头没给 CC/VBUS。
 
 ### 已达成的实机结果
 
@@ -104,9 +112,9 @@
   未因短暂 5V taper 变成 100%，这是电量计 learned capacity/读数行为，不应写成“充满到100%”。
 - **标准 USB‑PD**：官方 605 `qcom,default-sink-caps` → DTS sink PDO
   **5V/3A=15W、9V/3A=27W、12V/2.25A=27W**（`try-power-role="sink"`，source PDO 只有 5V/3A）。
-  **9V/12V 固定 PD 档尚未实测**：一加原厂闪电/Warp 头是私有协议，TCPM 报告
-  `supports_usb_power_delivery=no`，只出现 5V。PPS、Warp 65W 等按用户要求暂不实现；待用户
-  找第三方标准 USB‑PD 充电器后验证 9V/3A 与 12V/2.25A。当前不要把“PD 固定档已协商”写成已验证。
+  **9V/3A=27W 固定档已实测成功**（2026-12-24 01:45，换用 Y700 同款 PD 充电头；见下方追加）；
+  12V/2.25A 档该充电头未选中/可能未提供，尚未单独验证。一加原厂头是私有协议且
+  `supports_usb_power_delivery=no`，只给 5V。PPS、Warp 65W 等按用户要求不实现。
 
 ### 已安装/修改的 rootfs 状态（非重建的实时 ext4）
 
@@ -128,8 +136,7 @@
 
 - 未启用：Adreno GPU 加速（v32+ 的 fbdev/DRM 显示由 MSM DRM 驱动，渲染仍 Pixman）、音频、
   摄像头、Modem/蜂窝、厂商私有 Warp 快充、PPS；`linux-firmware` 其余外设未启用。
-- 待验证：标准 USB‑PD 9V/12V 固定档是否协商成功、充电电流是否高于 5V 测试、长期充电热
-  管理（当前只做了 5V 短时间 CV/EOC 观察）。
+- 待验证：标准 USB‑PD **12V/2.25A** 固定档（9V/3A=27W 已于 01:45 实测成功）、充电输入电流是否高于 5V 测试、长期充电热管理。
 - 根文件系统不是从零重建的 immutable 镜像；上述 apt 与配置改动在实时 ext4 中，可重建脚本
   的同步情况见 README/rootfs overlay 说明。启动链仍仅改 boot（v35），未重写 dtbo/vbmeta。
 
