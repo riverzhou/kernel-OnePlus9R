@@ -104,7 +104,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   右 660 分别出横屏左/右，音量 10–100% 和短音起停正常，用户确认 GNOME 声道测试正常。
   v142 补回官方 `audio-routing`（`TX DMIC1 → MIC BIAS1` 等），MIC BIAS1 捕获时 On；
   PipeWire 1kHz 回环 RMS≈1000，12s 人声回放用户确认“清楚”。
-  **剩余**：录音开头约 0.3s 满幅启动瞬态；听筒/耳机 UCM 未实现；见
+  **剩余**：录音开头约 6–8ms 短促满幅启动瞬态（已细查到采样级）；听筒/耳机 UCM 未实现；见
   [docs/audio-mic-v142.md](docs/audio-mic-v142.md) 与
   [docs/audio-speaker-v135.md](docs/audio-speaker-v135.md)。
   相机、Modem 蜂窝、厂商快充 MCU 未启用。
@@ -197,7 +197,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   本文件（若事实/约束变了）、`patches/README.md` 与相关专项文档。
 - 重要失败/风险/参数冲突立即记录；不要用“应该/maybe”掩盖未验证。当前未验证项：
   USB-C OTG/host NIC（try-power-role=sink 后未复测）、12V 硬件错误位精确阈值/原理图验证、
-  长时间高负载供电、麦克风录音开头的 ~0.3s 满幅启动瞬态、听筒/耳机/耳机麦、
+  长时间高负载供电、麦克风录音开头的 ~6–8ms 满幅启动瞬态、听筒/耳机/耳机麦、
   蓝牙音频/通话。
 - 提交前 `git status`/`git diff --check`，确保无凭据、设备序列号、私人 IP、SSH 端口、MAC 等
   隐私数据误入；参考仓库许可证/来源保留。提交说明写清版本 hash、变量、证据和回滚。
@@ -255,4 +255,4 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
     `TX SWR_DMIC0` 一条，wcd938x 的 `MIC BIAS1` 在 TX 捕获时保持 Off，麦克风录音
     只有启动瞬态后全 0。v142 还保留 dmic01 input-enable 和 VA Capture 1ch fixup。
     `active_channels_mask` 的 BIT(2) 不要改为 BIT(0)（arecord I/O error）。
-    v142 仍有录音开头约 0.3s 满幅瞬态，尚未修。
+    v142 仍有录音开头约 6–8ms 短促满幅瞬态（不是 0.3s），尚未修。

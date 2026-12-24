@@ -11,7 +11,7 @@
 >   Capture BE one channel. Without the MIC BIAS routes, capture data was
 >   all zeros after a start transient. Verified on v142: MIC BIAS1 On,
 >   PipeWire 1kHz loopback RMS ≈1000, 12 s voice playback user-confirmed
->   clear. A ~0.3 s full-scale capture-start transient remains unresolved;
+>   clear. A ~6–8 ms full-scale capture-start transient (not 0.3 s) remains unresolved;
 >   earpiece/headset UCM is not implemented.
 > - v142 boot SHA-256 `8cf3c82bd136fa9824f1e5fb44cac163e79bef886295751ce8579d30141cff8a`;
 >   Image `a825ab5c…3507`; DTB `014c0d17…1f91`. Full patch (36 commits)
