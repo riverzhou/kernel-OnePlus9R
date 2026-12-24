@@ -1,6 +1,6 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-24 22:35（Asia/Shanghai）
+最后更新：2026-12-24 22:45（Asia/Shanghai）
 
 ## 最新（2026-12-24 22:30 实机快照）：v116 —— DP 4K60 + PD 15W/27W + 原厂非 PD；GNOME 冷启动已修
 
@@ -12,6 +12,11 @@
   DTB `a2067c8b58aa2d51b46a7db7d3f6005fce263985ee81e186132a2eb1a6f4b962`
   （与 v111 相同）。v116 在 v111 上只补了官方非 PD normal-temp 策略；
   PD/DP 行为与 v111 相同。
+- **WSL 源码已整理提交**：`/home/river/op9r/linux` 工作树 clean，HEAD
+  `496778648`（tag `v116-baseline`）；`a41c73733` 把早已在 v110/v116 镜像中的
+  v57 音频 bring-up（LPASS/QDSP6、SoundWire WCD938x、TFA987x）正式入库，
+  `496778648` 为最终 DTS/MP2650。`patches/op9r-7.3.10-bringup-full.patch`
+  已重新导出为 32 提交（`git apply --check` 在干净 v7.3.10 通过）。
   同一台 ViewSonic VG2781-4K 上同时：**DP 4K60**（HBR2 540000、4 lanes、
   533280kHz、bpp30、Mutter `3840x2160@60.000 is-current=true`）、**PD 9V/3A
   = 27W**、host+sink、`CHG_EN=1`、BQ `Charging` +680mA/74%/39.0°C；

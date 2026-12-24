@@ -1,7 +1,7 @@
 From 5b00df775c04df08784b3813e2de9998627c114a Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 00:05:42 +0800
-Subject: [PATCH 01/28] arm64: dts: qcom: lemonades: add MSM display, S3908
+Subject: [PATCH 01/30] arm64: dts: qcom: lemonades: add MSM display, S3908
  touch and USB3 host
 
 Adapt the display/touch patches from minhtritt1996/lemonades-linux (panel-samsung-amb655x, Synaptics S3908, DSI clock guard, optional GPU regulators, DPU LMS selection) to Linux 7.3.10. Board supplies, reset/IRQ, pinctrl and PDO/current limits come from the exact LE2100_14.0.0.605 CN01 DTB and OnePlusOSS 605 source. Remove simple-framebuffer and build MSM DRM/DSI with PM8150B TCPM, USB3 QMP PHY, VBUS regulator and common USB NIC drivers. Kernel logo is disabled.
@@ -1722,7 +1722,7 @@ index 000000000..48fdb2958
 From 7d04ceb1688b4781f1912029cc23b4adb8f76f19 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 01:10:28 +0800
-Subject: [PATCH 02/28] arm64: dts: qcom: lemonades: add safe charging, QCA6390
+Subject: [PATCH 02/30] arm64: dts: qcom: lemonades: add safe charging, QCA6390
  WiFi and Bluetooth
 
 Charging: expose BQ27541 on i2c16 and MP2650 CHG_EN gate on i2c5. The community MP2650 driver is extended with DWC3 role-switch gating (only USB_ROLE_DEVICE/sink may charge) and 95% start / 100% end; CC/CV/EOC/recharge remain in charger hardware. No charge voltage/current registers are written.
@@ -2534,7 +2534,7 @@ index 000000000..5a4023583
 From d86f072ff3e400f27ce53ad4cf8ffddf16a62db2 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 02:36:46 +0800
-Subject: [PATCH 03/28] arm64: dts: qcom: lemonades: enable PM8150 power key
+Subject: [PATCH 03/30] arm64: dts: qcom: lemonades: enable PM8150 power key
 
 Enable the mainline pm8941-pwrkey child of PM8150 PON (KEY_POWER). Build in qcom-pon and pwrkey so the weakey input device exists; tested: pressing the physical power button wakes a DPMS-blanked screen. No electrical setting is changed.
 ---
@@ -2580,7 +2580,7 @@ index 4d7a9024f..7141e5576 100644
 From acdf040e1e1ac2d93c408f48e474f164ebd80657 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 02:36:47 +0800
-Subject: [PATCH 04/28] power: supply: mp2650: apply official 605 PD input and
+Subject: [PATCH 04/30] power: supply: mp2650: apply official 605 PD input and
  fast-charge limits
 
 On the 9R the MP2650 stays at bootloader defaults REG00/REG0F=1.5A and REG02=0.3A, unlike Y700 whose SMB5 policy sets ICL/FCC from PD contract. Add a 5s policy: only with USB_ROLE_DEVICE, TCPM online, a PD contract (USB_TYPE), and BQ27541 at 16..45C, set REG00/REG0F to min(3A, CURRENT_MAX) and REG02 to the official qcom,pd_temp_normal_fastchg_current_ma=3A. Else restore probe-time boot defaults. Values derive from exact LE2100 605 kona-mtp.dtsi; float voltage is not written. Tested: 9V/3A PD, regs 0x3C/0x3C/0x3C, BQ Charging positive current.
@@ -2862,7 +2862,7 @@ index 5a4023583..8d908afc5 100644
 From 3a6b6fe9144c79c07d4ba7ae22acf2d4e8674ae0 Mon Sep 17 00:00:00 2001
 From: Jiekai He <i@seaslug.moe>
 Date: Mon, 14 Dec 2026 06:05:04 +0800
-Subject: [PATCH 05/28] usb: typec: qcom-pmic-typec: write TYPEC_MODE_CFG and
+Subject: [PATCH 05/30] usb: typec: qcom-pmic-typec: write TYPEC_MODE_CFG and
  hold CCOUT on set_cc
 
 qcom_pmic_typec_port_set_cc() computes EN_SRC_ONLY / EN_SNK_ONLY but
@@ -3021,7 +3021,7 @@ index d3523435f..08ab1e547 100644
 From 03481605e9fc1a4ee6d35782e843b435fb22c6f4 Mon Sep 17 00:00:00 2001
 From: Jiekai He <i@seaslug.moe>
 Date: Mon, 14 Dec 2026 06:05:05 +0800
-Subject: [PATCH 06/28] usb: typec: qcom-pmic-typec: fix Hard Reset frame type,
+Subject: [PATCH 06/30] usb: typec: qcom-pmic-typec: fix Hard Reset frame type,
  SIG_TX completion, and RX restart
 
 Fix three defects in qcom_pmic_typec_pdphy:
@@ -3154,7 +3154,7 @@ index 926fa017e..818768882 100644
 From 400889e7318954344fb46efa0924a0e59cce6de7 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 02:58:53 +0800
-Subject: [PATCH 07/28] arm64: dts: qcom: lemonades: enable Adreno 650 GPU and
+Subject: [PATCH 07/30] arm64: dts: qcom: lemonades: enable Adreno 650 GPU and
  a650 zap firmware
 
 ---
@@ -3197,7 +3197,7 @@ index 3a72510b5..d01d80c41 100644
 From 962e1c78bef8dc8e4e44f04db002c735edb077f7 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:20:47 +0800
-Subject: [PATCH 08/28] arm64: dts: qcom: lemonades: document 9R-signed a650
+Subject: [PATCH 08/30] arm64: dts: qcom: lemonades: document 9R-signed a650
  zap provenance
 
 ---
@@ -3234,7 +3234,7 @@ index d01d80c41..d4a35806f 100644
 From 2e32898915dc02a4f8bfe24fd911044bea8b63f8 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:20:47 +0800
-Subject: [PATCH 09/28] arm64: configs: lemonades: enable QCOM OSM L3
+Subject: [PATCH 09/30] arm64: configs: lemonades: enable QCOM OSM L3
  interconnect
 
 The OSM L3 driver was =m and not loaded; the 18590000.interconnect consumer was missing, so qcom-cpufreq-hw stayed deferred forever (Failed to find icc paths). Build it in to enable CPU DVFS and clear that deferred probe.
@@ -3259,7 +3259,7 @@ index 7141e5576..e9753f600 100644
 From fa5ca531ffbba5a6becf9e4d3ef97d8b05abc646 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:20:48 +0800
-Subject: [PATCH 10/28] Bluetooth: hci_qca: demote benign late IBS wake-ack to
+Subject: [PATCH 10/30] Bluetooth: hci_qca: demote benign late IBS wake-ack to
  debug
 
 The QCA6390 occasionally emits a stale HCI_IBS_WAKE_ACK after reaching TX_ASLEEP. It is harmless (BT scans/connects work), but BT_ERR at each boot looks like a failure. Keep the state and real wake timeout errors intact; only this late-ACK case is BT_DBG.
@@ -3291,7 +3291,7 @@ index fda05b040..67ee58ff4 100644
 From 3a346ecf696e4e32fc908f4e5324780772587f27 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:24:28 +0800
-Subject: [PATCH 11/28] arm64: dts: qcom: lemonades: add SM8250-AC 3.1872GHz
+Subject: [PATCH 11/30] arm64: dts: qcom: lemonades: add SM8250-AC 3.1872GHz
  Prime OPP
 
 The hardware LUT on this SD870/SM8250-AC reports 3187200 kHz, but upstream sm8250.dtsi stops at cpu7_opp21/3.0912GHz, so qcom-cpufreq-hw logs Voltage update failed and marks the top OPP invalid. Add cpu7_opp22 with the same 8368000/51609600 peak-bandwidth tuple used by the other SM8250-AC K40S and Y700 trees.
@@ -3328,7 +3328,7 @@ index d4a35806f..2bf64eef7 100644
 From 8ef553fbd2d7136a74f513b4dca8f15135a15169 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:45:33 +0800
-Subject: [PATCH 12/28] fix: avoid bootloader logo corruption and DSI clock
+Subject: [PATCH 12/30] fix: avoid bootloader logo corruption and DSI clock
  warnings (K40S-proven display fixes)
 
 Adapt K40S final display fixes to 9R: in dispcc-sm8250 probe, before any PLL writes assert the panel reset through TLMM SOUTH tile GPIO75 (of_iomap index 1, 0x4b004, out_bit 1; pinctrl-sm8250 table), because the bootloader logo is still scanning. Do not parent-enable an unprepared orphan in clk_core_reparent_orphans_nolock (eliminates DSI PLL lock WARN stack). Use fresh zeroed MSM_BO_SCANOUT|MSM_BO_WC fbdev GEM, not stale MSM_BO_STOLEN memory. K40S values are not copied: only behavior; reset pin is 9R GPIO75.
@@ -3474,7 +3474,7 @@ index dd6d6c507..b2d7f48b2 100644
 From acf4d7083646b037422bb3bc62ebe6b56ae9c04e Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:52:16 +0800
-Subject: [PATCH 13/28] arm64: configs: lemonades: build FUSE in (=y)
+Subject: [PATCH 13/30] arm64: configs: lemonades: build FUSE in (=y)
 
 FUSE was =m but the no-modules bring-up kernel has no modules installed, so /dev/fuse and the document portal failed (no file picker/portal documents). Build CONFIG_FUSE_FS=y so xdg-document-portal can mount its FUSE portal.
 ---
@@ -3498,7 +3498,7 @@ index e9753f600..f3f5f2ea1 100644
 From de181606e702c8259c6e25d46d63b2ab81d94067 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 04:00:47 +0800
-Subject: [PATCH 14/28] fix: align safe 605 hardware parameters and panel mode
+Subject: [PATCH 14/30] fix: align safe 605 hardware parameters and panel mode
  selector (remediation stage 1)
 
 Apply Stage 1 evidence-backed 605 alignment: MP2650 current clamp (no invented 500mA floor or 3A fallback; CHG_EN inhibited for unknown/<500mA contract), drop PCIe vddpe-3v3 L11 consumption, source PDO 5V/1.5A + SUSPEND, op-sink 15W, BT_EN drive2/pull-down, UART6 official pinctrl, I2C5 400kHz, touch reset output-low, panel connector assignment + NULL crtc guard, Landlock=y for localsearch, stale comments. Kernel boot fixes earlier v42/v43 stay.
@@ -5632,7 +5632,7 @@ index 8d908afc5..5c9766b18 100644
 From e11b44d4dc07d0500dda19dc68be424bbb9ce28c Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 04:06:19 +0800
-Subject: [PATCH 15/28] fix: use stock 120Hz panel timing and normal backlight
+Subject: [PATCH 15/30] fix: use stock 120Hz panel timing and normal backlight
  range (remediation stage 2)
 
 Per exact 605: 120Hz vfront 4/vsync 2404/2408/vtotal 2416/clock 342105 kHz; normal backlight max 2047 (default 360); trailing 53 20 + 110ms only in 60Hz branch; log computed vrefresh to prove connector assignment. Connector fix from stage 1 lets on() choose the 120Hz 0x60 0x10 command.
@@ -5718,7 +5718,7 @@ index 0afa2b04c..807d34f65 100644
 From 037134e1c30a28f18d6c21c64a13bda252d67e95 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 04:11:21 +0800
-Subject: [PATCH 16/28] fix: align panel power rails/sequence and USB3 QMP L18
+Subject: [PATCH 16/30] fix: align panel power rails/sequence and USB3 QMP L18
  to official 605 (remediation stage 3)
 
 Panel: add PM8150A L2C vout 1.28V, add vout-supply, and enable supplies one by one at official voltages/order vddio 1.8V -> vout 1.28V -> vdd 3.104-3.304V (regulator_bulk_enable is async). USB3 QMP: set L18 fixed 912mV and correct the swapped vdda-phy=L18, vdda-pll=L9 mapping per 605. Panel prepare/unprepare remains reversible/reference-counted.
@@ -7833,7 +7833,7 @@ index 807d34f65..51296064b 100644
 From 45fe7f037837316a14290e494bf52b4144c9b570 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:11:35 +0800
-Subject: [PATCH 17/28] fix: adopt Y700 safe warning/config experience,
+Subject: [PATCH 17/30] fix: adopt Y700 safe warning/config experience,
  optional pcie vddpe, and aligned Image wrapper
 
 Adopt per-file warning demotions from Y700 b8f9d98c2: UFS ICE warn->info, optional vdd-hba info->dbg, PSCI DENIED/NOT_SUPPORTED info->debug, bq27 data-memory warn->dbg. PCIe qcom: vddpe-3v3 optional via devm_regulator_get_optional (NULL absent, no dummy warning). Config from Y700 P0: RTC_DRV_PM8XXX, UCLAMP_TASK/GROUP, HIDRAW/UHID/INPUT_UINPUT, BT_LE/RFCOMM/RFCOMM_TTY/BNEP/HIDP =y. Add Y700-proven wrap_image.py: 0x180000 AArch64 trampoline to put real _text at 0xa0200000. Next boot also removes clk_ignore_unused pd_ignore_unused (consumer cleanup now).
@@ -8312,7 +8312,7 @@ index 169dbc1a7..cca1de616 100644
 From d20fb0096b854622f179e612ce3926cf47de388c Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:28:39 +0800
-Subject: [PATCH 18/28] revert: drop unsafe optional vddpe change (NULL
+Subject: [PATCH 18/30] revert: drop unsafe optional vddpe change (NULL
  regulator_enable crash)
 
 devm_regulator_get_optional returning NULL was stored in bulk_data; regulator_bulk_enable calls regulator_enable(NULL) which dereferences rdev and crashes. Restore the safe bulk request (dummy warning returns) for recovery. Keep Y700 per-file warning demotions, P0 config and wrapped aligned Image.
@@ -8389,7 +8389,7 @@ index bbfb6e937..13c172bf4 100644
 From 81d461d10c1af2445dc79ff6ebbfd623f64e1e3f Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:43:16 +0800
-Subject: [PATCH 19/28] fix: optional vddpe supply without NULL bulk enable
+Subject: [PATCH 19/30] fix: optional vddpe supply without NULL bulk enable
  (safe retry)
 
 Use normal bulk get for vdda and devm_regulator_get_optional for vddpe-3v3; bulk enable/disable count is derived from present consumers so a missing vddpe is skipped (requires no regulator_enable(NULL)). Suppresses the dummy-regulator warning for a valid 605 DT lacking vddpe.
@@ -8559,7 +8559,7 @@ index 13c172bf4..c913a9ecb 100644
 From 58637f29631ac81620d4c2d43c4915a7753e9c49 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:51:01 +0800
-Subject: [PATCH 20/28] fix: pin QCA6390 WiFi MAC to factory mail from DT
+Subject: [PATCH 20/30] fix: pin QCA6390 WiFi MAC to factory mail from DT
  local-mac-address
 
 Firmware WMI ready event gave a different 00:03:7F:12:xx:xx each boot (4C4C/7272/5959) and NM cloned-mac-address only changed the netdev address, causing WPA CONN_FAILED. Add standard local-mac-address [00 03 7f 12 6c 6c] to wifi@0; ath11k_mac_register reads it via device_get_mac_address and uses ar->mac_addr in WMI vdev-up. Value is the documented factory WiFi MAC (BT local-bd-address is its locally-administered form).
@@ -10632,7 +10632,7 @@ index 81c569868..60e1e2953 100644
 From 6f9e05cb55a9c3d17d57f60c3cfbc45c6e3765db Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 08:19:19 +0800
-Subject: [PATCH 21/28] fix: align remaining exact-605 USB2/3 and PCIe PHY
+Subject: [PATCH 21/30] fix: align remaining exact-605 USB2/3 and PCIe PHY
  tuning
 
 Use the exact LE2100 14.0.0.605 values for the USB2 HS PHY param-override fields via the mainline typed properties, the DWC3 HIRD threshold/tx-fifo-resize/LPM-erratum/sysdev flags, and the SM8250 USB3-DP and PCIe Gen3x1 QMP init tables. Add the 605 ramoops devinfo-size and finish stale DTS comments. Verified the 144 USB3 and 96 PCIe PHY writes against the stock qmp/phy sequences.
@@ -10854,7 +10854,7 @@ index 17c53ae62..6e6171741 100644
 From 525c71a93fbbfe5aee8a54c5ae044c65e6837ef1 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 08:57:15 +0800
-Subject: [PATCH 22/28] arm64: dts: qcom: lemonades: complete R10 parent
+Subject: [PATCH 22/30] arm64: dts: qcom: lemonades: complete R10 parent
  supplies
 
 Adopt the four community-consensus LDO parent groups absent from the 605 DTS: vdd-l2-l10=BOB, vdd-l1-l8=S4A, vdd-l2-l3=S8C, vdd-l7-l11=BOB. Also raise vreg_bob minimum to the exact-605 qcom,init-voltage 3312000 uV so L2A 3072 mV and L11C 3104 mV keep headroom; no other voltage/current value changes.
@@ -10930,7 +10930,7 @@ index 49e224ffc..98280eb01 100644
 From af2693ca2ea2f3b956602d91af4621fb44d6f748 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 09:11:58 +0800
-Subject: [PATCH 23/28] drm: panel-samsung-amb655x: retain initialized power
+Subject: [PATCH 23/30] drm: panel-samsung-amb655x: retain initialized power
  rails across unprepare
 
 Port the Y700 r5 s2idle resume method (patch 0064): after the first successful prepare keep the already-correct vddio/vout/vdd rails enabled across unprepare, and on resume only repeat reset + panel init. The exact-605 power-up order and voltages are unchanged; this prevents suspend-time rail disable/re-enable failures. No voltage/current values are changed.
@@ -11028,7 +11028,7 @@ index 51296064b..5263862d2 100644
 From 394e45a01f1a348a22eec00bc639607392229387 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 09:11:59 +0800
-Subject: [PATCH 24/28] power: supply: mp2650: skip charger policy I/O while
+Subject: [PATCH 24/30] power: supply: mp2650: skip charger policy I/O while
  suspended
 
 Port the suspend-safety idea of Y700 patch 0063: the periodic MP2650 policy work can run after its I2C controller is suspended. Self-rearm without touching I2C while pm_suspend_target_state != PM_SUSPEND_ON. No charging policy or register values change.
@@ -11074,7 +11074,7 @@ index 5c9766b18..412451f39 100644
 From c1606a8692a6fb66155078a46b12ffe3be18ad68 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 09:42:39 +0800
-Subject: [PATCH 25/28] arm64: dts: qcom: lemonades: drop sysdev_is_parent from
+Subject: [PATCH 25/30] arm64: dts: qcom: lemonades: drop sysdev_is_parent from
  DWC3
 
 Mainline puts iommus = <&apps_smmu 0x0 0x0> on the child dwc3 node; its qcom wrapper parent has no IOMMU mapping. linux,sysdev_is_parent made DWC3 allocate/map with the parent, producing arm-smmu context faults at g_serial connect and at every suspend/resume. Keep the child DMA master. All other 605 DWC3 properties remain.
@@ -11118,7 +11118,7 @@ index 98280eb01..6ff55bf62 100644
 From 2af252a6f3dd0a65a3c9a9f7366187a616e05539 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 10:00:19 +0800
-Subject: [PATCH 26/28] usb: dwc3: qcom: check HS-PHY L2 only for
+Subject: [PATCH 26/30] usb: dwc3: qcom: check HS-PHY L2 only for
  wakeup-capable host
 
 Adopt the fix proposed upstream by Fabricio Akio (2026-09-28, message-id 20260928-dwc3-qcom-l2-check-v1-1-43c5c6e97922@gmail.com, reviewed/acked in thread). In peripheral mode dwc3_gadget_suspend disconnects and powers the PHY off before the glue suspends, so the link never enters L2; the unconditional check logged HS-PHY not in L2 on every 9R s2idle. Only a host with wakeup enabled relies on L2 retention. Restrict the check to that case in both dwc3-qcom and dwc3-qcom-legacy; no clock/regulator/sequence change. 9R binds the legacy glue and reproduced the false warning on every s2idle before this change.
@@ -11188,7 +11188,7 @@ index ac68b4218..e0920da28 100644
 From 597f944c2b8ef58197086fff6b4524f7790066e1 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 10:08:04 +0800
-Subject: [PATCH 27/28] drm/msm/dpu: demote inactive-CRTC no-encoder query to
+Subject: [PATCH 27/30] drm/msm/dpu: demote inactive-CRTC no-encoder query to
  debug
 
 During normal screen-off / suspend transitions Phoc disables the connector and wlroots can still query vblank/scanout position briefly. dpu_crtc_get_vblank_counter() and dpu_crtc_get_scanout_position() already return 0/false when no encoder is attached but printed DRM_ERROR, producing a spurious ERROR on the 9R when suspending from an active screen. These are query paths for an inactive CRTC, not hardware faults; use DRM_DEBUG_KMS without changing any register/clock/power operation.
@@ -11225,7 +11225,7 @@ index 42d0a529b..9cdfbd9ad 100644
 From ad765ca9dfdfdee941944a90d540b8165c8ea4fb Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 10:44:18 +0800
-Subject: [PATCH 28/28] arm64: dts: qcom: lemonades: enable USB-C DisplayPort
+Subject: [PATCH 28/30] arm64: dts: qcom: lemonades: enable USB-C DisplayPort
  alt mode
 
 Wire the stock SM8250 USB3/DP QMP combo PHY to DP: enable mdss_dp, set 4-lane HBR3-capable link frequencies, register the QMP mode switch and add the stock FSA4480@42 SBU/AUX switch on i2c15. Add the DisplayPort altmode object to the PM8150B TCPM connector and SBU port; use the standard 0x1c46 DP VDO and leave no board-specific data-lanes mapping (defaults). Build TYPEC_DP_ALTMODE and TYPEC_MUX_FSA4480 built-in.
@@ -13835,6 +13835,1734 @@ index aa77b6804..8e54e16a9 100644
 +CONFIG_BT_RFCOMM_TTY=y
 +CONFIG_BT_BNEP=y
 +CONFIG_BT_HIDP=y
+-- 
+2.43.0
+
+
+From a41c73733a82106b07c4b07e0a403354d3cab06a Mon Sep 17 00:00:00 2001
+From: River Zhou <riverzhou2000@163.com>
+Date: Thu, 24 Dec 2026 22:35:10 +0800
+Subject: [PATCH 29/30] sound: add SM8250 OnePlus 9R audio bring-up
+
+Integrate the v57 LPASS/QDSP6, SoundWire WCD938x and TFA987x audio work into the 9R tree. This is the audio code that was already built into the v110/v116 test Images but had remained uncommitted. It is not a new hardware parameter change; source-only snapshot before the v116 baseline.
+---
+ arch/arm64/configs/lemonades-bringup.config |  54 ++++
+ drivers/soundwire/qcom.c                    |  35 ++-
+ drivers/soundwire/stream.c                  |  24 ++
+ include/linux/soundwire/sdw.h               |   8 +
+ sound/soc/codecs/Kconfig                    |   5 +
+ sound/soc/codecs/Makefile                   |   2 +
+ sound/soc/codecs/lpass-rx-macro.c           |  24 ++
+ sound/soc/codecs/lpass-tx-macro.c           |  19 +-
+ sound/soc/codecs/lpass-va-macro.c           |  37 +++
+ sound/soc/codecs/tfa987x.c                  | 323 ++++++++++++++++++++
+ sound/soc/codecs/wcd938x-sdw.c              |  47 ++-
+ sound/soc/codecs/wcd938x.c                  |  18 +-
+ sound/soc/codecs/wcd938x.h                  |   3 +-
+ sound/soc/qcom/qdsp6/q6afe-dai.c            |  10 +
+ sound/soc/qcom/qdsp6/q6afe.c                |   8 +
+ sound/soc/qcom/sdw.c                        |  11 +
+ sound/soc/qcom/sm8250.c                     |   7 +-
+ sound/soc/soc-pcm.c                         |   2 +-
+ 18 files changed, 616 insertions(+), 21 deletions(-)
+ create mode 100644 sound/soc/codecs/tfa987x.c
+
+diff --git a/arch/arm64/configs/lemonades-bringup.config b/arch/arm64/configs/lemonades-bringup.config
+index 8e54e16a9..549124813 100644
+--- a/arch/arm64/configs/lemonades-bringup.config
++++ b/arch/arm64/configs/lemonades-bringup.config
+@@ -164,3 +164,57 @@ CONFIG_BT_RFCOMM=y
+ CONFIG_BT_RFCOMM_TTY=y
+ CONFIG_BT_BNEP=y
+ CONFIG_BT_HIDP=y
++
++# Audio (v57 work): built-in QDSP6/ADSP, SoundWire WCD938x, LPASS macros and TFA987x.
++CONFIG_SOUND=y
++CONFIG_SND=y
++CONFIG_SND_SOC=y
++CONFIG_SND_SOC_DMIC=y
++CONFIG_SND_SOC_QCOM=y
++CONFIG_SND_SOC_QCOM_COMMON=y
++CONFIG_SND_SOC_QCOM_SDW=y
++CONFIG_SND_SOC_QDSP6=y
++CONFIG_SND_SOC_QDSP6_CORE=y
++CONFIG_SND_SOC_QDSP6_COMMON=y
++CONFIG_SND_SOC_QDSP6_AFE=y
++CONFIG_SND_SOC_QDSP6_AFE_DAI=y
++CONFIG_SND_SOC_QDSP6_AFE_CLOCKS=y
++CONFIG_SND_SOC_QDSP6_ADM=y
++CONFIG_SND_SOC_QDSP6_ROUTING=y
++CONFIG_SND_SOC_QDSP6_ASM=y
++CONFIG_SND_SOC_QDSP6_ASM_DAI=y
++CONFIG_SND_SOC_QDSP6_APM=y
++CONFIG_SND_SOC_QDSP6_APM_DAI=y
++CONFIG_SND_SOC_QDSP6_APM_LPASS_DAI=y
++CONFIG_SND_SOC_QDSP6_PRM=y
++CONFIG_SND_SOC_QDSP6_PRM_LPASS_CLOCKS=y
++CONFIG_SND_SOC_SM8250=y
++CONFIG_SND_SOC_WCD938X=y
++CONFIG_SND_SOC_WCD938X_SDW=y
++CONFIG_SND_SOC_LPASS_MACRO_COMMON=y
++CONFIG_SND_SOC_LPASS_RX_MACRO=y
++CONFIG_SND_SOC_LPASS_TX_MACRO=y
++CONFIG_SND_SOC_LPASS_VA_MACRO=y
++CONFIG_SND_SOC_LPASS_WSA_MACRO=y
++CONFIG_SND_SOC_TFA987X=y
++CONFIG_SOUNDWIRE=y
++CONFIG_SOUNDWIRE_QCOM=y
++CONFIG_CLK_GFM_LPASS_SM8250=y
++CONFIG_QCOM_APR=y
++CONFIG_QCOM_Q6V5_PAS=y
++CONFIG_QCOM_Q6V5_COMMON=y
++CONFIG_QCOM_RPROC_COMMON=y
++CONFIG_RPMSG_QCOM_GLINK=y
++CONFIG_RPMSG_QCOM_GLINK_SMEM=y
++CONFIG_SND_SOC_QCOM_OFFLOAD_UTILS=y
++CONFIG_QCOM_PIL_INFO=y
++CONFIG_QCOM_SYSMON=y
++
++# CONFIG_SND_SOC_QDSP6_USB is not set
++CONFIG_PINCTRL_LPASS_LPI=y
++CONFIG_PINCTRL_SM8250_LPASS_LPI=y
++
++CONFIG_QCOM_PD_MAPPER=y
++
++CONFIG_QRTR_SMD=y
++
+diff --git a/drivers/soundwire/qcom.c b/drivers/soundwire/qcom.c
+index c5e48e8a8..20f5c2873 100644
+--- a/drivers/soundwire/qcom.c
++++ b/drivers/soundwire/qcom.c
+@@ -159,6 +159,7 @@ struct qcom_swrm_port_config {
+ 	u8 word_length;
+ 	u8 blk_group_count;
+ 	u8 lane_control;
++	u8 ch_mask;
+ };
+ 
+ /*
+@@ -1122,9 +1123,14 @@ static int qcom_swrm_port_enable(struct sdw_bus *bus,
+ {
+ 	u32 reg;
+ 	struct qcom_swrm_ctrl *ctrl = to_qcom_sdw(bus);
++	struct qcom_swrm_port_config *pcfg;
+ 	u32 val;
+ 	u32 offset = ctrl->reg_layout[SWRM_OFFSET_DP_PORT_CTRL_BANK];
+ 
++	pcfg = &ctrl->pconfig[enable_ch->port_num];
++	if (pcfg->ch_mask != SWR_INVALID_PARAM && pcfg->ch_mask != 0)
++		enable_ch->ch_mask = pcfg->ch_mask;
++
+ 	reg = SWRM_DPn_PORT_CTRL_BANK(offset, enable_ch->port_num, bank);
+ 
+ 	ctrl->reg_read(ctrl, reg, &val);
+@@ -1137,6 +1143,23 @@ static int qcom_swrm_port_enable(struct sdw_bus *bus,
+ 	return ctrl->reg_write(ctrl, reg, val);
+ }
+ 
++static int qcom_swrm_set_channel_map(struct sdw_bus *bus,
++				     unsigned int *ch_mask,
++				     unsigned int port_num)
++{
++	struct qcom_swrm_ctrl *ctrl = to_qcom_sdw(bus);
++	unsigned int i;
++
++	if (!ch_mask || !port_num)
++		return 0;
++
++	for (i = 0; i < port_num && i <= ctrl->nports; i++)
++		if (ch_mask[i])
++			ctrl->pconfig[i].ch_mask = ch_mask[i];
++
++	return 0;
++}
++
+ static const struct sdw_master_port_ops qcom_swrm_port_ops = {
+ 	.dpn_set_port_params = qcom_swrm_port_params,
+ 	.dpn_set_port_transport_params = qcom_swrm_transport_params,
+@@ -1147,6 +1170,7 @@ static const struct sdw_master_ops qcom_swrm_ops = {
+ 	.read_prop = qcom_swrm_read_prop,
+ 	.xfer_msg = qcom_swrm_xfer_msg,
+ 	.pre_bank_switch = qcom_swrm_pre_bank_switch,
++	.set_master_channel_map = qcom_swrm_set_channel_map,
+ };
+ 
+ static int qcom_swrm_compute_params(struct sdw_bus *bus, struct sdw_stream_runtime *stream)
+@@ -1290,7 +1314,11 @@ static int qcom_swrm_stream_alloc_ports(struct qcom_swrm_ctrl *ctrl,
+ 				}
+ 				set_bit(pn, port_mask);
+ 				pconfig[nports].num = pn;
+-				pconfig[nports].ch_mask = p_rt->ch_mask;
++				if (stream->master_channel_map[pn])
++					pconfig[nports].ch_mask = stream->master_channel_map[pn];
++				else
++					pconfig[nports].ch_mask = p_rt->ch_mask;
++				pr_info("QCOM_CHMAP pn=%u slave=%x stream=%x used=%x nports=%d\n", pn, p_rt->ch_mask, stream->master_channel_map[pn], pconfig[nports].ch_mask, nports);
+ 				nports++;
+ 			}
+ 		}
+@@ -1444,7 +1472,7 @@ static int qcom_swrm_get_port_config(struct qcom_swrm_ctrl *ctrl)
+ 	ret = of_property_read_u32(np, "qcom,din-ports", &val);
+ 	if (!ret) { /* only if present */
+ 		if (val != ctrl->num_din_ports) {
+-			dev_err(ctrl->dev, "din-ports (%d) mismatch with controller (%d)",
++			dev_info(ctrl->dev, "din-ports (%d) overrides controller (%d)",
+ 				val, ctrl->num_din_ports);
+ 		}
+ 
+@@ -1454,7 +1482,7 @@ static int qcom_swrm_get_port_config(struct qcom_swrm_ctrl *ctrl)
+ 	ret = of_property_read_u32(np, "qcom,dout-ports", &val);
+ 	if (!ret) { /* only if present */
+ 		if (val != ctrl->num_dout_ports) {
+-			dev_err(ctrl->dev, "dout-ports (%d) mismatch with controller (%d)",
++			dev_info(ctrl->dev, "dout-ports (%d) overrides controller (%d)",
+ 				val, ctrl->num_dout_ports);
+ 		}
+ 
+@@ -1503,6 +1531,7 @@ static int qcom_swrm_get_port_config(struct qcom_swrm_ctrl *ctrl)
+ 		pcfg->word_length = SWR_INVALID_PARAM;
+ 		pcfg->blk_group_count = SWR_INVALID_PARAM;
+ 		pcfg->lane_control = SWR_INVALID_PARAM;
++		pcfg->ch_mask = SWR_INVALID_PARAM;
+ 
+ 		of_property_read_u8_index(np, "qcom,ports-hstart", i, &pcfg->hstart);
+ 
+diff --git a/drivers/soundwire/stream.c b/drivers/soundwire/stream.c
+index f106a877d..d738140dd 100644
+--- a/drivers/soundwire/stream.c
++++ b/drivers/soundwire/stream.c
+@@ -2122,6 +2122,30 @@ int sdw_stream_remove_master(struct sdw_bus *bus,
+ }
+ EXPORT_SYMBOL(sdw_stream_remove_master);
+ 
++int sdw_set_channel_map_stream(struct sdw_stream_runtime *stream,
++			       unsigned int *ch_mask,
++			       unsigned int port_num)
++{
++	struct sdw_master_runtime *m_rt;
++	struct sdw_bus *bus;
++	unsigned int i;
++
++	if (!stream || !ch_mask)
++		return -EINVAL;
++	pr_info("SDW_SETMAP called port_num=%u mlist_empty=%d map2=%x map3=%x\n", port_num, list_empty(&stream->master_list), ch_mask[2], ch_mask[3]);
++	for (i = 0; i < port_num && i < SDW_MAX_PORTS; i++)
++		stream->master_channel_map[i] = ch_mask[i];
++
++	list_for_each_entry(m_rt, &stream->master_list, stream_node) {
++		bus = m_rt->bus;
++		if (bus->ops->set_master_channel_map)
++			bus->ops->set_master_channel_map(bus, ch_mask, port_num);
++	}
++
++	return 0;
++}
++EXPORT_SYMBOL(sdw_set_channel_map_stream);
++
+ /**
+  * sdw_stream_add_slave() - Allocate and add master/slave runtime to a stream
+  *
+diff --git a/include/linux/soundwire/sdw.h b/include/linux/soundwire/sdw.h
+index 707ca6bd1..343ba6a4f 100644
+--- a/include/linux/soundwire/sdw.h
++++ b/include/linux/soundwire/sdw.h
+@@ -880,6 +880,9 @@ struct sdw_master_ops {
+ 	enum sdw_command_response (*xfer_msg_defer)(struct sdw_bus *bus);
+ 	int (*set_bus_conf)(struct sdw_bus *bus,
+ 			    struct sdw_bus_params *params);
++	int (*set_master_channel_map)(struct sdw_bus *bus,
++				      unsigned int *ch_mask,
++				      unsigned int port_num);
+ 	int (*pre_bank_switch)(struct sdw_bus *bus);
+ 	int (*post_bank_switch)(struct sdw_bus *bus);
+ 	u32 (*read_ping_status)(struct sdw_bus *bus);
+@@ -979,6 +982,7 @@ struct sdw_stream_runtime {
+ 	enum sdw_stream_state state;
+ 	enum sdw_stream_type type;
+ 	int m_rt_count;
++	unsigned int master_channel_map[SDW_MAX_PORTS];
+ 	struct list_head master_list;
+ };
+ 
+@@ -1092,6 +1096,10 @@ int sdw_bpt_send_async(struct sdw_bus *bus, struct sdw_slave *slave, struct sdw_
+ int sdw_bpt_wait(struct sdw_bus *bus, struct sdw_slave *slave, struct sdw_bpt_msg *msg);
+ int sdw_bpt_send_sync(struct sdw_bus *bus, struct sdw_slave *slave, struct sdw_bpt_msg *msg);
+ 
++int sdw_set_channel_map_stream(struct sdw_stream_runtime *stream,
++			       unsigned int *ch_mask,
++			       unsigned int port_num);
++
+ #if IS_ENABLED(CONFIG_SOUNDWIRE)
+ 
+ int sdw_stream_add_slave(struct sdw_slave *slave,
+diff --git a/sound/soc/codecs/Kconfig b/sound/soc/codecs/Kconfig
+index 8e251e1d8..3148f79d3 100644
+--- a/sound/soc/codecs/Kconfig
++++ b/sound/soc/codecs/Kconfig
+@@ -2293,6 +2293,11 @@ config SND_SOC_TDA7419
+ 	depends on I2C
+ 	select REGMAP_I2C
+ 
++config SND_SOC_TFA987X
++	tristate "NXP Semiconductors TFA9872/TFA9873/TFA9874 amplifier"
++	depends on I2C
++	select REGMAP_I2C
++
+ config SND_SOC_TFA9879
+ 	tristate "NXP Semiconductors TFA9879 amplifier"
+ 	depends on I2C
+diff --git a/sound/soc/codecs/Makefile b/sound/soc/codecs/Makefile
+index 3d122ace7..28e5afe7d 100644
+--- a/sound/soc/codecs/Makefile
++++ b/sound/soc/codecs/Makefile
+@@ -331,6 +331,7 @@ snd-soc-tas2781-comlib-i2c-y := tas2781-comlib-i2c.o
+ snd-soc-tas2781-fmwlib-y := tas2781-fmwlib.o
+ snd-soc-tas2781-i2c-y := tas2781-i2c.o
+ snd-soc-tas2783-sdw-y := tas2783-sdw.o
++snd-soc-tfa987x-y := tfa987x.o
+ snd-soc-tfa9879-y := tfa9879.o
+ snd-soc-tfa989x-y := tfa989x.o
+ snd-soc-tlv320adc3xxx-y := tlv320adc3xxx.o
+@@ -775,6 +776,7 @@ obj-$(CONFIG_SND_SOC_TAS6424)	+= snd-soc-tas6424.o
+ obj-$(CONFIG_SND_SOC_TAS675X)	+= snd-soc-tas675x.o
+ obj-$(CONFIG_SND_SOC_TDA7419)	+= snd-soc-tda7419.o
+ obj-$(CONFIG_SND_SOC_TAS2770) += snd-soc-tas2770.o
++obj-$(CONFIG_SND_SOC_TFA987X)	+= snd-soc-tfa987x.o
+ obj-$(CONFIG_SND_SOC_TFA9879)	+= snd-soc-tfa9879.o
+ obj-$(CONFIG_SND_SOC_TFA989X)	+= snd-soc-tfa989x.o
+ obj-$(CONFIG_SND_SOC_TLV320ADC3XXX)	+= snd-soc-tlv320adc3xxx.o
+diff --git a/sound/soc/codecs/lpass-rx-macro.c b/sound/soc/codecs/lpass-rx-macro.c
+index 1737d525c..084093c69 100644
+--- a/sound/soc/codecs/lpass-rx-macro.c
++++ b/sound/soc/codecs/lpass-rx-macro.c
+@@ -8,6 +8,7 @@
+ #include <linux/platform_device.h>
+ #include <linux/pm_clock.h>
+ #include <linux/pm_runtime.h>
++#include <linux/sort.h>
+ #include <linux/clk.h>
+ #include <sound/soc.h>
+ #include <sound/pcm.h>
+@@ -1668,6 +1669,27 @@ static bool rx_is_readable_register(struct device *dev, unsigned int reg)
+ 	return rx_is_rw_register(dev, reg);
+ }
+ 
++static int lpass_macro_cmp_reg_default(const void *a, const void *b)
++{
++	const struct reg_default *ra = a, *rb = b;
++
++	return cmp_int(ra->reg, rb->reg);
++}
++
++static void lpass_macro_sort_reg_defaults(struct reg_default *defaults,
++					  unsigned int count)
++{
++	sort(defaults, count, sizeof(*defaults), lpass_macro_cmp_reg_default,
++	     NULL);
++}
++
++static int lpass_macro_reg_default_cb(struct device *dev, unsigned int reg,
++				      unsigned int *def)
++{
++	*def = 0;
++	return 0;
++}
++
+ static const struct regmap_config rx_regmap_config = {
+ 	.name = "rx_macro",
+ 	.reg_bits = 16,
+@@ -3858,8 +3880,10 @@ static int rx_macro_probe(struct platform_device *pdev)
+ 	if (!reg_config)
+ 		return -ENOMEM;
+ 
++	lpass_macro_sort_reg_defaults(reg_defaults, def_count);
+ 	reg_config->reg_defaults = reg_defaults;
+ 	reg_config->num_reg_defaults = def_count;
++	reg_config->reg_default_cb = lpass_macro_reg_default_cb;
+ 
+ 	rx->regmap = devm_regmap_init_mmio(dev, base, reg_config);
+ 	if (IS_ERR(rx->regmap))
+diff --git a/sound/soc/codecs/lpass-tx-macro.c b/sound/soc/codecs/lpass-tx-macro.c
+index a8e83eb60..a67ab43c0 100644
+--- a/sound/soc/codecs/lpass-tx-macro.c
++++ b/sound/soc/codecs/lpass-tx-macro.c
+@@ -17,6 +17,8 @@
+ 
+ #include "lpass-macro-common.h"
+ 
++extern int lpass_va_macro_dmic_clk_enable(u32 dmic, bool enable);
++
+ #define CDC_TX_CLK_RST_CTRL_MCLK_CONTROL (0x0000)
+ #define CDC_TX_MCLK_EN_MASK		BIT(0)
+ #define CDC_TX_MCLK_ENABLE		BIT(0)
+@@ -896,12 +898,17 @@ static int tx_macro_tx_mixer_put(struct snd_kcontrol *kcontrol,
+ 		tx->active_ch_cnt[dai_id]++;
+ 		tx->active_decimator[dai_id] = dec_id;
+ 	} else {
+-		if (tx->active_decimator[dai_id] == -1)
++		/* Only an actually enabled decimator may be removed.  UCM commonly
++		 * disables DEC0..7 before enabling the one it wants; blindly
++		 * decrementing here makes active_ch_cnt zero while active_ch_mask
++		 * still has the enabled bit, so get_channel_map reports tx_num=0. */
++		if (!test_bit(dec_id, &tx->active_ch_mask[dai_id]))
+ 			return 0;
+ 
+-		tx->active_ch_cnt[dai_id]--;
+ 		clear_bit(dec_id, &tx->active_ch_mask[dai_id]);
+-		tx->active_decimator[dai_id] = -1;
++		tx->active_ch_cnt[dai_id]--;
++		if (tx->active_decimator[dai_id] == dec_id)
++			tx->active_decimator[dai_id] = -1;
+ 	}
+ 	snd_soc_dapm_mixer_update_power(widget->dapm, kcontrol, enable, update);
+ 
+@@ -943,6 +950,9 @@ static int tx_macro_enable_dec(struct snd_soc_dapm_widget *w,
+ 							CDC_TX_SWR_MIC_CLK_DEFAULT);
+ 			}
+ 		}
++		/* Official 9R handset-mic: DEC2 MSM_DMIC -> DMIC1 */
++		if (decimator == 2 && !(snd_soc_component_read(component, adc_mux_reg) & SWR_MIC))
++			lpass_va_macro_dmic_clk_enable(1, true);
+ 		snd_soc_component_write_field(component, dec_cfg_reg,
+ 					      CDC_TXn_ADC_MODE_MASK,
+ 					      tx->dec_mode[decimator]);
+@@ -1049,6 +1059,8 @@ static int tx_macro_enable_dec(struct snd_soc_dapm_widget *w,
+ 		cancel_delayed_work_sync(&tx->tx_mute_dwork[decimator].dwork);
+ 		break;
+ 	case SND_SOC_DAPM_POST_PMD:
++		if (decimator == 2)
++			lpass_va_macro_dmic_clk_enable(1, false);
+ 		snd_soc_component_write_field(component, tx_vol_ctl_reg,
+ 					      CDC_TXn_CLK_EN_MASK, 0x0);
+ 		snd_soc_component_write_field(component, dec_cfg_reg,
+@@ -1419,6 +1431,7 @@ static const struct snd_kcontrol_new tx_aif3_cap_mixer[] = {
+ 			tx_macro_tx_mixer_get, tx_macro_tx_mixer_put),
+ };
+ 
++
+ static const struct snd_soc_dapm_widget tx_macro_dapm_widgets[] = {
+ 	SND_SOC_DAPM_AIF_OUT("TX_AIF1 CAP", "TX_AIF1 Capture", 0,
+ 		SND_SOC_NOPM, TX_MACRO_AIF1_CAP, 0),
+diff --git a/sound/soc/codecs/lpass-va-macro.c b/sound/soc/codecs/lpass-va-macro.c
+index dbc5795b9..562fdc32f 100644
+--- a/sound/soc/codecs/lpass-va-macro.c
++++ b/sound/soc/codecs/lpass-va-macro.c
+@@ -724,6 +724,42 @@ static int va_dmic_clk_enable(struct snd_soc_component *component,
+ 	return 0;
+ }
+ 
++static struct snd_soc_component *lpass_va_macro_component;
++
++int lpass_va_macro_dmic_clk_enable(u32 dmic, bool enable)
++{
++	struct va_macro *va;
++	static bool dmic_pm_held;
++	int ret;
++
++	if (!lpass_va_macro_component)
++		return -ENODEV;
++	va = snd_soc_component_get_drvdata(lpass_va_macro_component);
++	if (!va)
++		return -ENODEV;
++
++	if (enable) {
++		if (!dmic_pm_held) {
++			ret = pm_runtime_get_sync(va->dev);
++			if (ret < 0) {
++				pm_runtime_put_noidle(va->dev);
++				return ret;
++			}
++			dmic_pm_held = true;
++		}
++		return va_dmic_clk_enable(lpass_va_macro_component, dmic, true);
++	}
++
++	ret = va_dmic_clk_enable(lpass_va_macro_component, dmic, false);
++	if (dmic_pm_held) {
++		pm_runtime_mark_last_busy(va->dev);
++		pm_runtime_put_autosuspend(va->dev);
++		dmic_pm_held = false;
++	}
++	return ret;
++}
++EXPORT_SYMBOL_GPL(lpass_va_macro_dmic_clk_enable);
++
+ static int va_macro_enable_dmic(struct snd_soc_dapm_widget *w,
+ 				struct snd_kcontrol *kcontrol, int event)
+ {
+@@ -1332,6 +1368,7 @@ static int va_macro_component_probe(struct snd_soc_component *component)
+ {
+ 	struct va_macro *va = snd_soc_component_get_drvdata(component);
+ 
++	lpass_va_macro_component = component;
+ 	snd_soc_component_init_regmap(component, va->regmap);
+ 
+ 	return 0;
+diff --git a/sound/soc/codecs/tfa987x.c b/sound/soc/codecs/tfa987x.c
+new file mode 100644
+index 000000000..49e241af5
+--- /dev/null
++++ b/sound/soc/codecs/tfa987x.c
+@@ -0,0 +1,323 @@
++/* SPDX-License-Identifier: GPL-2.0-only
++ *
++ * Based on tfa9895.c
++ * Register definitions taken from tfa98xx kernel driver:
++ * Copyright (C) 2014-2020 NXP Semiconductors, All Rights Reserved.
++ */
++
++#include <linux/bitfield.h>
++#include <linux/i2c.h>
++#include <linux/module.h>
++#include <linux/regmap.h>
++#include <sound/soc.h>
++
++#define TFA987X_SYS_CTRL0		0x00
++#define TFA987X_SYS_CTRL0_PWDN_MSK	BIT(0)
++#define TFA987X_SYS_CTRL0_I2CR_MSK	BIT(1)
++#define TFA987X_SYS_CTRL0_AMPE_MSK	BIT(3)
++#define TFA987X_SYS_CTRL0_DCDC_MSK	BIT(4)
++
++#define TFA987X_SYS_CTRL1		0x01
++#define TFA987X_SYS_CTRL1_MANSCONF_MSK	BIT(2)
++#define TFA987X_SYS_CTRL1_MANSAOOSC_MSK	BIT(4)
++
++#define TFA987X_SYS_CTRL2		0x02
++#define TFA987X_SYS_CTRL2_AUDFS_MSK	GENMASK(3, 0)
++#define TFA987X_SYS_CTRL2_FRACTDEL_MSK	GENMASK(10, 5)
++
++#define TFA987X_REV			0x03
++#define TFA987X_CLK_GATING_CTRL		0x05
++
++#define TFA987X_TDM_CFG0		0x20
++#define TFA987X_TDM_CFG0_FSBCLKS_MSK	GENMASK(15, 12)
++#define TFA987X_TDM_CFG1		0x21
++#define TFA987X_TDM_CFG1_NSLOTS_MSK	GENMASK(3,  0)
++#define TFA987X_TDM_CFG1_SLOTBITS_MSK	GENMASK(8,  4)
++#define TFA987X_TDM_CFG2		0x22
++#define TFA987X_TDM_CFG2_SWIDTH_MSK	GENMASK(6,  2)
++#define TFA987X_TDM_CFG3		0x23
++#define TFA987X_TDM_CFG3_SPKE_MSK	BIT(0)
++#define TFA987X_TDM_CFG3_DCE_MSK	BIT(1)
++#define TFA987X_TDM_CFG3_CSE_MSK	BIT(3)
++#define TFA987X_TDM_CFG3_VSE_MSK	BIT(4)
++#define TFA987X_TDM_CFG6		0x26
++#define TFA987X_TDM_CFG6_SPKS_MSK	GENMASK(3,  0)
++#define TFA987X_TDM_CFG6_DCS_MSK	GENMASK(7, 4)
++#define TFA987X_TDM_CFG6_CSS_MSK	GENMASK(15, 12)
++#define TFA987X_TDM_CFG7		0x27
++#define TFA987X_TDM_CFG7_VSS_MSK	GENMASK(3,  0)
++
++#define TFA987X_AUDIO_CTRL		0x51
++#define TFA987X_AUDIO_CTRL_BSSS_MSK	BIT(0)
++#define TFA9872_AUDIO_CTRL_INTSMUTE_MSK	BIT(1)
++#define TFA987X_AUDIO_CTRL_HPFBYP_MSK	BIT(5)
++#define TFA987X_AUDIO_CTRL_DPSA_MSK     BIT(7)
++
++#define TFA987X_AMP_CFG			0x52
++#define TFA987X_AMP_CFG_CLIPCTRL_MSK	GENMASK(4, 2)
++#define TFA987X_AMP_CFG_GAIN_MSK	GENMASK(12, 5)
++#define TFA987X_AMP_CFG_SLOPEE_MSK	BIT(13)
++#define TFA987X_AMP_CFG_SLOPESET_MSK	BIT(14)
++
++#define TFA987X_KEY1_PWM_CFG		0x58
++#define TFA987X_TDM_CFG8		0x61
++#define TFA987X_TDM_CFG8_DCG_MSK	GENMASK(5, 2)
++#define TFA987X_TDM_CFG8_SPKG_MSK	GENMASK(9, 6)
++
++#define TFA987X_LOW_NOISE_GAIN1		0x62
++#define TFA987X_LOW_NOISE_GAIN2		0x63
++#define TFA987X_MODE1_DET1		0x64
++#define TFA987X_MODE1_DET1_LPM1MODE_MSK	GENMASK(15, 14)
++#define TFA987X_MODE1_DETECTOR2		0x65
++#define TFA987X_TDM_SRC			0x68
++#define TFA987X_CURSENSE_COMP		0x6f
++#define TFA987X_DCDC_CTRL0		0x70
++#define TFA9872_DCDC_CTRL0_DCVOS_MSK	GENMASK(2,  0)
++#define TFA987X_DCDC_CTRL0_MCC_MSK	GENMASK(6,  3)
++#define TFA987X_DCDC_CTRL0_DCIE_MSK	BIT(9)
++#define TFA987X_DCDC_CTRL1		0x71
++#define TFA987X_DCDC_CTRL4		0x74
++#define TFA9872_DCDC_CTRL4_DCVOF_MSK	GENMASK(2,  0)
++#define TFA987X_DCDC_CTRL4_DCTRIP_MSK	GENMASK(8,  4)
++#define TFA987X_DCDC_CTRL5		0x75
++#define TFA987X_DCDC_CTRL5_DCTRIP2_MSK	GENMASK(7,  3)
++#define TFA987X_DCDC_CTRL6		0x76
++#define TFA9874_DCDC_CTRL6_DCVOF_MSK	GENMASK(8,  3)
++#define TFA9874_DCDC_CTRL6_DCVOS_MSK	GENMASK(14,  9)
++
++static int tfa987x_digital_mute(struct snd_soc_dai *codec_dai, int mute, int stream)
++{
++	struct snd_soc_component *component = codec_dai->component;
++	int val = mute ? 0 : TFA987X_SYS_CTRL0_AMPE_MSK;
++
++	if (stream != SNDRV_PCM_STREAM_PLAYBACK)
++		return 0;
++
++	snd_soc_component_update_bits(component, TFA987X_SYS_CTRL0,
++						 TFA987X_SYS_CTRL0_AMPE_MSK, val);
++
++	return 0;
++}
++
++static const struct snd_soc_dapm_widget tfa987x_dapm_widgets[] = {
++	SND_SOC_DAPM_OUTPUT("Speaker"),
++	SND_SOC_DAPM_OUT_DRV_E("PWUP", TFA987X_SYS_CTRL0, 0, 1, NULL, 0, NULL, 0),
++};
++
++static const struct snd_soc_dapm_route tfa987x_dapm_routes[] = {
++	{"PWUP", NULL, "HiFi Playback"},
++	{"Speaker", NULL, "PWUP"},
++};
++
++static const struct snd_soc_component_driver tfa987x_component = {
++	.dapm_widgets		= tfa987x_dapm_widgets,
++	.num_dapm_widgets	= ARRAY_SIZE(tfa987x_dapm_widgets),
++	.dapm_routes		= tfa987x_dapm_routes,
++	.num_dapm_routes	= ARRAY_SIZE(tfa987x_dapm_routes),
++	.idle_bias_on		= 1,
++	.use_pmdown_time	= 1,
++	.endianness		= 1,
++};
++
++static const struct snd_soc_dai_ops tfa987x_dai_ops = {
++	.mute_stream = tfa987x_digital_mute,
++};
++
++static struct snd_soc_dai_driver tfa987x_dai = {
++	.name = "tfa987x-hifi",
++	.playback = {
++		.stream_name	= "HiFi Playback",
++		.formats	= SNDRV_PCM_FMTBIT_S16_LE,
++		.rates		= SNDRV_PCM_RATE_48000,
++		.rate_min	= 48000,
++		.rate_max	= 48000,
++		.channels_min	= 1,
++		.channels_max	= 2,
++	},
++	.ops = &tfa987x_dai_ops,
++};
++
++static const struct regmap_config tfa987x_regmap_config = {
++	.reg_bits = 8,
++	.val_bits = 16,
++	.max_register = 0xff,
++};
++
++static bool tfa987x_setup_dcdc(struct device *dev, struct regmap *rmap, u16 rev)
++{
++	u32 mcc = 0, dcvof = 0, dcvos = 0, dctrip = 0, dctrip2 = 0;
++	int i;
++	u32 *dest[] = { &mcc, &dcvof, &dcvos, &dctrip, &dctrip2 };
++	const char *props[] = { "max-coil-current",
++	      "first-boost-voltage", "second-boost-voltage",
++	      "first-boost-trip-lvl", "second-boost-trip-lvl" };
++
++	for (i = 0; i < ARRAY_SIZE(props); i++) {
++		int ret;
++		ret = of_property_read_u32(dev->of_node, props[i], dest[i]);
++		if (ret < 0 && ret != -EINVAL)
++			return false;
++	}
++
++	if (!FIELD_FIT(TFA987X_DCDC_CTRL0_MCC_MSK, mcc) ||
++	    !FIELD_FIT(TFA987X_DCDC_CTRL4_DCTRIP_MSK, dctrip) ||
++	    !FIELD_FIT(TFA987X_DCDC_CTRL5_DCTRIP2_MSK, dctrip2))
++		return false;
++
++	switch (rev & 0xff) {
++	case 0x72:
++		if (!FIELD_FIT(TFA9872_DCDC_CTRL4_DCVOF_MSK, dcvof) ||
++		    !FIELD_FIT(TFA9872_DCDC_CTRL0_DCVOS_MSK, dcvos))
++			return false;
++
++		if (dcvof)
++			regmap_update_bits(rmap, TFA987X_DCDC_CTRL4,
++					TFA9872_DCDC_CTRL4_DCVOF_MSK,
++					FIELD_PREP(TFA9872_DCDC_CTRL4_DCVOF_MSK, dcvof));
++		if (dcvos)
++			regmap_update_bits(rmap, TFA987X_DCDC_CTRL0,
++					TFA9872_DCDC_CTRL0_DCVOS_MSK,
++					FIELD_PREP(TFA9872_DCDC_CTRL0_DCVOS_MSK, dcvos));
++		break;
++	case 0x73:
++	case 0x74:
++		if (!FIELD_FIT(TFA9874_DCDC_CTRL6_DCVOF_MSK, dcvof) ||
++		    !FIELD_FIT(TFA9874_DCDC_CTRL6_DCVOS_MSK, dcvos))
++			return false;
++
++		if (dcvof)
++			regmap_update_bits(rmap, TFA987X_DCDC_CTRL6,
++					TFA9874_DCDC_CTRL6_DCVOF_MSK,
++					FIELD_PREP(TFA9874_DCDC_CTRL6_DCVOF_MSK, dcvof));
++
++		if (dcvos)
++			regmap_update_bits(rmap, TFA987X_DCDC_CTRL6,
++					TFA9874_DCDC_CTRL6_DCVOS_MSK,
++					FIELD_PREP(TFA9874_DCDC_CTRL6_DCVOS_MSK, dcvos));
++		break;
++	default:
++		return false;
++	}
++
++	if (dctrip)
++		regmap_update_bits(rmap, TFA987X_DCDC_CTRL4,
++					 TFA987X_DCDC_CTRL4_DCTRIP_MSK,
++					 FIELD_PREP(TFA987X_DCDC_CTRL4_DCTRIP_MSK, dctrip));
++	if (dctrip2)
++		regmap_update_bits(rmap, TFA987X_DCDC_CTRL5,
++					 TFA987X_DCDC_CTRL5_DCTRIP2_MSK,
++					 FIELD_PREP(TFA987X_DCDC_CTRL5_DCTRIP2_MSK, dctrip2));
++	if (mcc)
++		regmap_update_bits(rmap, TFA987X_DCDC_CTRL0,
++					 TFA987X_DCDC_CTRL0_MCC_MSK |
++					 TFA987X_DCDC_CTRL0_DCIE_MSK,
++					 FIELD_PREP(TFA987X_DCDC_CTRL0_MCC_MSK, mcc) |
++					 TFA987X_DCDC_CTRL0_DCIE_MSK);
++	return true;
++}
++
++static int tfa987x_i2c_probe(struct i2c_client *i2c)
++{
++	struct device *dev = &i2c->dev;
++	struct regmap *rmap;
++	unsigned int rev;
++	u32 channel_index = 0;
++	int ret;
++
++	rmap = devm_regmap_init_i2c(i2c, &tfa987x_regmap_config);
++	if (IS_ERR(rmap))
++		return PTR_ERR(rmap);
++
++	ret = regmap_read(rmap, TFA987X_REV, &rev);
++	if (ret < 0) {
++		dev_err(dev, "Failed to read revision register: %d\n", ret);
++		return ret;
++	}
++
++	switch (rev) {
++		case 0x0b73:
++		case 0x1b72:
++		case 0x2b72:
++		case 0x3b72:
++		case 0x0c74:
++			dev_info(dev, "Chip revision: 0x%04x\n", rev);
++			break;
++		default:
++			dev_err(dev, "Unsupported chip revision: 0x%04x\n", rev);
++			return -ENODEV;
++	}
++
++	of_property_read_u32(dev->of_node, "sound-channel", &channel_index);
++
++	/* Perform soft reset */
++	regmap_write(rmap, TFA987X_SYS_CTRL0, TFA987X_SYS_CTRL0_I2CR_MSK);
++
++	/* Setup DC-DC Converter if we have configuration */
++	regmap_update_bits(rmap, TFA987X_SYS_CTRL0, TFA987X_SYS_CTRL0_DCDC_MSK,
++			   FIELD_PREP(TFA987X_SYS_CTRL0_DCDC_MSK,
++				   (u16) tfa987x_setup_dcdc(dev, rmap, rev)));
++
++	/* Disable DPSA */
++	regmap_update_bits(rmap, TFA987X_AUDIO_CTRL,
++				 TFA987X_AUDIO_CTRL_DPSA_MSK, 0);
++
++	/* Setup TDM 16 bit 1 slot config */
++	regmap_update_bits(rmap, TFA987X_TDM_CFG0,
++				 TFA987X_TDM_CFG0_FSBCLKS_MSK,
++				 FIELD_PREP(TFA987X_TDM_CFG0_FSBCLKS_MSK, 0));
++	regmap_update_bits(rmap, TFA987X_TDM_CFG1,
++				 TFA987X_TDM_CFG1_NSLOTS_MSK |
++				 TFA987X_TDM_CFG1_SLOTBITS_MSK,
++				 FIELD_PREP(TFA987X_TDM_CFG1_NSLOTS_MSK, 1) |
++				 FIELD_PREP(TFA987X_TDM_CFG1_SLOTBITS_MSK, 15));
++	regmap_update_bits(rmap, TFA987X_TDM_CFG2,
++				 TFA987X_TDM_CFG2_SWIDTH_MSK,
++				 FIELD_PREP(TFA987X_TDM_CFG2_SWIDTH_MSK, 15));
++
++	/* No current/voltage sense over TDM */
++	regmap_update_bits(rmap, TFA987X_TDM_CFG3,
++				 TFA987X_TDM_CFG3_SPKE_MSK |
++				 TFA987X_TDM_CFG3_DCE_MSK |
++				 TFA987X_TDM_CFG3_CSE_MSK |
++				 TFA987X_TDM_CFG3_VSE_MSK,
++				 TFA987X_TDM_CFG3_SPKE_MSK);
++	regmap_update_bits(rmap, TFA987X_TDM_CFG6,
++				 TFA987X_TDM_CFG6_SPKS_MSK,
++				 FIELD_PREP(TFA987X_TDM_CFG6_SPKS_MSK, channel_index));
++
++	if ((rev & 0xff) == 0x72)
++		regmap_update_bits(rmap, TFA987X_MODE1_DET1,
++				 TFA987X_MODE1_DET1_LPM1MODE_MSK,
++				 FIELD_PREP(TFA987X_MODE1_DET1_LPM1MODE_MSK, 1));
++
++	/* Turn on this thing */
++	regmap_update_bits(rmap, TFA987X_SYS_CTRL0,
++				 TFA987X_SYS_CTRL0_PWDN_MSK, 0);
++
++	regmap_update_bits(rmap, TFA987X_SYS_CTRL1,
++				 TFA987X_SYS_CTRL1_MANSCONF_MSK,
++				 TFA987X_SYS_CTRL1_MANSCONF_MSK);
++
++	return devm_snd_soc_register_component(dev, &tfa987x_component,
++						    &tfa987x_dai, 1);
++}
++
++static const struct of_device_id tfa987x_of_match[] = {
++	{ .compatible = "nxp,tfa9872" },
++	{ .compatible = "nxp,tfa9873" },
++	{ .compatible = "nxp,tfa9874" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, tfa987x_of_match);
++
++static struct i2c_driver tfa987x_i2c_driver = {
++	.driver = {
++		.name = "tfa987x",
++		.of_match_table = tfa987x_of_match,
++	},
++	.probe = tfa987x_i2c_probe,
++};
++module_i2c_driver(tfa987x_i2c_driver);
++
++MODULE_DESCRIPTION("ASoC NXP Semiconductors TFA9872/TFA9873/TFA9874 driver");
++MODULE_LICENSE("GPL v2");
+diff --git a/sound/soc/codecs/wcd938x-sdw.c b/sound/soc/codecs/wcd938x-sdw.c
+index e5ad36841..4bcad65fd 100644
+--- a/sound/soc/codecs/wcd938x-sdw.c
++++ b/sound/soc/codecs/wcd938x-sdw.c
+@@ -20,7 +20,7 @@
+ #include "wcd938x.h"
+ #include "wcd-common.h"
+ 
+-static const struct wcd_sdw_ch_info wcd938x_sdw_rx_ch_info[] = {
++static struct wcd_sdw_ch_info wcd938x_sdw_rx_ch_info[] = {
+ 	WCD_SDW_CH(WCD938X_HPH_L, WCD938X_HPH_PORT, BIT(0)),
+ 	WCD_SDW_CH(WCD938X_HPH_R, WCD938X_HPH_PORT, BIT(1)),
+ 	WCD_SDW_CH(WCD938X_CLSH, WCD938X_CLSH_PORT, BIT(0)),
+@@ -31,7 +31,7 @@ static const struct wcd_sdw_ch_info wcd938x_sdw_rx_ch_info[] = {
+ 	WCD_SDW_CH(WCD938X_DSD_R, WCD938X_DSD_PORT, BIT(1)),
+ };
+ 
+-static const struct wcd_sdw_ch_info wcd938x_sdw_tx_ch_info[] = {
++static struct wcd_sdw_ch_info wcd938x_sdw_tx_ch_info[] = {
+ 	WCD_SDW_CH(WCD938X_ADC1, WCD938X_ADC_1_2_PORT, BIT(0)),
+ 	WCD_SDW_CH(WCD938X_ADC2, WCD938X_ADC_1_2_PORT, BIT(1)),
+ 	WCD_SDW_CH(WCD938X_ADC3, WCD938X_ADC_3_4_PORT, BIT(0)),
+@@ -88,7 +88,7 @@ int wcd938x_sdw_hw_params(struct wcd938x_sdw_priv *wcd,
+ {
+ 	struct sdw_port_config port_config[WCD938X_MAX_SWR_PORTS];
+ 	unsigned long ch_mask;
+-	int i, j;
++	int i, j, ret;
+ 
+ 	wcd->sconfig.ch_count = 1;
+ 	wcd->active_ports = 0;
+@@ -114,9 +114,15 @@ int wcd938x_sdw_hw_params(struct wcd938x_sdw_priv *wcd,
+ 
+ 	wcd->sconfig.type = SDW_STREAM_PCM;
+ 
+-	return sdw_stream_add_slave(wcd->sdev, &wcd->sconfig,
+-				    &port_config[0], wcd->active_ports,
+-				    wcd->sruntime);
++	ret = sdw_stream_add_slave(wcd->sdev, &wcd->sconfig,
++				  &port_config[0], wcd->active_ports,
++				  wcd->sruntime);
++	if (!ret)
++		sdw_set_channel_map_stream(wcd->sruntime,
++					   wcd->master_channel_map,
++					   SDW_MAX_PORTS);
++
++	return ret;
+ }
+ EXPORT_SYMBOL_GPL(wcd938x_sdw_hw_params);
+ 
+@@ -1154,7 +1160,9 @@ static int wcd9380_probe(struct sdw_slave *pdev,
+ {
+ 	struct device *dev = &pdev->dev;
+ 	struct wcd938x_sdw_priv *wcd;
+-	int ret;
++	u8 master_ch_mask[WCD938X_MAX_SWR_CH_IDS];
++	int master_ch_mask_size = 0;
++	int ret, i;
+ 
+ 	wcd = devm_kzalloc(dev, sizeof(*wcd), GFP_KERNEL);
+ 	if (!wcd)
+@@ -1186,6 +1194,24 @@ static int wcd9380_probe(struct sdw_slave *pdev,
+ 					SDW_SCP_INT1_PARITY;
+ 	pdev->prop.lane_control_support = true;
+ 	pdev->prop.simple_clk_stop_capable = true;
++
++	memset(master_ch_mask, 0, sizeof(master_ch_mask));
++	if (wcd->is_tx) {
++		master_ch_mask_size = of_property_count_u8_elems(dev->of_node,
++								 "qcom,tx-channel-mapping");
++		if (master_ch_mask_size > 0)
++			ret = of_property_read_u8_array(dev->of_node, "qcom,tx-channel-mapping",
++							master_ch_mask, master_ch_mask_size);
++	} else {
++		master_ch_mask_size = of_property_count_u8_elems(dev->of_node,
++								 "qcom,rx-channel-mapping");
++		if (master_ch_mask_size > 0)
++			ret = of_property_read_u8_array(dev->of_node, "qcom,rx-channel-mapping",
++							master_ch_mask, master_ch_mask_size);
++	}
++	if (master_ch_mask_size <= 0)
++		dev_info(dev, "Static channel mapping not specified, using device channel maps\n");
++
+ 	if (wcd->is_tx) {
+ 		pdev->prop.source_ports = GENMASK(WCD938X_MAX_SWR_PORTS - 1, 0);
+ 		pdev->prop.src_dpn_prop = wcd938x_dpn_prop;
+@@ -1196,6 +1222,13 @@ static int wcd9380_probe(struct sdw_slave *pdev,
+ 		pdev->prop.sink_dpn_prop = wcd938x_dpn_prop;
+ 		wcd->ch_info = &wcd938x_sdw_rx_ch_info[0];
+ 	}
++	/* The DT values are 1-based bit positions (1,2,4,8), as in 605. */
++	for (i = 0; i < master_ch_mask_size; i++) {
++		unsigned int m = master_ch_mask[i];
++		if (!m || (m & (m - 1)) || i >= WCD938X_MAX_SWR_CH_IDS)
++			continue;
++		wcd->ch_info[i].master_ch_mask = m;
++	}
+ 
+ 	if (wcd->is_tx) {
+ 		wcd->regmap = devm_regmap_init_sdw(pdev, &wcd938x_regmap_config);
+diff --git a/sound/soc/codecs/wcd938x.c b/sound/soc/codecs/wcd938x.c
+index 9a9ea37ec..85ddbc557 100644
+--- a/sound/soc/codecs/wcd938x.c
++++ b/sound/soc/codecs/wcd938x.c
+@@ -395,28 +395,35 @@ static int wcd938x_io_init(struct wcd938x_priv *wcd938x)
+ 
+ }
+ 
+-static int wcd938x_sdw_connect_port(const struct wcd_sdw_ch_info *ch_info,
++static int wcd938x_sdw_connect_port(struct wcd938x_sdw_priv *wcd,
++				    struct wcd_sdw_ch_info *ch_info,
+ 				    struct sdw_port_config *port_config,
+ 				    u8 enable)
+ {
+-	u8 ch_mask, port_num;
++	u8 ch_mask, port_num, m_port;
++	unsigned int m_ch_mask;
+ 
+ 	port_num = ch_info->port_num;
+ 	ch_mask = ch_info->ch_mask;
++	m_port = wcd->sdev->m_port_map[port_num];
++	m_ch_mask = ch_info->master_ch_mask;
+ 
+ 	port_config->num = port_num;
+ 
+-	if (enable)
++	if (enable) {
+ 		port_config->ch_mask |= ch_mask;
+-	else
++		wcd->master_channel_map[m_port] |= m_ch_mask;
++	} else {
+ 		port_config->ch_mask &= ~ch_mask;
++		wcd->master_channel_map[m_port] &= ~m_ch_mask;
++	}
+ 
+ 	return 0;
+ }
+ 
+ static int wcd938x_connect_port(struct wcd938x_sdw_priv *wcd, u8 port_num, u8 ch_id, u8 enable)
+ {
+-	return wcd938x_sdw_connect_port(&wcd->ch_info[ch_id],
++	return wcd938x_sdw_connect_port(wcd, &wcd->ch_info[ch_id],
+ 					&wcd->port_config[port_num - 1],
+ 					enable);
+ }
+@@ -3290,6 +3297,7 @@ static int wcd938x_codec_set_sdw_stream(struct snd_soc_dai *dai,
+ 
+ }
+ 
++
+ static const struct snd_soc_dai_ops wcd938x_sdw_dai_ops = {
+ 	.hw_params = wcd938x_codec_hw_params,
+ 	.hw_free = wcd938x_codec_free,
+diff --git a/sound/soc/codecs/wcd938x.h b/sound/soc/codecs/wcd938x.h
+index c18610466..1be868ff6 100644
+--- a/sound/soc/codecs/wcd938x.h
++++ b/sound/soc/codecs/wcd938x.h
+@@ -638,7 +638,8 @@ struct wcd938x_sdw_priv {
+ 	struct sdw_stream_config sconfig;
+ 	struct sdw_stream_runtime *sruntime;
+ 	struct sdw_port_config port_config[WCD938X_MAX_SWR_PORTS];
+-	const struct wcd_sdw_ch_info *ch_info;
++	struct wcd_sdw_ch_info *ch_info;
++	unsigned int master_channel_map[SDW_MAX_PORTS];
+ 	bool port_enable[WCD938X_MAX_SWR_CH_IDS];
+ 	int active_ports;
+ 	bool is_tx;
+diff --git a/sound/soc/qcom/qdsp6/q6afe-dai.c b/sound/soc/qcom/qdsp6/q6afe-dai.c
+index 920345609..86ba5c62e 100644
+--- a/sound/soc/qcom/qdsp6/q6afe-dai.c
++++ b/sound/soc/qcom/qdsp6/q6afe-dai.c
+@@ -361,10 +361,16 @@ static int q6dma_hw_params(struct snd_pcm_substream *substream,
+ 	struct q6afe_dai_data *dai_data = dev_get_drvdata(dai->dev);
+ 	struct q6afe_cdc_dma_cfg *cfg = &dai_data->port_config[dai->id].dma_cfg;
+ 
++	/* A mask installed at prepare() persists across hw_params calls and
++	 * would fail the next hw_params channel-count validation.  Reset it for
++	 * every new hw_params; prepare() installs slot2 after validation. */
++	cfg->active_channels_mask = 0;
++
+ 	cfg->bit_width = params_width(params);
+ 	cfg->sample_rate = params_rate(params);
+ 	cfg->num_channels = params_channels(params);
+ 
++
+ 	return 0;
+ }
+ static void q6afe_dai_shutdown(struct snd_pcm_substream *substream,
+@@ -399,6 +405,10 @@ static int q6afe_dai_prepare(struct snd_pcm_substream *substream,
+ 		}
+ 	}
+ 
++	if (dai->id == TX_CODEC_DMA_TX_3 &&
++	    !dai_data->port_config[dai->id].dma_cfg.active_channels_mask) {
++		dai_data->port_config[dai->id].dma_cfg.active_channels_mask = BIT(2);
++	}
+ 	switch (dai->id) {
+ 	case HDMI_RX:
+ 	case DISPLAY_PORT_RX:
+diff --git a/sound/soc/qcom/qdsp6/q6afe.c b/sound/soc/qcom/qdsp6/q6afe.c
+index 9ac51c304..73cfb5621 100644
+--- a/sound/soc/qcom/qdsp6/q6afe.c
++++ b/sound/soc/qcom/qdsp6/q6afe.c
+@@ -1038,6 +1038,9 @@ static int q6afe_callback(struct apr_device *adev, const struct apr_resp_pkt *da
+ 				wake_up(&afe->wait);
+ 			}
+ 			break;
++		case AFE_CMD_REMOTE_LPASS_CORE_HW_DEVOTE_REQUEST:
++			/* ADSP acks its own devote request; no host waiter. */
++			break;
+ 		default:
+ 			dev_err(afe->dev, "Unknown cmd 0x%x\n",	res->opcode);
+ 			break;
+@@ -1207,6 +1210,9 @@ static int q6afe_port_set_param_v2(struct q6afe_port *port, void *data,
+ 	pdata->module_id = module_id;
+ 	pdata->param_id = param_id;
+ 	pdata->param_size = psize;
++	if (psize >= 16) {
++		u32 *w = data;
++	}
+ 
+ 	ret = afe_apr_send_pkt(afe, pkt, port, AFE_PORT_CMD_SET_PARAM_V2);
+ 	if (ret)
+@@ -1701,6 +1707,8 @@ void q6afe_cdc_dma_port_prepare(struct q6afe_port *port,
+ 	dma_cfg->num_channels = cfg->num_channels;
+ 	if (!cfg->active_channels_mask)
+ 		dma_cfg->active_channels_mask = (1 << cfg->num_channels) - 1;
++	else
++		dma_cfg->active_channels_mask = cfg->active_channels_mask;
+ }
+ EXPORT_SYMBOL_GPL(q6afe_cdc_dma_port_prepare);
+ /**
+diff --git a/sound/soc/qcom/sdw.c b/sound/soc/qcom/sdw.c
+index 6576b47a4..721cc78aa 100644
+--- a/sound/soc/qcom/sdw.c
++++ b/sound/soc/qcom/sdw.c
+@@ -104,6 +104,17 @@ int qcom_snd_sdw_startup(struct snd_pcm_substream *substream)
+ 	case RX_CODEC_DMA_RX_0:
+ 	case TX_CODEC_DMA_TX_3:
+ 		if (tx_ch_cnt || rx_ch_cnt) {
++			/* q6afe-dai owns the q6dma_set_channel_map() that sets
++			 * active_channels_mask; without this the CPU DAI defaults to
++			 * slot0 ((1<<num_channels)-1), so a codec DEC2/AIF slot2 capture
++			 * path never receives data.
++			 */
++			ret = snd_soc_dai_set_channel_map(cpu_dai,
++							 tx_ch_cnt, tx_ch,
++							 rx_ch_cnt, rx_ch);
++			if (ret && ret != -ENOTSUPP)
++				goto err_set_stream;
++
+ 			for_each_rtd_codec_dais(rtd, j, codec_dai) {
+ 				ret = snd_soc_dai_set_channel_map(codec_dai,
+ 								  tx_ch_cnt, tx_ch,
+diff --git a/sound/soc/qcom/sm8250.c b/sound/soc/qcom/sm8250.c
+index 76dc3a3f4..11d54e1e5 100644
+--- a/sound/soc/qcom/sm8250.c
++++ b/sound/soc/qcom/sm8250.c
+@@ -65,7 +65,12 @@ static int sm8250_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
+ 	struct snd_mask *fmt = hw_param_mask(params, SNDRV_PCM_HW_PARAM_FORMAT);
+ 
+ 	rate->min = rate->max = 48000;
+-	channels->min = channels->max = 2;
++	/* Official 605 handset-mic -> dmic2: TX_CDC_DMA_TX_3 Channels=One. */
++	if (rtd->dai_link && rtd->dai_link->name &&
++	    !strcmp(rtd->dai_link->name, "WCD Capture"))
++		channels->min = channels->max = 1;
++	else
++		channels->min = channels->max = 2;
+ 	snd_mask_set_format(fmt, SNDRV_PCM_FORMAT_S16_LE);
+ 
+ 	return 0;
+diff --git a/sound/soc/soc-pcm.c b/sound/soc/soc-pcm.c
+index 3137c091b..413c3abce 100644
+--- a/sound/soc/soc-pcm.c
++++ b/sound/soc/soc-pcm.c
+@@ -2903,7 +2903,7 @@ static int dpcm_fe_dai_open(struct snd_pcm_substream *fe_substream)
+ 	/* There is no point starting up this FE if there are no BEs. */
+ 	if (list_empty(&fe->dpcm[stream].be_clients)) {
+ 		/* dev_err_once() for visibility, dev_dbg() for debugging UCM profiles. */
+-		dev_err_once(fe->dev, "ASoC: no backend DAIs enabled for %s, possibly missing ALSA mixer-based routing or UCM profile\n",
++		dev_dbg(fe->dev, "ASoC: no backend DAIs enabled for %s, possibly missing ALSA mixer-based routing or UCM profile\n",
+ 			     fe->dai_link->name);
+ 		dev_dbg(fe->dev, "ASoC: no backend DAIs enabled for %s\n", fe->dai_link->name);
+ 
+-- 
+2.43.0
+
+
+From 49677864801e4e7e699d35030a36167ba2c91a93 Mon Sep 17 00:00:00 2001
+From: River Zhou <riverzhou2000@163.com>
+Date: Thu, 24 Dec 2026 22:35:15 +0800
+Subject: [PATCH 30/30] arm64: dts: qcom: lemonades: add v116 DP 4K60 and
+ PD/charger baseline
+
+Include the v104-v110 USB-C DP Alt Mode work, v111 MP2650 power-sink gating and v116 non-PD normal-temp limits. PD sink advertises 5V/3A and 9V/3A only: 12V/2.25A triggers PM8150B VBUS_ERROR on 9R despite the stock default-sink-caps listing it. Non-PD normal-temp uses stock 605 2A/1.1A; PD uses tcpm CURRENT_MAX up to 3A. No float-voltage write.
+---
+ .../dts/qcom/sm8250-oneplus-lemonades.dts     | 439 +++++++++++++++++-
+ drivers/power/supply/mps_mp2650_charger.c     |  75 ++-
+ 2 files changed, 495 insertions(+), 19 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+index 835b6edea..e3c1ac09a 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
++++ b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+@@ -30,6 +30,8 @@
+ #include <dt-bindings/interrupt-controller/irq.h>
+ #include <dt-bindings/regulator/qcom,rpmh-regulator.h>
+ #include <dt-bindings/usb/pd.h>
++#include <dt-bindings/sound/qcom,q6dsp-lpass-ports.h>
++#include <dt-bindings/sound/qcom,q6asm.h>
+ #include "sm8250.dtsi"
+ #include "pm8150.dtsi"
+ #include "pm8150b.dtsi"
+@@ -677,8 +679,8 @@ &usb_1_hsphy {
+ 
+ &usb_1_qmpphy {
+ 	status = "okay";
+-	/* Register the QMP combo PHY Type-C mux so DP Alt Mode can switch lanes. */
+ 	mode-switch;
++	orientation-switch;
+ 	vdda-phy-supply = <&vreg_l18a_0p92>;
+ 	vdda-pll-supply = <&vreg_l9a_1p2>;
+ };
+@@ -689,7 +691,9 @@ &usb_1_qmpphy {
+  * pm8150b_typec TCPM switches the role based on CC.
+  */
+ &usb_1_dwc3 {
++	dr_mode = "otg";
+ 	usb-role-switch;
++	role-switch-default-mode = "host";
+ 	/*
+ 	 * Remaining exact-605 dwc3@a600000 properties with a mainline
+ 	 * equivalent.  HIRD threshold default is 12 in mainline; the 605
+@@ -727,7 +731,7 @@ connector {
+ 		compatible = "usb-c-connector";
+ 		power-role = "dual";
+ 		data-role = "dual";
+-		try-power-role = "sink";
++		try-power-role = "source";
+ 		self-powered;
+ 		/*
+ 		 * 605 has no equivalent property.  Its smallest default sink
+@@ -754,12 +758,23 @@ PDO_FIXED_DUAL_ROLE |
+ 			       PDO_FIXED_SUSPEND |
+ 			       PDO_FIXED_USB_COMM |
+ 			       PDO_FIXED_DATA_SWAP)>;
++		/*
++		 * v111 final: 5V/3A (15W) + 9V/3A (27W) fixed sink PDOs.
++		 * The stock 605 qcom,default-sink-caps tuple also lists
++		 * 12V/2.25A, but the stock msm8250 charger policy never
++		 * requests 12V: oplus_chg_set_pd_config() only selects
++		 * 5000 mV or 9000 mV.  v112 (adding 12V/2.25A) dropped VBUS
++		 * 49 ms after Accept and never reached SNK_READY; see
++		 * docs/pd27w-dp4k60.md.  Do not advertise 12V here.
++		 */
+ 		sink-pdos = <PDO_FIXED(5000, 3000,
+ 			     PDO_FIXED_DUAL_ROLE |
+ 			     PDO_FIXED_USB_COMM |
+-			     PDO_FIXED_DATA_SWAP)>,
+-			    <PDO_FIXED(9000, 3000, 0)>,
+-			    <PDO_FIXED(12000, 2250, 0)>;
++			     PDO_FIXED_DATA_SWAP)
++			     PDO_FIXED(9000, 3000,
++			     PDO_FIXED_DUAL_ROLE |
++			     PDO_FIXED_USB_COMM |
++			     PDO_FIXED_DATA_SWAP)>;
+ 
+ 		/*
+ 		 * DisplayPort Alt Mode declaration (direct child of the connector,
+@@ -774,6 +789,7 @@ displayport {
+ 			};
+ 		};
+ 
++
+ 		ports {
+ 			#address-cells = <1>;
+ 			#size-cells = <0>;
+@@ -799,6 +815,7 @@ pm8150b_sbu_out: endpoint {
+ 					remote-endpoint = <&fsa4480_sbu_mux>;
+ 				};
+ 			};
++
+ 		};
+ 	};
+ };
+@@ -1128,6 +1145,415 @@ cpu7_opp22: opp-3187200000 {
+  * usbpd/extcon glue; pm8150b TCPM drives the FSA4480 and QMP mode switch.
+  * 4 lanes (pin assignment C/E) give DP-only; 2 lanes (D) leave USB3 lanes.
+  */
++&i2c15 {
++	status = "okay";
++
++};
++
++
++
++/*
++ * Audio: exact-605 9R hardware is WCD938x (SoundWire codec) + 2x TFA98xx
++ * (TFA9874-class) on i2c15, speaker on TERTIARY_MI2S_RX / MI2S2 data1,
++ * microphone through WCD938x DMIC.  Values are from the 605 OTA/source:
++ * WCD reset GPIO32, micbias 1800/2700/1800/1800 mV, S4A 1.8V rails and BOB
++ * mic-bias; VA mic-bias is S4A 1.8V with 600 kHz DMIC clock (stock 605).
++ * TFA supply is S4A 1.8V; reset GPIOs 91/99; sound channels 0/1.
++ * No WSA881x speaker path is used (stock wsa-max-devs=0).
++ */
++/ {
++	wcd938x: audio-codec {
++		compatible = "qcom,wcd9385-codec";
++
++		pinctrl-0 = <&wcd_default>;
++		pinctrl-names = "default";
++
++		qcom,mbhc-buttons-vthreshold-microvolt = <75000 150000 237000 500000 500000 500000 500000 500000>;
++		qcom,mbhc-headset-vthreshold-microvolt = <2600000>;
++		qcom,mbhc-headphone-vthreshold-microvolt = <75000>;
++		qcom,micbias1-microvolt = <1800000>;
++		qcom,micbias2-microvolt = <2700000>;
++		qcom,micbias3-microvolt = <1800000>;
++		qcom,micbias4-microvolt = <1800000>;
++		qcom,rx-device = <&wcd_rx>;
++		qcom,tx-device = <&wcd_tx>;
++
++		reset-gpios = <&tlmm 32 GPIO_ACTIVE_LOW>;
++
++		vdd-buck-supply = <&vreg_s4a_1p8>;
++		vdd-rxtx-supply = <&vreg_s4a_1p8>;
++		vdd-io-supply = <&vreg_s4a_1p8>;
++		vdd-mic-bias-supply = <&vreg_bob>;
++
++		#sound-dai-cells = <1>;
++	};
++};
++
++&i2c15 {
++	top_spkr: tfa9874@34 {
++		compatible = "nxp,tfa9874";
++		reg = <0x34>;
++		reset-gpios = <&tlmm 91 GPIO_ACTIVE_HIGH>;
++		vddd-supply = <&vreg_s4a_1p8>;
++		sound-channel = <0>;
++		sound-name-prefix = "Top Speaker";
++		#sound-dai-cells = <0>;
++	};
++
++	bottom_spkr: tfa9874@35 {
++		compatible = "nxp,tfa9874";
++		reg = <0x35>;
++		reset-gpios = <&tlmm 99 GPIO_ACTIVE_HIGH>;
++		vddd-supply = <&vreg_s4a_1p8>;
++		sound-channel = <1>;
++		sound-name-prefix = "Bottom Speaker";
++		#sound-dai-cells = <0>;
++	};
++};
++
++&lpass_tlmm {
++	dmic23_active: dmic23-active-state {
++		clk-pins {
++			pins = "gpio8";
++			function = "dmic2_clk";
++			drive-strength = <8>;
++			output-high;
++		};
++
++		data-pins {
++			pins = "gpio9";
++			function = "dmic2_data";
++			drive-strength = <8>;
++			input-enable;
++		};
++	};
++
++	dmic23_sleep: dmic23-sleep-state {
++		clk-pins {
++			pins = "gpio8";
++			function = "dmic2_clk";
++			drive-strength = <2>;
++			bias-disable;
++			output-low;
++		};
++
++		data-pins {
++			pins = "gpio9";
++			function = "dmic2_data";
++			drive-strength = <2>;
++			bias-pull-down;
++			input-enable;
++		};
++	};
++};
++
++&swr1 {
++	status = "okay";
++
++	wcd_rx: codec@0,4 {
++		compatible = "sdw20217010d00";
++		reg = <0 4>;
++		qcom,rx-port-mapping = <1 2 3 4 5>;
++	};
++};
++
++&swr2 {
++	status = "okay";
++
++	wcd_tx: codec@0,3 {
++		compatible = "sdw20217010d00";
++		reg = <0 3>;
++		qcom,tx-port-mapping = <2 2 3 4>;
++		qcom,tx-channel-mapping = /bits/ 8 <0x01 0x02 0x01 0x02 0x01 0x02 0x04 0x04 0x08 0x01 0x02 0x04 0x08>;
++	};
++};
++
++&rxmacro {
++	status = "okay";
++};
++
++&txmacro {
++	status = "okay";
++};
++
++&vamacro {
++	pinctrl-0 = <&dmic01_active>, <&dmic23_active>;
++	pinctrl-1 = <&dmic01_sleep>, <&dmic23_sleep>;
++	pinctrl-names = "default", "sleep";
++	vdd-micb-supply = <&vreg_s4a_1p8>;
++	qcom,dmic-sample-rate = <2400000>;
++};
++
++&tert_mi2s_active {
++	data1-pins {
++		pins = "gpio137";
++		function = "mi2s2_data1";
++		drive-strength = <8>;
++		bias-disable;
++		output-high;
++	};
++};
++
++&tlmm {
++	wcd_default: wcd-default-state {
++		pins = "gpio32";
++		function = "gpio";
++		drive-strength = <16>;
++		output-low;
++	};
++};
++
++&q6afedai {
++	dai@20 {
++		reg = <TERTIARY_MI2S_RX>;
++		qcom,sd-lines = <1>;
++	};
++
++	dai@21 {
++		reg = <TERTIARY_MI2S_TX>;
++		qcom,sd-lines = <0>;
++	};
++
++	dai@104 {
++		reg = <DISPLAY_PORT_RX>;
++	};
++
++	dai@110 {
++		reg = <VA_CODEC_DMA_TX_0>;
++	};
++
++	dai@113 {
++		reg = <RX_CODEC_DMA_RX_0>;
++	};
++
++	dai@120 {
++		reg = <TX_CODEC_DMA_TX_3>;
++	};
++
++	dai@122 {
++		reg = <TX_CODEC_DMA_TX_4>;
++	};
++
++	dai@136 {
++		reg = <USB_RX>;
++	};
++};
++
++&q6asmdai {
++	dai@0 {
++		reg = <MSM_FRONTEND_DAI_MULTIMEDIA1>;
++	};
++
++	dai@1 {
++		reg = <MSM_FRONTEND_DAI_MULTIMEDIA2>;
++	};
++
++	dai@2 {
++		reg = <MSM_FRONTEND_DAI_MULTIMEDIA3>;
++	};
++
++	dai@3 {
++		reg = <MSM_FRONTEND_DAI_MULTIMEDIA4>;
++	};
++
++	dai@4 {
++		reg = <MSM_FRONTEND_DAI_MULTIMEDIA5>;
++	};
++
++	dai@5 {
++		reg = <MSM_FRONTEND_DAI_MULTIMEDIA6>;
++	};
++
++	dai@6 {
++		reg = <MSM_FRONTEND_DAI_MULTIMEDIA7>;
++	};
++
++	dai@7 {
++		reg = <MSM_FRONTEND_DAI_MULTIMEDIA8>;
++	};
++};
++
++&sound {
++	compatible = "qcom,sm8250-sndcard";
++	model = "SM8250-OnePlus-9R";
++	audio-routing =
++		"TX SWR_DMIC0", "DMIC1_OUTPUT";
++
++	pinctrl-0 = <&tert_mi2s_active>;
++	pinctrl-1 = <&tert_mi2s_suspend>;
++	pinctrl-names = "default", "sleep";
++
++	mm1-dai-link {
++		link-name = "MultiMedia1";
++
++		cpu {
++			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA1>;
++		};
++	};
++
++	mm2-dai-link {
++		link-name = "MultiMedia2";
++
++		cpu {
++			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA2>;
++		};
++	};
++
++	mm3-dai-link {
++		link-name = "MultiMedia3";
++
++		cpu {
++			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA3>;
++		};
++	};
++
++	mm4-dai-link {
++		link-name = "MultiMedia4";
++
++		cpu {
++			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA4>;
++		};
++	};
++
++	mm5-dai-link {
++		link-name = "MultiMedia5";
++
++		cpu {
++			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA5>;
++		};
++	};
++
++	mm6-dai-link {
++		link-name = "MultiMedia6";
++
++		cpu {
++			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA6>;
++		};
++	};
++
++	mm7-dai-link {
++		link-name = "MultiMedia7";
++
++		cpu {
++			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA7>;
++		};
++	};
++
++	mm8-dai-link {
++		link-name = "MultiMedia8";
++
++		cpu {
++			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA8>;
++		};
++	};
++
++
++	va-dai-link {
++		link-name = "VA Capture";
++
++		codec {
++			sound-dai = <&vamacro 0>;
++		};
++
++		cpu {
++			sound-dai = <&q6afedai VA_CODEC_DMA_TX_0>;
++		};
++
++		platform {
++			sound-dai = <&q6routing>;
++		};
++	};
++
++	speaker-dai-link {
++		link-name = "Speaker Playback";
++
++		codec {
++			sound-dai = <&top_spkr>, <&bottom_spkr>;
++		};
++
++		cpu {
++			sound-dai = <&q6afedai TERTIARY_MI2S_RX>;
++		};
++
++		platform {
++			sound-dai = <&q6routing>;
++		};
++	};
++
++	wcd-playback-dai-link {
++		link-name = "WCD Playback";
++
++		codec {
++			sound-dai = <&wcd938x 0>, <&swr1 0>, <&rxmacro 0>;
++		};
++
++		cpu {
++			sound-dai = <&q6afedai RX_CODEC_DMA_RX_0>;
++		};
++
++		platform {
++			sound-dai = <&q6routing>;
++		};
++	};
++
++	wcd-capture-dai-link {
++		link-name = "WCD Capture";
++
++		codec {
++			sound-dai = <&txmacro 0>;
++		};
++
++		cpu {
++			sound-dai = <&q6afedai TX_CODEC_DMA_TX_3>;
++		};
++
++		platform {
++			sound-dai = <&q6routing>;
++		};
++	};
++};
++
++&adsp {
++	firmware-name = "qcom/sm8250/adsp.mbn";
++	status = "okay";
++};
++
++&tlmm {
++	tert_mi2s_suspend: tert-mi2s-suspend-state {
++		sck-pins {
++			pins = "gpio133";
++			function = "mi2s2_sck";
++			drive-strength = <2>;
++			bias-pull-down;
++			input-enable;
++		};
++
++		data0-pins {
++			pins = "gpio134";
++			function = "mi2s2_data0";
++			drive-strength = <2>;
++			bias-pull-down;
++			input-enable;
++		};
++
++		data1-pins {
++			pins = "gpio137";
++			function = "mi2s2_data1";
++			drive-strength = <2>;
++			bias-pull-down;
++			input-enable;
++		};
++
++		ws-pins {
++			pins = "gpio135";
++			function = "mi2s2_ws";
++			drive-strength = <2>;
++			bias-pull-down;
++			input-enable;
++		};
++	};
++};
++
+ &i2c15 {
+ 	status = "okay";
+ 
+@@ -1150,8 +1576,7 @@ &mdss_dp {
+ };
+ 
+ &mdss_dp_out {
+-	/* SM8250 DP supports RBR/HBR/HBR2/HBR3; sink/cable negotiate down. */
+-	link-frequencies = /bits/ 64 <1620000000 2700000000 5400000000 8100000000>;
++	link-frequencies = /bits/ 64 <1620000000 2700000000 5400000000>;
+ 	data-lanes = <0 1 2 3>;
+ 	remote-endpoint = <&usb_1_qmpphy_dp_in>;
+ };
+diff --git a/drivers/power/supply/mps_mp2650_charger.c b/drivers/power/supply/mps_mp2650_charger.c
+index 412451f39..5bcaa815a 100644
+--- a/drivers/power/supply/mps_mp2650_charger.c
++++ b/drivers/power/supply/mps_mp2650_charger.c
+@@ -38,6 +38,8 @@
+ #define MP2650_BASE_TEMP_MAX		450	/* 45.0 C, start of warm range */
+ #define MP2650_PD_ICL_MA		3000	/* official PD input limit */
+ #define MP2650_PD_FCC_MA		3000	/* official PD normal-temp fast charge */
++#define MP2650_NONPD_ICL_MA		2000
++#define MP2650_NONPD_FCC_MA		1100
+ 
+ #define MP2650_REG_CTRL1		0x09
+ #define MP2650_WTD_TIMER_MASK		GENMASK(5, 4)
+@@ -155,11 +157,40 @@ static int mp2650_update_bits_verified(struct i2c_client *client, u8 reg,
+  * The MP2650 needs these written over I2C; the bootloader/defaults leave
+  * REG00/REG0F at 1.5 A and REG02 at 0.3 A on this board.  Y700's SMB5 policy
+  * has the equivalent ICL/FCC step; the MP2650 has REG00/0F and REG02.
+- * Only the input limit and fast-charge current are raised, only while a PD
+- * contract is active and the gauge reports the official normal temperature
+- * window.  Float voltage is deliberately NOT changed by this driver.
+- * Outside that window (or without PD) restore the values read at probe.
++ * The same official DT also gives non-PD normal-temp values:
++ *   qcom,input_current_charger_ma = <2000>;
++ *   qcom,qc_input_current_charger_ma = <2000>;
++ *   qcom,temp_normal_fastchg_current_ma = <1100>;
++ * so non-PD sources get 2 A ICL / 1.1 A FCC in the original normal range.
++ * Clamp the input limit to TCPM's reported CURRENT_MAX.
++ * Only the input limit and fast-charge current are raised, only while
++ * TCPM reports online (power sink) and the gauge reports the official
++ * normal temperature window.  Float voltage is deliberately NOT changed.
++ * Outside that window, or without a valid source, restore probe values.
+  */
++/*
++ * True only while TCPM says it is drawing power as a USB-PD/Type-C sink.
++ * The USB data-role switch cannot be used for this decision: with DP Alt
++ * Mode the phone is the USB data host (DFP) while still power sink, and
++ * charging must stay allowed in that state.  In the OTG/NIC case the data
++ * role is also host, but TCPM reports offline (it is the VBUS source), so
++ * charging remains inhibited there.
++ */
++static bool mp2650_tcpm_online(void)
++{
++	struct power_supply *tcpm;
++	union power_supply_propval val;
++	int ret;
++
++	tcpm = power_supply_get_by_name(TCPM_PSY_NAME);
++	if (!tcpm)
++		return false;
++	ret = power_supply_get_property(tcpm, POWER_SUPPLY_PROP_ONLINE, &val);
++	power_supply_put(tcpm);
++
++	return ret == 0 && val.intval != 0;
++}
++
+ static int mp2650_apply_power_policy_locked(struct mp2650_charger *chg,
+ 					    bool *changed)
+ {
+@@ -198,9 +229,13 @@ static int mp2650_apply_power_policy_locked(struct mp2650_charger *chg,
+ 	     usb_type == POWER_SUPPLY_USB_TYPE_PD_PPS_SPR_AVS;
+ 
+ 	temp = mp2650_read_battery_temp();
++	/*
++	 * TCPM's ONLINE property is non-zero only when it is sinking power
++	 * (vbus_charge).  Do not require the USB data role to be DEVICE:
++	 * DisplayPort Alt Mode is host+sink (online == 1).
++	 */
+ 	fast = online && pd && temp >= MP2650_BASE_TEMP_MIN &&
+-	       temp < MP2650_BASE_TEMP_MAX &&
+-	       usb_role_switch_get_role(chg->role_sw) == USB_ROLE_DEVICE;
++	       temp < MP2650_BASE_TEMP_MAX;
+ 
+ 	if (fast && current_max_known && max_ua >= 500000) {
+ 		/* Stay within the advertised contract and the 3 A sink PDO. */
+@@ -223,6 +258,21 @@ static int mp2650_apply_power_policy_locked(struct mp2650_charger *chg,
+ 		dev_warn_ratelimited(&chg->client->dev,
+ 			"PD contract %s (CURRENT_MAX=%d uA): not raising ICL/FCC; CHG_EN inhibited\n",
+ 			current_max_known ? "below 500 mA" : "unknown", max_ua);
++	} else if (online && !pd && current_max_known && max_ua >= 500000 &&
++		   temp >= MP2650_BASE_TEMP_MIN && temp < MP2650_BASE_TEMP_MAX) {
++		/*
++		 * Official 605 non-PD normal-temp profile (BC1.2/QC/etc.):
++		 * 2 A input limit, 1.1 A battery fast-charge current.
++		 * Never exceed what TCPM reports for this source.
++		 */
++		max_ma = max_ua / 1000;
++		if (max_ma > MP2650_NONPD_ICL_MA)
++			max_ma = MP2650_NONPD_ICL_MA;
++		max_ma = (max_ma / MP2650_LIMIT_STEP_MA) * MP2650_LIMIT_STEP_MA;
++		ilim1 = max_ma / MP2650_LIMIT_STEP_MA;
++		ilim2 = ilim1;
++		ichg = MP2650_NONPD_FCC_MA / MP2650_LIMIT_STEP_MA;
++		raised = true;
+ 	}
+ 
+ 	{
+@@ -261,7 +311,7 @@ static int mp2650_apply_power_policy_locked(struct mp2650_charger *chg,
+ 	if (changed_now) {
+ 		if (raised)
+ 			dev_info(&chg->client->dev,
+-				"PD policy: input=%umA charge=%umA temp=%d (0.1C)\n",
++				"PD/non-PD policy: input=%umA charge=%umA temp=%d (0.1C)\n",
+ 				ilim1 * MP2650_LIMIT_STEP_MA,
+ 				ichg * MP2650_LIMIT_STEP_MA, temp);
+ 		else
+@@ -299,12 +349,13 @@ static int mp2650_evaluate_locked(struct mp2650_charger *chg, bool *changed)
+ 	}
+ 
+ 	/*
+-	 * OnePlus 9R: the same USB-C port is also the USB3 host (NIC) port.
+-	 * In that mode the PMIC supplies VBUS and MP2650 VIN_PG still reads 1;
+-	 * enabling CHG_EN would try to charge from our own VBUS.  Only allow
+-	 * charging when DWC3's role switch reports USB_ROLE_DEVICE (sink).
++	 * OnePlus 9R: in USB3 host / OTG (NIC) mode the PMIC supplies VBUS
++	 * and MP2650 VIN_PG still reads 1, so charging must be inhibited.
++	 * Use TCPM's power-sink ONLINE state, not the USB data role: DP Alt
++	 * Mode is host+sink and must keep charging enabled, while OTG host+
++	 * source reports offline.  No power is drawn from our own VBUS.
+ 	 */
+-	if (usb_role_switch_get_role(chg->role_sw) != USB_ROLE_DEVICE)
++	if (!mp2650_tcpm_online())
+ 		want_enable = false;
+ 
+ 	/* Set by the policy: unknown / <500 mA PD contract cannot be met. */
 -- 
 2.43.0
 

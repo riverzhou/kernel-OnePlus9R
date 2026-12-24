@@ -20,6 +20,12 @@
 >   (v113) and `CHG_EN=0` during transition (v114) do not help.  PM8150B
 >   hardware VBUS error/protection state — not a Linux PDO-selection policy;
 >   exact OVP threshold vs source-side cutoff still needs datasheet/schematic.
+> - **WSL source snapshot**: HEAD `496778648` (tag `v116-baseline`), clean
+>   working tree.  `a41c73733` commits the previously uncommitted v57 audio
+>   work that was already present in the v110/v116 Images; `496778648` commits
+>   the final DTS/PD/charger state.  Both regenerated patch series below end at
+>   this commit.  The 12V reject is a PM8150B hardware VBUS_ERROR, and the same
+>   monitor is proven to support 12V/2.25A on Y700, so this is 9R-specific.
 > - `mutter-51-mr5055-plane-ownership.patch` — **userspace**, not a kernel
 >   patch.  Exact upstream Mutter MR !5055 (commit `09ba0354…`) applied to
 >   Ubuntu 26.10's mutter 51.0-1ubuntu3, built locally as
@@ -62,14 +68,18 @@ The authoritative working tree is WSL `/home/river/op9r/linux`, branch
 | `c1606a869` | `arm64: dts: qcom: lemonades: drop sysdev_is_parent from DWC3` |
 | `2af252a6f` | `usb: dwc3: qcom: check HS-PHY L2 only for wakeup-capable host` |
 | `597f944c2` | `drm/msm/dpu: demote inactive-CRTC no-encoder query to debug` |
+| `ad765ca9d` | `arm64: dts: qcom: lemonades: enable USB-C DisplayPort alt mode` |
+| `a41c73733` | `sound: add SM8250 OnePlus 9R audio bring-up` |
+| `496778648` | `arm64: dts: qcom: lemonades: add v116 DP 4K60 and PD/charger baseline` |
 
 Files:
 
-- `op9r-7.3.10-bringup-full.patch` — all twenty-nine commits from upstream v7.3.10.
+- `op9r-7.3.10-bringup-full.patch` — all 32 commits from upstream v7.3.10 to
+  `496778648` (v116).
 - `op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch` — commits after
-  `4f76d7114` only (display, touch, USB3, charging/PD policy, WiFi/BT, power key,
-  TCPM protocol fixes, Adreno GPU, CPU DVFS, power key DTS, BT debug, v50
-  exact-605 PHY tuning).
+  `4f76d7114` only (30 commits: display, touch, USB3, charging/PD policy,
+  WiFi/BT, power key, TCPM protocol fixes, Adreno GPU, CPU DVFS, power key DTS,
+  BT debug, v50 exact-605 PHY tuning, DP Alt Mode, audio and v116).
 
 ## Provenance and audit notes
 
