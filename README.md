@@ -8,25 +8,26 @@
 > 不得从其它 SM8250 机型照抄。未核对清楚就保持 disabled / bootloader 原态。
 > 详见 [docs/safety.md](docs/safety.md) 与 [AGENTS.md](AGENTS.md)。
 
-## 当前状态（v142，2026-12-25）
+## 当前状态（v146，2026-12-25）
 
 实机为 **Ubuntu 26.10 (stonking) + GNOME Shell 51 / GDM Wayland**（Phosh 包/用户/会话/
 遗留 unit 与脚本均已清理）。GDM **自动登录已关闭**
 （`/etc/gdm3/custom.conf` 的 `AutomaticLoginEnable=false`），需要
 手动登录；这既让 Chrome 能解锁 keyring，也避免自动登录路径的冷启动显示问题。
 
-- **内核**：Linux `7.3.10-lemonades-bringup`，**v142**（v120 的驱动层 DP-aware 动态 PD 保持不变；v135 TFA9874 扬声器修复 + v142 DMIC 供电/麦克风修复）。
-- **v142 boot**：SHA-256 `8cf3c82bd136fa9824f1e5fb44cac163e79bef886295751ce8579d30141cff8a`
-  （29,282,304 B），写在 `/dev/sde11` 并回读验证；Image
-  `a825ab5cfa543514d8d48c6f93f07ce183ce58b8117eedde257edd9783de3507`，DTB
+- **内核**：Linux `7.3.10-lemonades-bringup`，**v146**（v120 DP-aware 动态 PD 不变；v135 TFA9874 扬声器 + v142 DMIC 供电/麦克风 + v146 Q6ASM V4/V5 全链路 24-bit 播放/录音）。
+- **v146 boot**：SHA-256 `816fb78cc2f99a9cf83071980704eebd60b7cf5015cfd6be916f22916a684219`
+  （29,286,400 B），写在 `/dev/sde11` 并回读验证；Image
+  `0cbb7593fa9bc28007809c15a4e734c9e6f2173be743b7f7c97668da6bb1c2c1`，DTB
   `014c0d179c0aadde7e585651e21abf8d37cee0f185814fbb4e37597c6a401f91`。
-  回滚镜像 `/root/boot-v135.img`（扬声器基线）与 `/root/boot-v120.img`（动态 PD/DP 基线）。
+  回滚镜像 `/root/boot-v142.img`（16-bit 扬声器+麦克风基线）、`/root/boot-v135.img` 与 `/root/boot-v120.img`。
 - **内核源码**：独立 WSL 树 `/home/river/op9r/linux`，分支 `op9r-7.3.10`，基底
-  Linux v7.3.10 `ea5adf2e9e93`，36 个提交，HEAD **`2656d271c`**，标签
-  **`v142-audio-mic-baseline`**，工作树已清理。完整补丁见
+  Linux v7.3.10 `ea5adf2e9e93`，41 个提交，HEAD **`8c63ea721`**，标签
+  **`v146-audio-24bit-baseline`**，工作树已清理。完整补丁见
   [patches/op9r-7.3.10-bringup-full.patch](patches/op9r-7.3.10-bringup-full.patch)；
   v135 扬声器见 [patches/v135-audio-speaker.patch](patches/v135-audio-speaker.patch)，
-  v142 麦克风增量见 [patches/v142-audio-mic.patch](patches/v142-audio-mic.patch)。
+  v142 麦克风见 [patches/v142-audio-mic.patch](patches/v142-audio-mic.patch)，
+  v146 24-bit 增量见 [patches/v146-audio-24bit.patch](patches/v146-audio-24bit.patch)。
 
 ### 实机验证的功能
 
@@ -40,7 +41,7 @@
 | **电量计 / 充电** | BQ27541 + MP2650；`CHG_EN` 只在 TCPM 报告电源 sink（`ONLINE`）时允许，DP 的 host+sink 可充电，OTG host+source 仍禁止；不写 float 电压 |
 | **PD（v120）** | 内核 TCPM 按对端动态选 capability：显示器（有 DP SVID `0xff01`）只 **5V/3A=15W**；纯 PD 充电器（无 DP）自动 **9V/3A=27W**。4K60 显示器固定 15W 已实测稳定；v116 在显示器上选 9V/3A 会充放摆动，不得再恢复成显示器 27W |
 | **非 PD 5V** | **已实插 PC 非 PD 5V/3A 口验证**：按原厂 605 normal 值 **输入 2A / 电池快充 1.1A**，按 TCPM 的 `CURRENT_MAX` 钳制；BQ 持续正向 |
-| 音频（v142） | **扬声器/听筒 + 麦克风已通过**：v135 的 TFA9865/原厂容器/BCLK 3.072MHz/S24 BE/S16 FE 配法保持；v142 补官方 `audio-routing`（`TX DMIC1 → MIC BIAS1` 等），MIC BIAS1 On，PipeWire 录 1kHz 回环 RMS≈1000，12s 人声回放“清楚”。用户确认 9R 听筒就是上方扬声器（左声道 440Hz 已验证）。**剩余**：录音开头约 6–8ms 短促满幅瞬态；用户无 USB-C 耳机/转接头，耳机/外接音频无硬件可测（UCM 未导出）。详见 [扬声器专项](docs/audio-speaker-v135.md)、[麦克风专项](docs/audio-mic-v142.md) |
+| 音频（v146） | **扬声器/听筒 + 麦克风 + 全链路 24-bit**：正常 PipeWire/UCM 播放/录音 FE=**S24_3LE** → BE=**S24_LE**（Q6ASM V4/V5，API0 走 V4）；用户确认24-bit 1kHz/5次起停正常、**GNOME声道测试正常**；24-bit `pw-record --format s24` 写真实24-bit WAV，1kHz回环成功。v142的 MIC BIAS audio-routing修复保留。**剩余**：录音开头约6–8ms启动瞬态；10%音量在该回环法低于噪声；用户无USB-C耳机/转接头，耳机/外接无硬件可测。详见 [24-bit专项](docs/audio-24bit-v146.md)、[扬声器专项](docs/audio-speaker-v135.md)、[麦克风专项](docs/audio-mic-v142.md) |
 
 ### 12V/2.25A 的结论（重要）
 
@@ -94,6 +95,7 @@
 - [docs/audio-mic-v142.md](docs/audio-mic-v142.md) — **v142 麦克风**：MIC BIAS DAPM 路由根因、PipeWire/UCM 实测、启动瞬态与未验证项。
 - [docs/audio-24bit-assessment.md](docs/audio-24bit-assessment.md) — 全链路 24-bit 可行性、卡点、实验记录与工作量评估。
 - [docs/audio-24bit-plan.md](docs/audio-24bit-plan.md) — 24-bit 根因调研（上游 V4/V5 修复）、实施计划与验收/回滚步骤。
+- [docs/audio-24bit-v146.md](docs/audio-24bit-v146.md) — **v146 全链路 24-bit**：根因、5个提交、实测格式/证据、重启事件与残余项。
 - [docs/gnome-coldboot-plane-ownership.md](docs/gnome-coldboot-plane-ownership.md) — GNOME 冷启动修复与回滚。
 - [docs/gnome-auto-internal-off-failure.md](docs/gnome-auto-internal-off-failure.md) — 自动关内屏失败教训。
 - [docs/upgrade-ubuntu-2610-gnome51.md](docs/upgrade-ubuntu-2610-gnome51.md) — Ubuntu 26.10/GNOME 51 迁移。

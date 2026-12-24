@@ -6,7 +6,8 @@
 > **后续调研更新**：本页“根因未知”的早期判断已被推翻。2026-11-26 上游已合入
 > V4/V5 media format 修复（`f29b683543cc`）— V2 缺 `sample_word_size` 导致 24-bit
 > 错位约 −48 dB；MI2S BE 24/32 支持为 `e03e85ff7500`。完整证据、方案、计划见
-> [audio-24bit-plan.md](audio-24bit-plan.md)。
+> [audio-24bit-plan.md](audio-24bit-plan.md)。最终结果见
+> [audio-24bit-v146.md](audio-24bit-v146.md)（v146 已实测完成全链路24-bit）。
 
 ## 结论（TL;DR）
 

@@ -1,6 +1,27 @@
 # OnePlus 9R kernel patch series (Linux 7.3.10)
 
-> **v142 current baseline (2026-12-25)**:
+> **v146 current baseline (2026-12-25)**:
+> - WSL HEAD **`8c63ea721`** (tag **`v146-audio-24bit-baseline`**), 41 commits
+>   from v7.3.10; previous v142 was `2656d271c` (tag `v142-audio-mic-baseline`),
+>   v135 `d859fe6bc`, v120 `809e14fd2`. Work tree clean.
+> - **`v146-audio-24bit.patch`** is the **v142→v146 incremental** (5 commits):
+>   backport upstream `f29b683543cc` (q6asm PCM media format V4/V5 with
+>   sample_word_size; fixes the ~48 dB S24 misalignment) and `e03e85ff7500`
+>   (MI2S playback DAIs S24_LE/S32_LE + q6routing S32); add local
+>   WCD/VA Capture S24_3LE→S24_LE CDC DMA BE fixup; omit S32_LE from the FE
+>   playback formats so PipeWire negotiates S24_3LE. Verified on v146:
+>   PipeWire playback/capture FE S24_3LE → BE S24_LE, Q6ASM V4 bps24/word24,
+>   24-bit WAV + 1kHz loopback, user-confirmed normal and GNOME channel test
+>   normal. v143 had one unresolved auto-reboot after a test that also ran an
+>   unbounded regmap debugfs read; v144–v146 did not repeat it. See
+>   `docs/audio-24bit-v146.md`.
+> - v146 boot SHA-256 `816fb78cc2f99a9cf83071980704eebd60b7cf5015cfd6be916f22916a684219`;
+>   Image `0cbb7593…c2c1`; DTB `014c0d17…1f91` (same as v142). Full patch
+>   (41 commits) `1ffbf406…6a9b6`; display-series (39) `558cb00b…22cff`;
+>   v146 incremental `1fc6e161…6e9e`; apply-check clean on v7.3.10 /
+>   4f76d7114 / v142-audio-mic-baseline.
+>
+> **previous v142 baseline (2026-12-25)**:
 > - WSL HEAD **`2656d271c`** (tag **`v142-audio-mic-baseline`**), 36 commits
 >   from v7.3.10; previous v135 was `d859fe6bc` (tag `v135-audio-baseline`),
 >   previous v120 was `809e14fd2` (tag `v120-baseline`). Work tree clean.
@@ -139,12 +160,12 @@ The authoritative working tree is WSL `/home/river/op9r/linux`, branch
 
 Files:
 
-- `op9r-7.3.10-bringup-full.patch` — all 36 commits from upstream v7.3.10 to
-  `2656d271c` (v142).
+- `op9r-7.3.10-bringup-full.patch` — all 41 commits from upstream v7.3.10 to
+  `8c63ea721` (v146).
 - `op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch` — commits after
-  `4f76d7114` only (34 commits: display, touch, USB3, charging/PD policy,
+  `4f76d7114` only (39 commits: display, touch, USB3, charging/PD policy,
   WiFi/BT, power key, TCPM protocol fixes, Adreno GPU, CPU DVFS, power key DTS,
-  BT debug, v50 exact-605 PHY tuning, DP Alt Mode, audio, v116, v120, v135 and v142).
+  BT debug, v50 exact-605 PHY tuning, DP Alt Mode, audio, v116, v120, v135, v142 and v146).
 - `v120-dp-altmode-dynamic-pd.patch` — v116→v120 two-commit incremental
   (DTS caps-0/caps-1 + TCPM DP SVID policy).
 - `v135-audio-speaker.patch` — v120→v135 one-commit incremental: TFA9865 /
@@ -154,6 +175,10 @@ Files:
 - `v142-audio-mic.patch` — v135→v142 one-commit incremental: official
   `audio-routing` for DMIC ↔ MIC BIAS/vdd-micb, dmic01 input-enable and
   VA Capture 1ch. Detail in `docs/audio-mic-v142.md`.
+- `v146-audio-24bit.patch` — v142→v146 five-commit incremental: upstream
+  q6asm V4/V5 24-bit fix, MI2S BE 24/32 formats, S24_3LE capture BE fixup,
+  and FE playback S24-only to make PipeWire negotiate S24_3LE. Detail in
+  `docs/audio-24bit-v146.md`.
 
 ## Provenance and audit notes
 

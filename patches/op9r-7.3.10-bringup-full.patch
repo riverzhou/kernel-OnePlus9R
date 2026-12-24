@@ -1,7 +1,7 @@
 From bd2eb6d908e73aa00fe0ede9df77b3daedca9cb5 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Wed, 23 Dec 2026 19:24:19 +0800
-Subject: [PATCH 01/36] arm64: dts: qcom: add minimal OnePlus 9R build for
+Subject: [PATCH 01/41] arm64: dts: qcom: add minimal OnePlus 9R build for
  Linux 7.3.10
 
 Starts from pristine upstream v7.3.10. DTS uses exact OTA LE2100_14.0.0.605 selected DTB/DTBO data and OnePlusOSS exact-605 source for reserved memory, machine IDs, UFS supplies and regulator bounds. Initial bringup keeps charger, panel, touch, audio, radio and DSP drivers off.
@@ -470,7 +470,7 @@ index 000000000..50c80a630
 From 4f76d71145ee8fb472bb891bd22cb238315e0edd Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Wed, 23 Dec 2026 22:05:36 +0800
-Subject: [PATCH 02/36] arm64: dts: qcom: lemonades: add USB2 serial and
+Subject: [PATCH 02/41] arm64: dts: qcom: lemonades: add USB2 serial and
  reserve GPIO banks
 
 ---
@@ -612,7 +612,7 @@ index 50c80a630..4399caf88 100644
 From 5b00df775c04df08784b3813e2de9998627c114a Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 00:05:42 +0800
-Subject: [PATCH 03/36] arm64: dts: qcom: lemonades: add MSM display, S3908
+Subject: [PATCH 03/41] arm64: dts: qcom: lemonades: add MSM display, S3908
  touch and USB3 host
 
 Adapt the display/touch patches from minhtritt1996/lemonades-linux (panel-samsung-amb655x, Synaptics S3908, DSI clock guard, optional GPU regulators, DPU LMS selection) to Linux 7.3.10. Board supplies, reset/IRQ, pinctrl and PDO/current limits come from the exact LE2100_14.0.0.605 CN01 DTB and OnePlusOSS 605 source. Remove simple-framebuffer and build MSM DRM/DSI with PM8150B TCPM, USB3 QMP PHY, VBUS regulator and common USB NIC drivers. Kernel logo is disabled.
@@ -2333,7 +2333,7 @@ index 000000000..48fdb2958
 From 7d04ceb1688b4781f1912029cc23b4adb8f76f19 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 01:10:28 +0800
-Subject: [PATCH 04/36] arm64: dts: qcom: lemonades: add safe charging, QCA6390
+Subject: [PATCH 04/41] arm64: dts: qcom: lemonades: add safe charging, QCA6390
  WiFi and Bluetooth
 
 Charging: expose BQ27541 on i2c16 and MP2650 CHG_EN gate on i2c5. The community MP2650 driver is extended with DWC3 role-switch gating (only USB_ROLE_DEVICE/sink may charge) and 95% start / 100% end; CC/CV/EOC/recharge remain in charger hardware. No charge voltage/current registers are written.
@@ -3145,7 +3145,7 @@ index 000000000..5a4023583
 From d86f072ff3e400f27ce53ad4cf8ffddf16a62db2 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 02:36:46 +0800
-Subject: [PATCH 05/36] arm64: dts: qcom: lemonades: enable PM8150 power key
+Subject: [PATCH 05/41] arm64: dts: qcom: lemonades: enable PM8150 power key
 
 Enable the mainline pm8941-pwrkey child of PM8150 PON (KEY_POWER). Build in qcom-pon and pwrkey so the weakey input device exists; tested: pressing the physical power button wakes a DPMS-blanked screen. No electrical setting is changed.
 ---
@@ -3191,7 +3191,7 @@ index 4d7a9024f..7141e5576 100644
 From acdf040e1e1ac2d93c408f48e474f164ebd80657 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 02:36:47 +0800
-Subject: [PATCH 06/36] power: supply: mp2650: apply official 605 PD input and
+Subject: [PATCH 06/41] power: supply: mp2650: apply official 605 PD input and
  fast-charge limits
 
 On the 9R the MP2650 stays at bootloader defaults REG00/REG0F=1.5A and REG02=0.3A, unlike Y700 whose SMB5 policy sets ICL/FCC from PD contract. Add a 5s policy: only with USB_ROLE_DEVICE, TCPM online, a PD contract (USB_TYPE), and BQ27541 at 16..45C, set REG00/REG0F to min(3A, CURRENT_MAX) and REG02 to the official qcom,pd_temp_normal_fastchg_current_ma=3A. Else restore probe-time boot defaults. Values derive from exact LE2100 605 kona-mtp.dtsi; float voltage is not written. Tested: 9V/3A PD, regs 0x3C/0x3C/0x3C, BQ Charging positive current.
@@ -3473,7 +3473,7 @@ index 5a4023583..8d908afc5 100644
 From 3a6b6fe9144c79c07d4ba7ae22acf2d4e8674ae0 Mon Sep 17 00:00:00 2001
 From: Jiekai He <i@seaslug.moe>
 Date: Mon, 14 Dec 2026 06:05:04 +0800
-Subject: [PATCH 07/36] usb: typec: qcom-pmic-typec: write TYPEC_MODE_CFG and
+Subject: [PATCH 07/41] usb: typec: qcom-pmic-typec: write TYPEC_MODE_CFG and
  hold CCOUT on set_cc
 
 qcom_pmic_typec_port_set_cc() computes EN_SRC_ONLY / EN_SNK_ONLY but
@@ -3632,7 +3632,7 @@ index d3523435f..08ab1e547 100644
 From 03481605e9fc1a4ee6d35782e843b435fb22c6f4 Mon Sep 17 00:00:00 2001
 From: Jiekai He <i@seaslug.moe>
 Date: Mon, 14 Dec 2026 06:05:05 +0800
-Subject: [PATCH 08/36] usb: typec: qcom-pmic-typec: fix Hard Reset frame type,
+Subject: [PATCH 08/41] usb: typec: qcom-pmic-typec: fix Hard Reset frame type,
  SIG_TX completion, and RX restart
 
 Fix three defects in qcom_pmic_typec_pdphy:
@@ -3765,7 +3765,7 @@ index 926fa017e..818768882 100644
 From 400889e7318954344fb46efa0924a0e59cce6de7 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 02:58:53 +0800
-Subject: [PATCH 09/36] arm64: dts: qcom: lemonades: enable Adreno 650 GPU and
+Subject: [PATCH 09/41] arm64: dts: qcom: lemonades: enable Adreno 650 GPU and
  a650 zap firmware
 
 ---
@@ -3808,7 +3808,7 @@ index 3a72510b5..d01d80c41 100644
 From 962e1c78bef8dc8e4e44f04db002c735edb077f7 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:20:47 +0800
-Subject: [PATCH 10/36] arm64: dts: qcom: lemonades: document 9R-signed a650
+Subject: [PATCH 10/41] arm64: dts: qcom: lemonades: document 9R-signed a650
  zap provenance
 
 ---
@@ -3845,7 +3845,7 @@ index d01d80c41..d4a35806f 100644
 From 2e32898915dc02a4f8bfe24fd911044bea8b63f8 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:20:47 +0800
-Subject: [PATCH 11/36] arm64: configs: lemonades: enable QCOM OSM L3
+Subject: [PATCH 11/41] arm64: configs: lemonades: enable QCOM OSM L3
  interconnect
 
 The OSM L3 driver was =m and not loaded; the 18590000.interconnect consumer was missing, so qcom-cpufreq-hw stayed deferred forever (Failed to find icc paths). Build it in to enable CPU DVFS and clear that deferred probe.
@@ -3870,7 +3870,7 @@ index 7141e5576..e9753f600 100644
 From fa5ca531ffbba5a6becf9e4d3ef97d8b05abc646 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:20:48 +0800
-Subject: [PATCH 12/36] Bluetooth: hci_qca: demote benign late IBS wake-ack to
+Subject: [PATCH 12/41] Bluetooth: hci_qca: demote benign late IBS wake-ack to
  debug
 
 The QCA6390 occasionally emits a stale HCI_IBS_WAKE_ACK after reaching TX_ASLEEP. It is harmless (BT scans/connects work), but BT_ERR at each boot looks like a failure. Keep the state and real wake timeout errors intact; only this late-ACK case is BT_DBG.
@@ -3902,7 +3902,7 @@ index fda05b040..67ee58ff4 100644
 From 3a346ecf696e4e32fc908f4e5324780772587f27 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:24:28 +0800
-Subject: [PATCH 13/36] arm64: dts: qcom: lemonades: add SM8250-AC 3.1872GHz
+Subject: [PATCH 13/41] arm64: dts: qcom: lemonades: add SM8250-AC 3.1872GHz
  Prime OPP
 
 The hardware LUT on this SD870/SM8250-AC reports 3187200 kHz, but upstream sm8250.dtsi stops at cpu7_opp21/3.0912GHz, so qcom-cpufreq-hw logs Voltage update failed and marks the top OPP invalid. Add cpu7_opp22 with the same 8368000/51609600 peak-bandwidth tuple used by the other SM8250-AC K40S and Y700 trees.
@@ -3939,7 +3939,7 @@ index d4a35806f..2bf64eef7 100644
 From 8ef553fbd2d7136a74f513b4dca8f15135a15169 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:45:33 +0800
-Subject: [PATCH 14/36] fix: avoid bootloader logo corruption and DSI clock
+Subject: [PATCH 14/41] fix: avoid bootloader logo corruption and DSI clock
  warnings (K40S-proven display fixes)
 
 Adapt K40S final display fixes to 9R: in dispcc-sm8250 probe, before any PLL writes assert the panel reset through TLMM SOUTH tile GPIO75 (of_iomap index 1, 0x4b004, out_bit 1; pinctrl-sm8250 table), because the bootloader logo is still scanning. Do not parent-enable an unprepared orphan in clk_core_reparent_orphans_nolock (eliminates DSI PLL lock WARN stack). Use fresh zeroed MSM_BO_SCANOUT|MSM_BO_WC fbdev GEM, not stale MSM_BO_STOLEN memory. K40S values are not copied: only behavior; reset pin is 9R GPIO75.
@@ -4085,7 +4085,7 @@ index dd6d6c507..b2d7f48b2 100644
 From acf4d7083646b037422bb3bc62ebe6b56ae9c04e Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:52:16 +0800
-Subject: [PATCH 15/36] arm64: configs: lemonades: build FUSE in (=y)
+Subject: [PATCH 15/41] arm64: configs: lemonades: build FUSE in (=y)
 
 FUSE was =m but the no-modules bring-up kernel has no modules installed, so /dev/fuse and the document portal failed (no file picker/portal documents). Build CONFIG_FUSE_FS=y so xdg-document-portal can mount its FUSE portal.
 ---
@@ -4109,7 +4109,7 @@ index e9753f600..f3f5f2ea1 100644
 From de181606e702c8259c6e25d46d63b2ab81d94067 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 04:00:47 +0800
-Subject: [PATCH 16/36] fix: align safe 605 hardware parameters and panel mode
+Subject: [PATCH 16/41] fix: align safe 605 hardware parameters and panel mode
  selector (remediation stage 1)
 
 Apply Stage 1 evidence-backed 605 alignment: MP2650 current clamp (no invented 500mA floor or 3A fallback; CHG_EN inhibited for unknown/<500mA contract), drop PCIe vddpe-3v3 L11 consumption, source PDO 5V/1.5A + SUSPEND, op-sink 15W, BT_EN drive2/pull-down, UART6 official pinctrl, I2C5 400kHz, touch reset output-low, panel connector assignment + NULL crtc guard, Landlock=y for localsearch, stale comments. Kernel boot fixes earlier v42/v43 stay.
@@ -6243,7 +6243,7 @@ index 8d908afc5..5c9766b18 100644
 From e11b44d4dc07d0500dda19dc68be424bbb9ce28c Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 04:06:19 +0800
-Subject: [PATCH 17/36] fix: use stock 120Hz panel timing and normal backlight
+Subject: [PATCH 17/41] fix: use stock 120Hz panel timing and normal backlight
  range (remediation stage 2)
 
 Per exact 605: 120Hz vfront 4/vsync 2404/2408/vtotal 2416/clock 342105 kHz; normal backlight max 2047 (default 360); trailing 53 20 + 110ms only in 60Hz branch; log computed vrefresh to prove connector assignment. Connector fix from stage 1 lets on() choose the 120Hz 0x60 0x10 command.
@@ -6329,7 +6329,7 @@ index 0afa2b04c..807d34f65 100644
 From 037134e1c30a28f18d6c21c64a13bda252d67e95 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 04:11:21 +0800
-Subject: [PATCH 18/36] fix: align panel power rails/sequence and USB3 QMP L18
+Subject: [PATCH 18/41] fix: align panel power rails/sequence and USB3 QMP L18
  to official 605 (remediation stage 3)
 
 Panel: add PM8150A L2C vout 1.28V, add vout-supply, and enable supplies one by one at official voltages/order vddio 1.8V -> vout 1.28V -> vdd 3.104-3.304V (regulator_bulk_enable is async). USB3 QMP: set L18 fixed 912mV and correct the swapped vdda-phy=L18, vdda-pll=L9 mapping per 605. Panel prepare/unprepare remains reversible/reference-counted.
@@ -8444,7 +8444,7 @@ index 807d34f65..51296064b 100644
 From 45fe7f037837316a14290e494bf52b4144c9b570 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:11:35 +0800
-Subject: [PATCH 19/36] fix: adopt Y700 safe warning/config experience,
+Subject: [PATCH 19/41] fix: adopt Y700 safe warning/config experience,
  optional pcie vddpe, and aligned Image wrapper
 
 Adopt per-file warning demotions from Y700 b8f9d98c2: UFS ICE warn->info, optional vdd-hba info->dbg, PSCI DENIED/NOT_SUPPORTED info->debug, bq27 data-memory warn->dbg. PCIe qcom: vddpe-3v3 optional via devm_regulator_get_optional (NULL absent, no dummy warning). Config from Y700 P0: RTC_DRV_PM8XXX, UCLAMP_TASK/GROUP, HIDRAW/UHID/INPUT_UINPUT, BT_LE/RFCOMM/RFCOMM_TTY/BNEP/HIDP =y. Add Y700-proven wrap_image.py: 0x180000 AArch64 trampoline to put real _text at 0xa0200000. Next boot also removes clk_ignore_unused pd_ignore_unused (consumer cleanup now).
@@ -8923,7 +8923,7 @@ index 169dbc1a7..cca1de616 100644
 From d20fb0096b854622f179e612ce3926cf47de388c Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:28:39 +0800
-Subject: [PATCH 20/36] revert: drop unsafe optional vddpe change (NULL
+Subject: [PATCH 20/41] revert: drop unsafe optional vddpe change (NULL
  regulator_enable crash)
 
 devm_regulator_get_optional returning NULL was stored in bulk_data; regulator_bulk_enable calls regulator_enable(NULL) which dereferences rdev and crashes. Restore the safe bulk request (dummy warning returns) for recovery. Keep Y700 per-file warning demotions, P0 config and wrapped aligned Image.
@@ -9000,7 +9000,7 @@ index bbfb6e937..13c172bf4 100644
 From 81d461d10c1af2445dc79ff6ebbfd623f64e1e3f Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:43:16 +0800
-Subject: [PATCH 21/36] fix: optional vddpe supply without NULL bulk enable
+Subject: [PATCH 21/41] fix: optional vddpe supply without NULL bulk enable
  (safe retry)
 
 Use normal bulk get for vdda and devm_regulator_get_optional for vddpe-3v3; bulk enable/disable count is derived from present consumers so a missing vddpe is skipped (requires no regulator_enable(NULL)). Suppresses the dummy-regulator warning for a valid 605 DT lacking vddpe.
@@ -9170,7 +9170,7 @@ index 13c172bf4..c913a9ecb 100644
 From 58637f29631ac81620d4c2d43c4915a7753e9c49 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:51:01 +0800
-Subject: [PATCH 22/36] fix: pin QCA6390 WiFi MAC to factory mail from DT
+Subject: [PATCH 22/41] fix: pin QCA6390 WiFi MAC to factory mail from DT
  local-mac-address
 
 Firmware WMI ready event gave a different 00:03:7F:12:xx:xx each boot (4C4C/7272/5959) and NM cloned-mac-address only changed the netdev address, causing WPA CONN_FAILED. Add standard local-mac-address [00 03 7f 12 6c 6c] to wifi@0; ath11k_mac_register reads it via device_get_mac_address and uses ar->mac_addr in WMI vdev-up. Value is the documented factory WiFi MAC (BT local-bd-address is its locally-administered form).
@@ -11243,7 +11243,7 @@ index 81c569868..60e1e2953 100644
 From 6f9e05cb55a9c3d17d57f60c3cfbc45c6e3765db Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 08:19:19 +0800
-Subject: [PATCH 23/36] fix: align remaining exact-605 USB2/3 and PCIe PHY
+Subject: [PATCH 23/41] fix: align remaining exact-605 USB2/3 and PCIe PHY
  tuning
 
 Use the exact LE2100 14.0.0.605 values for the USB2 HS PHY param-override fields via the mainline typed properties, the DWC3 HIRD threshold/tx-fifo-resize/LPM-erratum/sysdev flags, and the SM8250 USB3-DP and PCIe Gen3x1 QMP init tables. Add the 605 ramoops devinfo-size and finish stale DTS comments. Verified the 144 USB3 and 96 PCIe PHY writes against the stock qmp/phy sequences.
@@ -11465,7 +11465,7 @@ index 17c53ae62..6e6171741 100644
 From 525c71a93fbbfe5aee8a54c5ae044c65e6837ef1 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 08:57:15 +0800
-Subject: [PATCH 24/36] arm64: dts: qcom: lemonades: complete R10 parent
+Subject: [PATCH 24/41] arm64: dts: qcom: lemonades: complete R10 parent
  supplies
 
 Adopt the four community-consensus LDO parent groups absent from the 605 DTS: vdd-l2-l10=BOB, vdd-l1-l8=S4A, vdd-l2-l3=S8C, vdd-l7-l11=BOB. Also raise vreg_bob minimum to the exact-605 qcom,init-voltage 3312000 uV so L2A 3072 mV and L11C 3104 mV keep headroom; no other voltage/current value changes.
@@ -11541,7 +11541,7 @@ index 49e224ffc..98280eb01 100644
 From af2693ca2ea2f3b956602d91af4621fb44d6f748 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 09:11:58 +0800
-Subject: [PATCH 25/36] drm: panel-samsung-amb655x: retain initialized power
+Subject: [PATCH 25/41] drm: panel-samsung-amb655x: retain initialized power
  rails across unprepare
 
 Port the Y700 r5 s2idle resume method (patch 0064): after the first successful prepare keep the already-correct vddio/vout/vdd rails enabled across unprepare, and on resume only repeat reset + panel init. The exact-605 power-up order and voltages are unchanged; this prevents suspend-time rail disable/re-enable failures. No voltage/current values are changed.
@@ -11639,7 +11639,7 @@ index 51296064b..5263862d2 100644
 From 394e45a01f1a348a22eec00bc639607392229387 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 09:11:59 +0800
-Subject: [PATCH 26/36] power: supply: mp2650: skip charger policy I/O while
+Subject: [PATCH 26/41] power: supply: mp2650: skip charger policy I/O while
  suspended
 
 Port the suspend-safety idea of Y700 patch 0063: the periodic MP2650 policy work can run after its I2C controller is suspended. Self-rearm without touching I2C while pm_suspend_target_state != PM_SUSPEND_ON. No charging policy or register values change.
@@ -11685,7 +11685,7 @@ index 5c9766b18..412451f39 100644
 From c1606a8692a6fb66155078a46b12ffe3be18ad68 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 09:42:39 +0800
-Subject: [PATCH 27/36] arm64: dts: qcom: lemonades: drop sysdev_is_parent from
+Subject: [PATCH 27/41] arm64: dts: qcom: lemonades: drop sysdev_is_parent from
  DWC3
 
 Mainline puts iommus = <&apps_smmu 0x0 0x0> on the child dwc3 node; its qcom wrapper parent has no IOMMU mapping. linux,sysdev_is_parent made DWC3 allocate/map with the parent, producing arm-smmu context faults at g_serial connect and at every suspend/resume. Keep the child DMA master. All other 605 DWC3 properties remain.
@@ -11729,7 +11729,7 @@ index 98280eb01..6ff55bf62 100644
 From 2af252a6f3dd0a65a3c9a9f7366187a616e05539 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 10:00:19 +0800
-Subject: [PATCH 28/36] usb: dwc3: qcom: check HS-PHY L2 only for
+Subject: [PATCH 28/41] usb: dwc3: qcom: check HS-PHY L2 only for
  wakeup-capable host
 
 Adopt the fix proposed upstream by Fabricio Akio (2026-09-28, message-id 20260928-dwc3-qcom-l2-check-v1-1-43c5c6e97922@gmail.com, reviewed/acked in thread). In peripheral mode dwc3_gadget_suspend disconnects and powers the PHY off before the glue suspends, so the link never enters L2; the unconditional check logged HS-PHY not in L2 on every 9R s2idle. Only a host with wakeup enabled relies on L2 retention. Restrict the check to that case in both dwc3-qcom and dwc3-qcom-legacy; no clock/regulator/sequence change. 9R binds the legacy glue and reproduced the false warning on every s2idle before this change.
@@ -11799,7 +11799,7 @@ index ac68b4218..e0920da28 100644
 From 597f944c2b8ef58197086fff6b4524f7790066e1 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 10:08:04 +0800
-Subject: [PATCH 29/36] drm/msm/dpu: demote inactive-CRTC no-encoder query to
+Subject: [PATCH 29/41] drm/msm/dpu: demote inactive-CRTC no-encoder query to
  debug
 
 During normal screen-off / suspend transitions Phoc disables the connector and wlroots can still query vblank/scanout position briefly. dpu_crtc_get_vblank_counter() and dpu_crtc_get_scanout_position() already return 0/false when no encoder is attached but printed DRM_ERROR, producing a spurious ERROR on the 9R when suspending from an active screen. These are query paths for an inactive CRTC, not hardware faults; use DRM_DEBUG_KMS without changing any register/clock/power operation.
@@ -11836,7 +11836,7 @@ index 42d0a529b..9cdfbd9ad 100644
 From ad765ca9dfdfdee941944a90d540b8165c8ea4fb Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 10:44:18 +0800
-Subject: [PATCH 30/36] arm64: dts: qcom: lemonades: enable USB-C DisplayPort
+Subject: [PATCH 30/41] arm64: dts: qcom: lemonades: enable USB-C DisplayPort
  alt mode
 
 Wire the stock SM8250 USB3/DP QMP combo PHY to DP: enable mdss_dp, set 4-lane HBR3-capable link frequencies, register the QMP mode switch and add the stock FSA4480@42 SBU/AUX switch on i2c15. Add the DisplayPort altmode object to the PM8150B TCPM connector and SBU port; use the standard 0x1c46 DP VDO and leave no board-specific data-lanes mapping (defaults). Build TYPEC_DP_ALTMODE and TYPEC_MUX_FSA4480 built-in.
@@ -14453,7 +14453,7 @@ index aa77b6804..8e54e16a9 100644
 From a41c73733a82106b07c4b07e0a403354d3cab06a Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 22:35:10 +0800
-Subject: [PATCH 31/36] sound: add SM8250 OnePlus 9R audio bring-up
+Subject: [PATCH 31/41] sound: add SM8250 OnePlus 9R audio bring-up
 
 Integrate the v57 LPASS/QDSP6, SoundWire WCD938x and TFA987x audio work into the 9R tree. This is the audio code that was already built into the v110/v116 test Images but had remained uncommitted. It is not a new hardware parameter change; source-only snapshot before the v116 baseline.
 ---
@@ -15530,7 +15530,7 @@ index 3137c091b..413c3abce 100644
 From 49677864801e4e7e699d35030a36167ba2c91a93 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 22:35:15 +0800
-Subject: [PATCH 32/36] arm64: dts: qcom: lemonades: add v116 DP 4K60 and
+Subject: [PATCH 32/41] arm64: dts: qcom: lemonades: add v116 DP 4K60 and
  PD/charger baseline
 
 Include the v104-v110 USB-C DP Alt Mode work, v111 MP2650 power-sink gating and v116 non-PD normal-temp limits. PD sink advertises 5V/3A and 9V/3A only: 12V/2.25A triggers PM8150B VBUS_ERROR on 9R despite the stock default-sink-caps listing it. Non-PD normal-temp uses stock 605 2A/1.1A; PD uses tcpm CURRENT_MAX up to 3A. No float-voltage write.
@@ -16181,7 +16181,7 @@ index 412451f39..5bcaa815a 100644
 From 3241bdb1a091fd2352c5bd0a09b0331703a4e6aa Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 23:21:23 +0800
-Subject: [PATCH 33/36] arm64: dts: qcom: lemonades: add selectable PD
+Subject: [PATCH 33/41] arm64: dts: qcom: lemonades: add selectable PD
  capability sets
 
 v118 showed 5V/3A (15W) is stable with the ViewSonic 4K60 DP output and
@@ -16302,7 +16302,7 @@ index e3c1ac09a..0f9f97630 100644
 From 809e14fd29c8a2189d0802d88f7ddfe12b38bdd1 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 23:29:07 +0800
-Subject: [PATCH 34/36] usb: typec: tcpm: select sink PDOs by DisplayPort Alt
+Subject: [PATCH 34/41] usb: typec: tcpm: select sink PDOs by DisplayPort Alt
  Mode
 
 On the OnePlus 9R, 9V/3A (27W) is unstable with 4K60 DP plus the
@@ -16559,7 +16559,7 @@ index ef1541084..da6e9ec51 100644
 From d859fe6bc227d1848ed37da073ac78700fda76ba Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Fri, 25 Dec 2026 01:07:59 +0800
-Subject: [PATCH 35/36] sound: fix OnePlus 9R TFA9874 speaker path and force
+Subject: [PATCH 35/41] sound: fix OnePlus 9R TFA9874 speaker path and force
  Q6ASM S16 frontend
 
 The previous custom TFA987x driver used a wrong register map and its TDM
@@ -18017,7 +18017,7 @@ index 11d54e1e5..d0982bac9 100644
 From 2656d271cc2bae9d5abeca0d3ae3f3eeea097e00 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Fri, 25 Dec 2026 01:38:59 +0800
-Subject: [PATCH 36/36] sound: route OnePlus 9R DMIC supplies and fix VA
+Subject: [PATCH 36/41] sound: route OnePlus 9R DMIC supplies and fix VA
  capture channels
 
 Microphone capture returned only a short start transient followed by zeros
@@ -18100,6 +18100,696 @@ index d0982bac9..7ff8be172 100644
  		channels->min = channels->max = 1;
  	else
  		channels->min = channels->max = 2;
+-- 
+2.43.0
+
+
+From 532714135a58d2636a9cf9e0f16f5011ea88d43c Mon Sep 17 00:00:00 2001
+From: River Zhou <riverzhou2000@163.com>
+Date: Fri, 25 Dec 2026 05:56:15 +0800
+Subject: [PATCH 37/41] audio: drop S16-only Q6ASM workaround before 24-bit
+ V4/V5 backport
+
+The S16-only DAI formats were a workaround for S24_LE being decoded 48 dB
+too quiet by the DSP.  Upstream now fixes the cause by switching the Q6ASM
+PCM media format to V4/V5 with sample_word_size.  Restore the upstream
+format declarations so the upstream fix can be applied cleanly.
+---
+ sound/soc/qcom/qdsp6/q6asm-dai.c | 14 ++++++++------
+ 1 file changed, 8 insertions(+), 6 deletions(-)
+
+diff --git a/sound/soc/qcom/qdsp6/q6asm-dai.c b/sound/soc/qcom/qdsp6/q6asm-dai.c
+index d4ac2bedd..2866fcf00 100644
+--- a/sound/soc/qcom/qdsp6/q6asm-dai.c
++++ b/sound/soc/qcom/qdsp6/q6asm-dai.c
+@@ -82,7 +82,6 @@ struct q6asm_dai_data {
+ 	long long int sid;
+ };
+ 
+-/* OP9R: Q6ASM S16-only capture; S24_LE frontend gives DC/8-bit capture garbage. */
+ static const struct snd_pcm_hardware q6asm_dai_hardware_capture = {
+ 	.info =                 (SNDRV_PCM_INFO_MMAP | SNDRV_PCM_INFO_BATCH |
+ 				SNDRV_PCM_INFO_BLOCK_TRANSFER |
+@@ -90,7 +89,8 @@ static const struct snd_pcm_hardware q6asm_dai_hardware_capture = {
+ 				SNDRV_PCM_INFO_MMAP_VALID |
+ 				SNDRV_PCM_INFO_INTERLEAVED |
+ 				SNDRV_PCM_INFO_PAUSE | SNDRV_PCM_INFO_RESUME),
+-	.formats = SNDRV_PCM_FMTBIT_S16_LE,
++	.formats =              (SNDRV_PCM_FMTBIT_S16_LE |
++				SNDRV_PCM_FMTBIT_S24_LE),
+ 	.rates =                SNDRV_PCM_RATE_8000_48000,
+ 	.rate_min =             8000,
+ 	.rate_max =             48000,
+@@ -105,7 +105,6 @@ static const struct snd_pcm_hardware q6asm_dai_hardware_capture = {
+ 	.fifo_size =            0,
+ };
+ 
+-/* OP9R: Q6ASM S16-only playback; S24_LE frontend gives silent speaker output. */
+ static const struct snd_pcm_hardware q6asm_dai_hardware_playback = {
+ 	.info =                 (SNDRV_PCM_INFO_MMAP | SNDRV_PCM_INFO_BATCH |
+ 				SNDRV_PCM_INFO_BLOCK_TRANSFER |
+@@ -113,7 +112,8 @@ static const struct snd_pcm_hardware q6asm_dai_hardware_playback = {
+ 				SNDRV_PCM_INFO_NO_REWINDS | SNDRV_PCM_INFO_SYNC_APPLPTR |
+ 				SNDRV_PCM_INFO_INTERLEAVED |
+ 				SNDRV_PCM_INFO_PAUSE | SNDRV_PCM_INFO_RESUME),
+-	.formats = SNDRV_PCM_FMTBIT_S16_LE,
++	.formats =              (SNDRV_PCM_FMTBIT_S16_LE |
++				SNDRV_PCM_FMTBIT_S24_LE),
+ 	.rates =                SNDRV_PCM_RATE_8000_192000,
+ 	.rate_min =             8000,
+ 	.rate_max =             192000,
+@@ -138,7 +138,8 @@ static const struct snd_pcm_hardware q6asm_dai_hardware_playback = {
+ 				  SNDRV_PCM_RATE_96000 |		\
+ 				  SNDRV_PCM_RATE_176400 |		\
+ 				  SNDRV_PCM_RATE_192000),		\
+-			.formats = SNDRV_PCM_FMTBIT_S16_LE,	\
++			.formats = (SNDRV_PCM_FMTBIT_S16_LE |		\
++					SNDRV_PCM_FMTBIT_S24_LE),	\
+ 			.channels_min = 1,				\
+ 			.channels_max = 8,				\
+ 			.rate_min =     8000,				\
+@@ -149,7 +150,8 @@ static const struct snd_pcm_hardware q6asm_dai_hardware_playback = {
+ 			.rates = (SNDRV_PCM_RATE_8000_48000 |		\
+ 				  SNDRV_PCM_RATE_12000 |		\
+ 				  SNDRV_PCM_RATE_24000),		\
+-			.formats = SNDRV_PCM_FMTBIT_S16_LE,		\
++			.formats = (SNDRV_PCM_FMTBIT_S16_LE |		\
++				    SNDRV_PCM_FMTBIT_S24_LE),		\
+ 			.channels_min = 1,				\
+ 			.channels_max = 4,				\
+ 			.rate_min =     8000,				\
+-- 
+2.43.0
+
+
+From ac0317b6b47b1830b6b2d7f8feee44d5c11098b1 Mon Sep 17 00:00:00 2001
+From: Srinivas Kandagatla <srinivas.kandagatla@oss.qualcomm.com>
+Date: Thu, 26 Nov 2026 11:57:37 +0000
+Subject: [PATCH 38/41] ASoC: qcom: q6asm: fix 24-bit PCM level via media
+ format V4/V5
+
+q6asm uses ASM_MEDIA_FMT_MULTI_CHANNEL_PCM_V2 for every LINEAR_PCM
+stream. V2 has no sample_word_size, so the DSP defaults to
+word_size = 32 and expects the 24-bit sample MSB-justified, while
+ALSA S24_LE is LSB-justified. The 8-bit shift costs ~48 dB.
+
+Switch to V4 or V5. Pick V5 when ac->q6asm->ainfo.api_version >= 2,
+V4 otherwise. Both carry sample_word_size; mode stays 0 so the DSP
+picks the default Q factor.
+
+Apply on playback (q6asm_media_format_block_multi_ch_pcm,
+q6asm_open_write) and capture (q6asm_enc_cfg_blk_pcm_format_support,
+__q6asm_open_read).
+
+Drop S24_LE from the MultiMedia FE PCM. Advertise S24_3LE on
+capture, S24_3LE and S32_LE on playback. S24_LE can't be made to
+work zero-copy: the firmware ignores the Q-factor override. plughw
+converts S24_LE to S24_3LE transparently.
+
+Signed-off-by: Srinivas Kandagatla <srinivas.kandagatla@oss.qualcomm.com>
+Fixes: 68fd8480bb7b ("ASoC: qdsp6: q6asm: Add support to audio stream apis")
+Fixes: 2a9e92d371db ("ASoC: qdsp6: q6asm: Add q6asm dai driver")
+Link: https://patch.msgid.link/20261126115738.1765949-2-srinivas.kandagatla@oss.qualcomm.com
+Signed-off-by: Mark Brown <broonie@kernel.org>
+---
+ sound/soc/qcom/qdsp6/q6asm-dai.c |  26 +++--
+ sound/soc/qcom/qdsp6/q6asm.c     | 184 ++++++++++++++++++++++++++-----
+ sound/soc/qcom/qdsp6/q6asm.h     |   6 +-
+ 3 files changed, 178 insertions(+), 38 deletions(-)
+
+diff --git a/sound/soc/qcom/qdsp6/q6asm-dai.c b/sound/soc/qcom/qdsp6/q6asm-dai.c
+index 2866fcf00..5ad5f50ae 100644
+--- a/sound/soc/qcom/qdsp6/q6asm-dai.c
++++ b/sound/soc/qcom/qdsp6/q6asm-dai.c
+@@ -63,6 +63,7 @@ struct q6asm_dai_rtd {
+ 	uint64_t bytes_received;
+ 	uint64_t copied_total;
+ 	uint16_t bits_per_sample;
++	uint16_t sample_word_size;
+ 	snd_pcm_uframes_t queue_ptr;
+ 	uint16_t source; /* Encoding source bit mask */
+ 	struct audio_client *audio_client;
+@@ -90,7 +91,7 @@ static const struct snd_pcm_hardware q6asm_dai_hardware_capture = {
+ 				SNDRV_PCM_INFO_INTERLEAVED |
+ 				SNDRV_PCM_INFO_PAUSE | SNDRV_PCM_INFO_RESUME),
+ 	.formats =              (SNDRV_PCM_FMTBIT_S16_LE |
+-				SNDRV_PCM_FMTBIT_S24_LE),
++				SNDRV_PCM_FMTBIT_S24_3LE),
+ 	.rates =                SNDRV_PCM_RATE_8000_48000,
+ 	.rate_min =             8000,
+ 	.rate_max =             48000,
+@@ -113,7 +114,8 @@ static const struct snd_pcm_hardware q6asm_dai_hardware_playback = {
+ 				SNDRV_PCM_INFO_INTERLEAVED |
+ 				SNDRV_PCM_INFO_PAUSE | SNDRV_PCM_INFO_RESUME),
+ 	.formats =              (SNDRV_PCM_FMTBIT_S16_LE |
+-				SNDRV_PCM_FMTBIT_S24_LE),
++				SNDRV_PCM_FMTBIT_S24_3LE |
++				SNDRV_PCM_FMTBIT_S32_LE),
+ 	.rates =                SNDRV_PCM_RATE_8000_192000,
+ 	.rate_min =             8000,
+ 	.rate_max =             192000,
+@@ -139,7 +141,8 @@ static const struct snd_pcm_hardware q6asm_dai_hardware_playback = {
+ 				  SNDRV_PCM_RATE_176400 |		\
+ 				  SNDRV_PCM_RATE_192000),		\
+ 			.formats = (SNDRV_PCM_FMTBIT_S16_LE |		\
+-					SNDRV_PCM_FMTBIT_S24_LE),	\
++				    SNDRV_PCM_FMTBIT_S24_3LE |		\
++				    SNDRV_PCM_FMTBIT_S32_LE),		\
+ 			.channels_min = 1,				\
+ 			.channels_max = 8,				\
+ 			.rate_min =     8000,				\
+@@ -151,7 +154,7 @@ static const struct snd_pcm_hardware q6asm_dai_hardware_playback = {
+ 				  SNDRV_PCM_RATE_12000 |		\
+ 				  SNDRV_PCM_RATE_24000),		\
+ 			.formats = (SNDRV_PCM_FMTBIT_S16_LE |		\
+-				    SNDRV_PCM_FMTBIT_S24_LE),		\
++				    SNDRV_PCM_FMTBIT_S24_3LE),		\
+ 			.channels_min = 1,				\
+ 			.channels_max = 4,				\
+ 			.rate_min =     8000,				\
+@@ -284,13 +287,15 @@ static int q6asm_dai_prepare(struct snd_soc_component *component,
+ 		ret = q6asm_media_format_block_multi_ch_pcm(
+ 				prtd->audio_client, prtd->stream_id,
+ 				runtime->rate, runtime->channels, NULL,
+-				prtd->bits_per_sample);
++				prtd->bits_per_sample,
++				prtd->sample_word_size);
+ 	} else if (substream->stream == SNDRV_PCM_STREAM_CAPTURE) {
+ 		ret = q6asm_enc_cfg_blk_pcm_format_support(prtd->audio_client,
+ 							   prtd->stream_id,
+ 							   runtime->rate,
+ 							   runtime->channels,
+-							   prtd->bits_per_sample);
++							   prtd->bits_per_sample,
++							   prtd->sample_word_size);
+ 
+ 		/* Queue the buffers */
+ 		for (i = 0; i < runtime->periods; i++)
+@@ -507,9 +512,16 @@ static int q6asm_dai_hw_params(struct snd_soc_component *component,
+ 	switch (params_format(params)) {
+ 	case SNDRV_PCM_FORMAT_S16_LE:
+ 		prtd->bits_per_sample = 16;
++		prtd->sample_word_size = 16;
+ 		break;
+-	case SNDRV_PCM_FORMAT_S24_LE:
++	case SNDRV_PCM_FORMAT_S24_3LE:
++		/* 24-bit samples packed in three bytes, no padding */
+ 		prtd->bits_per_sample = 24;
++		prtd->sample_word_size = 24;
++		break;
++	case SNDRV_PCM_FORMAT_S32_LE:
++		prtd->bits_per_sample = 32;
++		prtd->sample_word_size = 32;
+ 		break;
+ 	}
+ 
+diff --git a/sound/soc/qcom/qdsp6/q6asm.c b/sound/soc/qcom/qdsp6/q6asm.c
+index 8dde9a3b9..566178124 100644
+--- a/sound/soc/qcom/qdsp6/q6asm.c
++++ b/sound/soc/qcom/qdsp6/q6asm.c
+@@ -40,6 +40,10 @@
+ #define ASM_PARAM_ID_ENCDEC_ENC_CFG_BLK_V2	0x00010DA3
+ #define ASM_SESSION_CMD_RUN_V2			0x00010DAA
+ #define ASM_MEDIA_FMT_MULTI_CHANNEL_PCM_V2	0x00010DA5
++#define ASM_MEDIA_FMT_MULTI_CHANNEL_PCM_V4	0x0001320C
++#define ASM_MEDIA_FMT_MULTI_CHANNEL_PCM_V5	0x00013222
++/* ADSP ASM service API version at which the V5 PCM media format is supported */
++#define ADSP_ASM_API_VERSION_V2			2
+ #define ASM_MEDIA_FMT_MP3			0x00010BE9
+ #define ASM_MEDIA_FMT_FLAC			0x00010C16
+ #define ASM_MEDIA_FMT_WMA_V9			0x00010DA8
+@@ -99,6 +103,31 @@ struct asm_multi_channel_pcm_fmt_blk_v2 {
+ 	u8 channel_mapping[PCM_MAX_NUM_CHANNEL];
+ } __packed;
+ 
++/* Note: in V4 the channel map precedes endianness/mode (unlike V5) */
++struct asm_multi_channel_pcm_fmt_blk_v4 {
++	struct asm_data_cmd_media_fmt_update_v2 fmt_blk;
++	u16 num_channels;
++	u16 bits_per_sample;
++	u32 sample_rate;
++	u16 is_signed;
++	u16 sample_word_size;
++	u8 channel_mapping[PCM_MAX_NUM_CHANNEL];
++	u16 endianness;		/* 0: little endian */
++	u16 mode;		/* 0: default Q factors */
++} __packed;
++
++struct asm_multi_channel_pcm_fmt_blk_v5 {
++	struct asm_data_cmd_media_fmt_update_v2 fmt_blk;
++	u16 num_channels;
++	u16 bits_per_sample;
++	u32 sample_rate;
++	u16 is_signed;
++	u16 sample_word_size;
++	u16 endianness;		/* 0: little endian */
++	u16 mode;		/* 0: default Q factors */
++	u8 channel_mapping[PCM_MAX_NUM_CHANNEL];
++} __packed;
++
+ struct asm_flac_fmt_blk_v2 {
+ 	struct asm_data_cmd_media_fmt_update_v2 fmt_blk;
+ 	u16 is_stream_info_present;
+@@ -191,6 +220,33 @@ struct asm_multi_channel_pcm_enc_cfg_v2 {
+ 	uint8_t   channel_mapping[8];
+ } __packed;
+ 
++/* Note: in V4 the channel map precedes endianness/mode (unlike V5) */
++struct asm_multi_channel_pcm_enc_cfg_v4 {
++	struct asm_stream_cmd_set_encdec_param encdec;
++	struct asm_enc_cfg_blk_param_v2 encblk;
++	u16 num_channels;
++	u16 bits_per_sample;
++	u32 sample_rate;
++	u16 is_signed;
++	u16 sample_word_size;
++	u8 channel_mapping[PCM_MAX_NUM_CHANNEL];
++	u16 endianness;		/* 0: little endian */
++	u16 mode;		/* 0: default Q factors */
++} __packed;
++
++struct asm_multi_channel_pcm_enc_cfg_v5 {
++	struct asm_stream_cmd_set_encdec_param encdec;
++	struct asm_enc_cfg_blk_param_v2 encblk;
++	u16 num_channels;
++	u16 bits_per_sample;
++	u32 sample_rate;
++	u16 is_signed;
++	u16 sample_word_size;
++	u16 endianness;		/* 0: little endian */
++	u16 mode;		/* 0: default Q factors */
++	u8 channel_mapping[PCM_MAX_NUM_CHANNEL];
++} __packed;
++
+ struct asm_data_cmd_read_v2 {
+ 	u32                  buf_addr_lsw;
+ 	u32                  buf_addr_msw;
+@@ -912,6 +968,19 @@ static int q6asm_ac_send_cmd_sync(struct audio_client *ac, struct apr_pkt *pkt)
+ 	return rc;
+ }
+ 
++/*
++ * Both the V4 and V5 multichannel PCM media formats carry the sample word size
++ * needed to describe e.g. 24-bit samples held in a 32-bit word. V5 is only
++ * understood by newer ADSP firmware (ASM API version >= 2); everything else -
++ * including when the version query is unsupported and ainfo is left zeroed -
++ * uses V4, which the QDSP6 firmware has supported since its introduction. (The
++ * old V2 format, which lacks the word size, is no longer used for playback.)
++ */
++static bool q6asm_pcm_fmt_v5_supported(struct audio_client *ac)
++{
++	return ac->q6asm->ainfo.api_version >= ADSP_ASM_API_VERSION_V2;
++}
++
+ /**
+  * q6asm_open_write() - Open audio client for writing
+  * @ac: audio client pointer
+@@ -955,7 +1024,9 @@ int q6asm_open_write(struct audio_client *ac, uint32_t stream_id,
+ 		open->dec_fmt_id = ASM_MEDIA_FMT_MP3;
+ 		break;
+ 	case FORMAT_LINEAR_PCM:
+-		open->dec_fmt_id = ASM_MEDIA_FMT_MULTI_CHANNEL_PCM_V2;
++		open->dec_fmt_id = q6asm_pcm_fmt_v5_supported(ac) ?
++			ASM_MEDIA_FMT_MULTI_CHANNEL_PCM_V5 :
++			ASM_MEDIA_FMT_MULTI_CHANNEL_PCM_V4;
+ 		break;
+ 	case SND_AUDIOCODEC_FLAC:
+ 		open->dec_fmt_id = ASM_MEDIA_FMT_FLAC;
+@@ -1078,6 +1149,7 @@ EXPORT_SYMBOL_GPL(q6asm_run_nowait);
+  * @channels: number of audio channels.
+  * @channel_map: channel map pointer
+  * @bits_per_sample: bits per sample
++ * @sample_word_size: size in bits of the word that holds a sample of a channel
+  *
+  * Return: Will be an negative value on error or zero on success
+  */
+@@ -1085,30 +1157,60 @@ int q6asm_media_format_block_multi_ch_pcm(struct audio_client *ac,
+ 					  uint32_t stream_id,
+ 					  uint32_t rate, uint32_t channels,
+ 					  u8 channel_map[PCM_MAX_NUM_CHANNEL],
+-					  uint16_t bits_per_sample)
++					  uint16_t bits_per_sample,
++					  uint16_t sample_word_size)
+ {
+-	struct asm_multi_channel_pcm_fmt_blk_v2 *fmt;
++	bool use_v5 = q6asm_pcm_fmt_v5_supported(ac);
++	struct asm_multi_channel_pcm_fmt_blk_v5 *fmt_v5;
++	struct asm_multi_channel_pcm_fmt_blk_v4 *fmt_v4;
+ 	struct apr_pkt *pkt;
+ 	u8 *channel_mapping;
+-	int pkt_size = APR_HDR_SIZE + sizeof(*fmt);
++	int pkt_size = APR_HDR_SIZE +
++		       (use_v5 ? sizeof(*fmt_v5) : sizeof(*fmt_v4));
+ 
+ 	void *p __free(kfree) = kzalloc(pkt_size, GFP_KERNEL);
+ 	if (!p)
+ 		return -ENOMEM;
+ 
+ 	pkt = p;
+-	fmt = p + APR_HDR_SIZE;
+ 
+ 	q6asm_add_hdr(ac, &pkt->hdr, pkt_size, true, stream_id);
+-
+ 	pkt->hdr.opcode = ASM_DATA_CMD_MEDIA_FMT_UPDATE_V2;
+-	fmt->fmt_blk.fmt_blk_size = sizeof(*fmt) - sizeof(fmt->fmt_blk);
+-	fmt->num_channels = channels;
+-	fmt->bits_per_sample = bits_per_sample;
+-	fmt->sample_rate = rate;
+-	fmt->is_signed = 1;
+ 
+-	channel_mapping = fmt->channel_mapping;
++	dev_dbg(ac->dev, "%s: fmt=%s rate=%u ch=%u bps=%u word=%u (asm api %u)\n",
++		__func__, use_v5 ? "V5" : "V4", rate, channels,
++		bits_per_sample, sample_word_size, ac->q6asm->ainfo.api_version);
++
++	/*
++	 * Leave mode=0 (default Q factors). Per the ADSP ABI the defaults
++	 * are Q15 for 16-bit, Q23 for 24-bit packed (word_size=24), and Q31
++	 * for 32-bit, which match every format we advertise to userspace.
++	 * The explicit override values (15/23/31) are not honoured by every
++	 * firmware; the default path is the safe choice.
++	 */
++	if (use_v5) {
++		fmt_v5 = p + APR_HDR_SIZE;
++		fmt_v5->fmt_blk.fmt_blk_size = sizeof(*fmt_v5) -
++					       sizeof(fmt_v5->fmt_blk);
++		fmt_v5->num_channels = channels;
++		fmt_v5->bits_per_sample = bits_per_sample;
++		fmt_v5->sample_rate = rate;
++		fmt_v5->is_signed = 1;
++		fmt_v5->sample_word_size = sample_word_size;
++		fmt_v5->mode = 0;	/* default Q-factor per bps/word_size */
++		channel_mapping = fmt_v5->channel_mapping;
++	} else {
++		fmt_v4 = p + APR_HDR_SIZE;
++		fmt_v4->fmt_blk.fmt_blk_size = sizeof(*fmt_v4) -
++					       sizeof(fmt_v4->fmt_blk);
++		fmt_v4->num_channels = channels;
++		fmt_v4->bits_per_sample = bits_per_sample;
++		fmt_v4->sample_rate = rate;
++		fmt_v4->is_signed = 1;
++		fmt_v4->sample_word_size = sample_word_size;
++		fmt_v4->mode = 0;	/* default Q-factor per bps/word_size */
++		channel_mapping = fmt_v4->channel_mapping;
++	}
+ 
+ 	if (channel_map) {
+ 		memcpy(channel_mapping, channel_map, PCM_MAX_NUM_CHANNEL);
+@@ -1347,40 +1449,62 @@ EXPORT_SYMBOL_GPL(q6asm_stream_remove_trailing_silence);
+  * @rate: audio sample rate
+  * @channels: number of audio channels.
+  * @bits_per_sample: bits per sample
++ * @sample_word_size: size in bits of the word that holds a sample of a channel
+  *
+  * Return: Will be an negative value on error or zero on success
+  */
+ int q6asm_enc_cfg_blk_pcm_format_support(struct audio_client *ac,
+ 					 uint32_t stream_id, uint32_t rate,
+ 					 uint32_t channels,
+-					 uint16_t bits_per_sample)
++					 uint16_t bits_per_sample,
++					 uint16_t sample_word_size)
+ {
+-	struct asm_multi_channel_pcm_enc_cfg_v2  *enc_cfg;
++	bool use_v5 = q6asm_pcm_fmt_v5_supported(ac);
++	struct asm_multi_channel_pcm_enc_cfg_v5 *enc_v5;
++	struct asm_multi_channel_pcm_enc_cfg_v4 *enc_v4;
+ 	struct apr_pkt *pkt;
+ 	u8 *channel_mapping;
+ 	u32 frames_per_buf = 0;
+-	int pkt_size = APR_HDR_SIZE + sizeof(*enc_cfg);
++	int pkt_size = APR_HDR_SIZE +
++		       (use_v5 ? sizeof(*enc_v5) : sizeof(*enc_v4));
+ 
+ 	void *p __free(kfree) = kzalloc(pkt_size, GFP_KERNEL);
+ 	if (!p)
+ 		return -ENOMEM;
+ 
+ 	pkt = p;
+-	enc_cfg = p + APR_HDR_SIZE;
+ 	q6asm_add_hdr(ac, &pkt->hdr, pkt_size, true, stream_id);
+-
+ 	pkt->hdr.opcode = ASM_STREAM_CMD_SET_ENCDEC_PARAM;
+-	enc_cfg->encdec.param_id = ASM_PARAM_ID_ENCDEC_ENC_CFG_BLK_V2;
+-	enc_cfg->encdec.param_size = sizeof(*enc_cfg) - sizeof(enc_cfg->encdec);
+-	enc_cfg->encblk.frames_per_buf = frames_per_buf;
+-	enc_cfg->encblk.enc_cfg_blk_size  = enc_cfg->encdec.param_size -
+-					sizeof(struct asm_enc_cfg_blk_param_v2);
+-
+-	enc_cfg->num_channels = channels;
+-	enc_cfg->bits_per_sample = bits_per_sample;
+-	enc_cfg->sample_rate = rate;
+-	enc_cfg->is_signed = 1;
+-	channel_mapping = enc_cfg->channel_mapping;
++
++	if (use_v5) {
++		enc_v5 = p + APR_HDR_SIZE;
++		enc_v5->encdec.param_id = ASM_PARAM_ID_ENCDEC_ENC_CFG_BLK_V2;
++		enc_v5->encdec.param_size = sizeof(*enc_v5) -
++					    sizeof(enc_v5->encdec);
++		enc_v5->encblk.frames_per_buf = frames_per_buf;
++		enc_v5->encblk.enc_cfg_blk_size = enc_v5->encdec.param_size -
++						  sizeof(struct asm_enc_cfg_blk_param_v2);
++		enc_v5->num_channels = channels;
++		enc_v5->bits_per_sample = bits_per_sample;
++		enc_v5->sample_rate = rate;
++		enc_v5->is_signed = 1;
++		enc_v5->sample_word_size = sample_word_size;
++		channel_mapping = enc_v5->channel_mapping;
++	} else {
++		enc_v4 = p + APR_HDR_SIZE;
++		enc_v4->encdec.param_id = ASM_PARAM_ID_ENCDEC_ENC_CFG_BLK_V2;
++		enc_v4->encdec.param_size = sizeof(*enc_v4) -
++					    sizeof(enc_v4->encdec);
++		enc_v4->encblk.frames_per_buf = frames_per_buf;
++		enc_v4->encblk.enc_cfg_blk_size = enc_v4->encdec.param_size -
++						  sizeof(struct asm_enc_cfg_blk_param_v2);
++		enc_v4->num_channels = channels;
++		enc_v4->bits_per_sample = bits_per_sample;
++		enc_v4->sample_rate = rate;
++		enc_v4->is_signed = 1;
++		enc_v4->sample_word_size = sample_word_size;
++		channel_mapping = enc_v4->channel_mapping;
++	}
+ 
+ 	if (q6dsp_map_channels(channel_mapping, channels))
+ 		return -EINVAL;
+@@ -1473,7 +1597,9 @@ static int __q6asm_open_read(struct audio_client *ac, uint32_t stream_id,
+ 	switch (format) {
+ 	case FORMAT_LINEAR_PCM:
+ 		open->mode_flags |= 0x00;
+-		open->enc_cfg_id = ASM_MEDIA_FMT_MULTI_CHANNEL_PCM_V2;
++		open->enc_cfg_id = q6asm_pcm_fmt_v5_supported(ac) ?
++			ASM_MEDIA_FMT_MULTI_CHANNEL_PCM_V5 :
++			ASM_MEDIA_FMT_MULTI_CHANNEL_PCM_V4;
+ 		break;
+ 	default:
+ 		pr_err("Invalid format[%d]\n", format);
+diff --git a/sound/soc/qcom/qdsp6/q6asm.h b/sound/soc/qcom/qdsp6/q6asm.h
+index 6fafda5bd..2d969dbff 100644
+--- a/sound/soc/qcom/qdsp6/q6asm.h
++++ b/sound/soc/qcom/qdsp6/q6asm.h
+@@ -106,7 +106,8 @@ int q6asm_open_read(struct audio_client *ac, uint32_t stream_id,
+ int q6asm_enc_cfg_blk_pcm_format_support(struct audio_client *ac,
+ 					 uint32_t stream_id, uint32_t rate,
+ 					 uint32_t channels,
+-					 uint16_t bits_per_sample);
++					 uint16_t bits_per_sample,
++					 uint16_t sample_word_size);
+ 
+ int q6asm_read(struct audio_client *ac, uint32_t stream_id);
+ 
+@@ -114,7 +115,8 @@ int q6asm_media_format_block_multi_ch_pcm(struct audio_client *ac,
+ 					  uint32_t stream_id,
+ 					  uint32_t rate, uint32_t channels,
+ 					  u8 channel_map[PCM_MAX_NUM_CHANNEL],
+-					  uint16_t bits_per_sample);
++					  uint16_t bits_per_sample,
++					  uint16_t sample_word_size);
+ int q6asm_stream_media_format_block_flac(struct audio_client *ac,
+ 					 uint32_t stream_id,
+ 					 struct q6asm_flac_cfg *cfg);
+-- 
+2.43.0
+
+
+From 676e0c8e323134c9b5c08ea81b57dc0fcf36ef65 Mon Sep 17 00:00:00 2001
+From: Srinivas Kandagatla <srinivas.kandagatla@oss.qualcomm.com>
+Date: Thu, 26 Nov 2026 11:57:38 +0000
+Subject: [PATCH 39/41] ASoC: qcom: q6dsp: add S24_LE and S32_LE to MI2S
+ playback DAIs
+
+The DSP supports 24 and 32-bit samples on the MI2S ports. However, the
+Primary through Quinary MI2S playback DAIs only list S16_LE, except
+Primary, which also lists S24_LE. This stops the machine driver from
+running these backends with 32-bit slots, which some I2S sinks need,
+like the ANX7625 DP bridge.
+
+Add S24_LE and S32_LE to these DAIs. That matches the Senary and LPI
+MI2S DAIs. Also have q6routing pass 32 bits per sample to the ADM for
+S32_LE. Without that, the session would keep the default 16 bits.
+
+[riccardo: rebase onto the reworked lpass-ports, fix indentation,
+ add commit description]
+
+Signed-off-by: Srinivas Kandagatla <srinivas.kandagatla@oss.qualcomm.com>
+Signed-off-by: Riccardo Mereu <r.mereu@arduino.cc>
+Fixes: 68fd8480bb7b ("ASoC: qdsp6: q6asm: Add support to audio stream apis")
+Fixes: 2a9e92d371db ("ASoC: qdsp6: q6asm: Add q6asm dai driver")
+Link: https://patch.msgid.link/20261126115738.1765949-3-srinivas.kandagatla@oss.qualcomm.com
+Signed-off-by: Mark Brown <broonie@kernel.org>
+---
+ sound/soc/qcom/qdsp6/q6dsp-lpass-ports.c | 19 ++++++++++++++-----
+ sound/soc/qcom/qdsp6/q6routing.c         |  3 +++
+ 2 files changed, 17 insertions(+), 5 deletions(-)
+
+diff --git a/sound/soc/qcom/qdsp6/q6dsp-lpass-ports.c b/sound/soc/qcom/qdsp6/q6dsp-lpass-ports.c
+index c3d8116ad..afcac7126 100644
+--- a/sound/soc/qcom/qdsp6/q6dsp-lpass-ports.c
++++ b/sound/soc/qcom/qdsp6/q6dsp-lpass-ports.c
+@@ -389,7 +389,8 @@ static struct snd_soc_dai_driver q6dsp_audio_fe_dais[] = {
+ 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
+ 				 SNDRV_PCM_RATE_16000,
+ 			.formats = SNDRV_PCM_FMTBIT_S16_LE |
+-				   SNDRV_PCM_FMTBIT_S24_LE,
++				   SNDRV_PCM_FMTBIT_S24_LE |
++				   SNDRV_PCM_FMTBIT_S32_LE,
+ 			.channels_min = 1,
+ 			.channels_max = 8,
+ 			.rate_min =     8000,
+@@ -416,7 +417,9 @@ static struct snd_soc_dai_driver q6dsp_audio_fe_dais[] = {
+ 			.stream_name = "Secondary MI2S Playback",
+ 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
+ 				 SNDRV_PCM_RATE_16000,
+-			.formats = SNDRV_PCM_FMTBIT_S16_LE,
++			.formats = SNDRV_PCM_FMTBIT_S16_LE |
++				   SNDRV_PCM_FMTBIT_S24_LE |
++				   SNDRV_PCM_FMTBIT_S32_LE,
+ 			.channels_min = 1,
+ 			.channels_max = 8,
+ 			.rate_min =     8000,
+@@ -443,7 +446,9 @@ static struct snd_soc_dai_driver q6dsp_audio_fe_dais[] = {
+ 			.stream_name = "Tertiary MI2S Playback",
+ 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
+ 				 SNDRV_PCM_RATE_16000,
+-			.formats = SNDRV_PCM_FMTBIT_S16_LE,
++			.formats = SNDRV_PCM_FMTBIT_S16_LE |
++				   SNDRV_PCM_FMTBIT_S24_LE |
++				   SNDRV_PCM_FMTBIT_S32_LE,
+ 			.channels_min = 1,
+ 			.channels_max = 8,
+ 			.rate_min =     8000,
+@@ -470,7 +475,9 @@ static struct snd_soc_dai_driver q6dsp_audio_fe_dais[] = {
+ 			.stream_name = "Quaternary MI2S Playback",
+ 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
+ 				 SNDRV_PCM_RATE_16000,
+-			.formats = SNDRV_PCM_FMTBIT_S16_LE,
++			.formats = SNDRV_PCM_FMTBIT_S16_LE |
++				   SNDRV_PCM_FMTBIT_S24_LE |
++				   SNDRV_PCM_FMTBIT_S32_LE,
+ 			.channels_min = 1,
+ 			.channels_max = 8,
+ 			.rate_min =     8000,
+@@ -498,7 +505,9 @@ static struct snd_soc_dai_driver q6dsp_audio_fe_dais[] = {
+ 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
+ 			SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_96000 |
+ 			SNDRV_PCM_RATE_192000,
+-			.formats = SNDRV_PCM_FMTBIT_S16_LE,
++			.formats = SNDRV_PCM_FMTBIT_S16_LE |
++				   SNDRV_PCM_FMTBIT_S24_LE |
++				   SNDRV_PCM_FMTBIT_S32_LE,
+ 			.channels_min = 1,
+ 			.channels_max = 8,
+ 			.rate_min =     8000,
+diff --git a/sound/soc/qcom/qdsp6/q6routing.c b/sound/soc/qcom/qdsp6/q6routing.c
+index d076c99f1..6ff972ca0 100644
+--- a/sound/soc/qcom/qdsp6/q6routing.c
++++ b/sound/soc/qcom/qdsp6/q6routing.c
+@@ -1159,6 +1159,9 @@ static int routing_hw_params(struct snd_soc_component *component,
+ 	case SNDRV_PCM_FORMAT_S24_LE:
+ 			session->bits_per_sample = 24;
+ 		break;
++	case SNDRV_PCM_FORMAT_S32_LE:
++		session->bits_per_sample = 32;
++		break;
+ 	default:
+ 		break;
+ 	}
+-- 
+2.43.0
+
+
+From 9b42907228ec7cd97c8c19d9be7ba71c0c810150 Mon Sep 17 00:00:00 2001
+From: River Zhou <riverzhou2000@163.com>
+Date: Fri, 25 Dec 2026 05:56:29 +0800
+Subject: [PATCH 40/41] audio: use S24_LE CDC DMA BE when Q6ASM capture
+ negotiates S24_3LE
+
+---
+ sound/soc/qcom/sm8250.c | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/sound/soc/qcom/sm8250.c b/sound/soc/qcom/sm8250.c
+index 7ff8be172..9c28544ef 100644
+--- a/sound/soc/qcom/sm8250.c
++++ b/sound/soc/qcom/sm8250.c
+@@ -79,6 +79,16 @@ static int sm8250_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
+ 		 * format in; it does not remove the frontend's S24 bit. */
+ 		snd_mask_none(fmt);
+ 		snd_mask_set_format(fmt, SNDRV_PCM_FORMAT_S24_LE);
++	} else if (rtd->dai_link && rtd->dai_link->name &&
++		   (!strcmp(rtd->dai_link->name, "WCD Capture") ||
++		    !strcmp(rtd->dai_link->name, "VA Capture")) &&
++		   snd_mask_test(fmt, SNDRV_PCM_FORMAT_S24_3LE)) {
++		/* Q6ASM FE negotiated 24-bit packed PCM.  The CDC DMA BE DAI
++		 * supports S24_LE (24 bits in a 32-bit word), not S24_3LE;
++		 * switch its BE mask to S24_LE while keeping the one-channel
++		 * setup above.  S16 FE fallback keeps the old S16 BE path. */
++		snd_mask_none(fmt);
++		snd_mask_set_format(fmt, SNDRV_PCM_FORMAT_S24_LE);
+ 	} else {
+ 		snd_mask_set_format(fmt, SNDRV_PCM_FORMAT_S16_LE);
+ 	}
+-- 
+2.43.0
+
+
+From 8c63ea7213a9c497ec2ee6b0cc7b2a3c1a16857e Mon Sep 17 00:00:00 2001
+From: River Zhou <riverzhou2000@163.com>
+Date: Fri, 25 Dec 2026 06:11:05 +0800
+Subject: [PATCH 41/41] audio: prefer S24_3LE on Q6ASM playback FE (omit S32_LE
+ from DAI)
+
+---
+ sound/soc/qcom/qdsp6/q6asm-dai.c | 7 +++----
+ 1 file changed, 3 insertions(+), 4 deletions(-)
+
+diff --git a/sound/soc/qcom/qdsp6/q6asm-dai.c b/sound/soc/qcom/qdsp6/q6asm-dai.c
+index 5ad5f50ae..43e1672b2 100644
+--- a/sound/soc/qcom/qdsp6/q6asm-dai.c
++++ b/sound/soc/qcom/qdsp6/q6asm-dai.c
+@@ -113,9 +113,9 @@ static const struct snd_pcm_hardware q6asm_dai_hardware_playback = {
+ 				SNDRV_PCM_INFO_NO_REWINDS | SNDRV_PCM_INFO_SYNC_APPLPTR |
+ 				SNDRV_PCM_INFO_INTERLEAVED |
+ 				SNDRV_PCM_INFO_PAUSE | SNDRV_PCM_INFO_RESUME),
++	/* OP9R: omit S32_LE so PipeWire negotiates S24_3LE for 24-bit playback. */
+ 	.formats =              (SNDRV_PCM_FMTBIT_S16_LE |
+-				SNDRV_PCM_FMTBIT_S24_3LE |
+-				SNDRV_PCM_FMTBIT_S32_LE),
++				SNDRV_PCM_FMTBIT_S24_3LE),
+ 	.rates =                SNDRV_PCM_RATE_8000_192000,
+ 	.rate_min =             8000,
+ 	.rate_max =             192000,
+@@ -141,8 +141,7 @@ static const struct snd_pcm_hardware q6asm_dai_hardware_playback = {
+ 				  SNDRV_PCM_RATE_176400 |		\
+ 				  SNDRV_PCM_RATE_192000),		\
+ 			.formats = (SNDRV_PCM_FMTBIT_S16_LE |		\
+-				    SNDRV_PCM_FMTBIT_S24_3LE |		\
+-				    SNDRV_PCM_FMTBIT_S32_LE),		\
++				    SNDRV_PCM_FMTBIT_S24_3LE),		\
+ 			.channels_min = 1,				\
+ 			.channels_max = 8,				\
+ 			.rate_min =     8000,				\
 -- 
 2.43.0
 

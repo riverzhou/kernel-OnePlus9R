@@ -3,6 +3,14 @@
 日期：2026-12-25。基线 v142（`2656d271c`，`v142-audio-mic-baseline`）。
 本页取代 `audio-24bit-assessment.md` 中“24-bit 根因未知”的旧判断。
 
+> **执行结果（v146，已完成）**：V4/V5 补丁已回移并实测：正常 PipeWire/UCM
+> 播放/录音均为 FE `S24_3LE` → BE `S24_LE`，Q6ASM V4、API0、bps24/word24；
+> 用户确认 24-bit 1kHz、5次起停和 GNOME 声道测试正常。基线
+> `v146-audio-24bit-baseline`，详见 [audio-24bit-v146.md](audio-24bit-v146.md)。
+> 实际比计划多做了：为让 PipeWire 播严格选 S24_3LE，v145 从 FE playback 去掉了
+> S32_LE 广告；v143首次测试曾因未明原因自动重启一次，之后不再读通配 regmap
+> debugfs，v144–v146 多次24-bit播放/录音稳定；记录在该结果文档。
+
 ## 调研结论（先想清楚再动手）
 
 ### 根因已找到：V2 PCM media format 缺少 sample_word_size

@@ -35,7 +35,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 7. 真机刷写/启动必须让用户明确知道**目标分区、镜像 SHA-256、风险和回滚镜像**，并取得
    当次授权。没有授权只在本地构建/静态检查/文档工作。详细规则见 §5。
 
-## 1. 当前状态（2026-12-25，v142 音频/麦克风基线）
+## 1. 当前状态（2026-12-25，v146 音频/24-bit 基线）
 
 - **设备**：OnePlus 9R / `lemonades` / LE2100 / SM8250-AC，8GB；Bootloader 解锁，保持解锁。
   精确 605 OTA、官方 605 源码、参数审计、全部失败历史见 [docs/status.md](docs/status.md)。
@@ -43,20 +43,21 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   `51.0-2ubuntu3`、GDM `51.0-0ubuntu1.3`、Wayland；新用户 `river`。Phosh 与自编译栈已移除。
   **GDM 自动登录已关闭**（`/etc/gdm3/custom.conf` 中 `AutomaticLoginEnable=false`）：
   用户要求手动登录以解锁 keyring，自动登录也会触发 Mutter 冷启动显示问题。**不要重新打开**。
-- **内核**：`7.3.10-lemonades-bringup`，**v142**。来源是独立 WSL 树
+- **内核**：`7.3.10-lemonades-bringup`，**v146**。来源是独立 WSL 树
   `/home/river/op9r/linux`（自有 `.git`，分支 `op9r-7.3.10`，基底 v7.3.10
-  `ea5adf2e9e93`），36 个提交，HEAD **`2656d271c`**，标签 **`v142-audio-mic-baseline`**，工作树干净。
-  补丁导出在 `patches/`：`op9r-7.3.10-bringup-full.patch`（36 提交）、
-  `op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch`（34 提交）、
+  `ea5adf2e9e93`），41 个提交，HEAD **`8c63ea721`**，标签 **`v146-audio-24bit-baseline`**，工作树干净。
+  补丁导出在 `patches/`：`op9r-7.3.10-bringup-full.patch`（41 提交）、
+  `op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch`（39 提交）、
   `v135-audio-speaker.patch`（v120→v135 的 1 提交：TFA9865/原厂容器 + S24 BE +
   3.072MHz BCLK + Q6ASM S16 FE）；`v142-audio-mic.patch`（v135→v142 的 1 提交：
   audio-routing MIC BIAS/vdd-micb + DMIC pinctrl input-enable + VA Capture 1ch）；
-  `v120-dp-altmode-dynamic-pd.patch` 仍保留。
-- **当前 boot**：v142 `/dev/sde11`，SHA-256
-  `8cf3c82bd136fa9824f1e5fb44cac163e79bef886295751ce8579d30141cff8a`（29,282,304 B）；
-  Image `a825ab5cfa543514d8d48c6f93f07ce183ce58b8117eedde257edd9783de3507`，DTB
+  `v146-audio-24bit.patch`（v142→v146 的 5 提交：q6asm V4/V5 + MI2S BE 24/32 +
+  capture BE fixup + FE playback S24-only）；`v120-dp-altmode-dynamic-pd.patch` 仍保留。
+- **当前 boot**：v146 `/dev/sde11`，SHA-256
+  `816fb78cc2f99a9cf83071980704eebd60b7cf5015cfd6be916f22916a684219`（29,286,400 B）；
+  Image `0cbb7593fa9bc28007809c15a4e734c9e6f2173be743b7f7c97668da6bb1c2c1`，DTB
   `014c0d179c0aadde7e585651e21abf8d37cee0f185814fbb4e37597c6a401f91`。设备副本
-  `/root/boot-v142.img`；**回滚** `/root/boot-v135.img`（扬声器）、`/root/boot-v120.img`（动态 PD/DP 基线）、`/root/boot-v119.img`、`/root/boot-v118.img`、
+  `/root/boot-v146.img`；**回滚** `/root/boot-v142.img`（16-bit 音频+麦克风基线）、`/root/boot-v135.img`（扬声器）、`/root/boot-v120.img`（动态 PD/DP 基线）、`/root/boot-v119.img`、`/root/boot-v118.img`、
   `/root/boot-v116.img`、`/root/boot-v111.img`、`/root/boot-v110-fallback.img`。
 - **显示/GPU**：MSM DRM + DSI AMB655X 1080x2400 120Hz，S3908 触摸；Adreno 650
   Turnip Vulkan。USB‑C DP Alt Mode 外接 ViewSonic VG2781-4K **4K60**（HBR2
@@ -98,15 +99,20 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   确认**：usb_type 活动 `[C]`、MP REG00/0F=0x28、REG02=0x16、BQ 持续 Charging。
   普通 USB‑A DCP 标准上限 1.5A；USB‑C 非 PD 可 Rp 3A；PD 5V/3A 是另一档标准合约。
   不要把非 PD 无依据地直接设 3A。
-- **音频（v142 扬声器 + 麦克风已通过）**：TFA9874 C0 用 tfa9865 驱动 +
-  **原厂 605 `tfa98xx.cnt`**（rootfs 与 initramfs 都必须有）; Speaker BE S24_LE、
-  tertiary MI2S BCLK 3.072MHz、Q6ASM 前端仅 S16_LE。PipeWire/GNOME 播左 440 /
-  右 660 分别出横屏左/右，音量 10–100% 和短音起停正常，用户确认 GNOME 声道测试正常。
-  v142 补回官方 `audio-routing`（`TX DMIC1 → MIC BIAS1` 等），MIC BIAS1 捕获时 On；
-  PipeWire 1kHz 回环 RMS≈1000，12s 人声回放用户确认“清楚”。
-  **剩余**：录音开头约 6–8ms 短促满幅启动瞬态（已细查到采样级）。听筒=上方扬声器
-  （左声道已验证，无独立 Earpiece UCM）；用户无 USB-C 耳机/转接头，耳机/外接按
-  “无可用硬件”未测；见
+- **音频（v146 扬声器 + 麦克风 + 全链路 24-bit 已通过）**：TFA9874 C0 用
+  tfa9865 驱动 + **原厂 605 `tfa98xx.cnt`**（rootfs 与 initramfs 都必须有）；
+  Speaker BE S24_LE、tertiary MI2S BCLK 3.072MHz/SD1。v142 的 MIC BIAS
+  `audio-routing` 修复保留（MIC BIAS1 On、人声回放清楚）。
+  v146 回移 upstream q6asm V4/V5（API0 走 V4，bps24/word24）；正常 PipeWire/UCM
+  播放/录音 FE=**S24_3LE** → BE=**S24_LE**（Speaker/Capture 双向同时可用）。
+  24-bit `pw-record --format s24` 写出真正的24-bit packed WAV；1kHz回环、
+  5次150ms起停用户确认正常，用户再次确认 **GNOME 声道测试正常**。
+  v145 为让 PipeWire 播放选 S24_3LE，从 FE playback 格式去掉 S32_LE。
+  **剩余**：录音开头约 6–8ms 短促满幅启动瞬态（已细查到采样级）；24-bit只测
+  48k；10%在声学回环低于噪声（v135 16-bit梯度10%通过，控制路径未改）。
+  听筒=上方TFA9874扬声器（左声道已验证，无独立Earpiece UCM）；用户无USB-C
+  耳机/转接头，耳机/外接按“无可用硬件”未测；见
+  [docs/audio-24bit-v146.md](docs/audio-24bit-v146.md)、
   [docs/audio-mic-v142.md](docs/audio-mic-v142.md) 与
   [docs/audio-speaker-v135.md](docs/audio-speaker-v135.md)。
   相机、Modem 蜂窝、厂商快充 MCU 未启用。
@@ -134,14 +140,16 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
    TFA9874 容器/驱动、S24 BE + 3.072MHz BCLK + S16 FE 配方、已通过项与麦克风失败记录。
 10. [docs/audio-mic-v142.md](docs/audio-mic-v142.md) — **v142 麦克风**：MIC BIAS
     audio-routing 根因、PipeWire/UCM 实测、启动瞬态、未验证项。
+11. [docs/audio-24bit-v146.md](docs/audio-24bit-v146.md) — **v146 全链路 24-bit**：
+    Q6ASM V4/V5 根因、5个提交、实测 FE/BE 格式、24-bit WAV/回环、音量与听感。
 
 ## 3. 参考工程与本地路径
 
 - 工作区：`D:\GitHub\OnePlus9R`（Windows NTFS；Git Bash 下 `/d/GitHub/OnePlus9R`）。
 - 正式 9R 内核：WSL `/home/river/op9r/linux`（独立 `.git`，不是 Y700 worktree）。
   构建输出：`/home/river/op9r/build-bringup-clean`；out：`/home/river/op9r/out`；
-  当前产物备份 `artifacts/bringup-v142/`（`boot-v142.img` 等，artifacts 被 ignore）；
-  回滚镜像 `artifacts/bringup-v135/`、`artifacts/bringup-v120/` 仍在。
+  当前产物备份 `artifacts/bringup-v146/`（`boot-v146.img` 等，artifacts 被 ignore）；
+  回滚镜像 `artifacts/bringup-v142/`、`artifacts/bringup-v135/`、`artifacts/bringup-v120/` 仍在。
 - `D:\GitHub\linux-7.3` 是上游 v7.3.10 参考，但当前检出 **Y700 分支且有工作树改动**；
   不要在其上开发 9R，也不要清理/重置它的分支或改动。
 - 只读参考：`D:\GitHub\K40S`、`D:\GitHub\Y700`、
@@ -169,7 +177,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   （cmdline 见历史构建记录/`docs/status.md`）。
 - 所有镜像/固件/rootfs/日志放 ignored `artifacts/`（或未跟踪目录），**不提交大二进制**。
   `artifacts/` 可能含设备序列号，绝不直接 `git add -f`。
-- 内核修改后在 WSL 树提交（只 `git add` 自己的文件），打 tag（当前 `v142-audio-mic-baseline`），并用
+- 内核修改后在 WSL 树提交（只 `git add` 自己的文件），打 tag（当前 `v146-audio-24bit-baseline`），并用
   `git format-patch v7.3.10..HEAD --stdout` 更新 `patches/...full.patch`；在
   `patches/README.md` 记录来源/证据/是否构建实机运行。保持 Windows 仓库的 README/AGENTS/
   `docs/status.md` 与源码基线一致。
@@ -180,7 +188,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   modem/persist 等分区。只允许写经当次授权、已核对 hash 的 **boot 分区 `/dev/sde11`**。
 - 真机试验前必须告诉用户：目标分区、镜像 SHA-256、将改的变量、风险、回滚镜像，并取得当次授权。
   用户说“可以直接刷机”也只覆盖当时告知的试验序列；新变量/新镜像仍应再说明。
-- 写入前读回当前 boot hash 验证，写入后回读验证；保留 `/root/boot-v142.img`（当前）、`/root/boot-v135.img` 和 `/root/boot-v120.img`（回滚）、
+- 写入前读回当前 boot hash 验证，写入后回读验证；保留 `/root/boot-v146.img`（当前）、`/root/boot-v142.img`（16-bit回滚）、`/root/boot-v135.img` 和 `/root/boot-v120.img`（回滚）、
   `/root/boot-v119.img`、`/root/boot-v118.img`、`/root/boot-v116.img`、
   `/root/boot-v111.img`、`/root/boot-v110-fallback.img`。不要在未知分区或用户未确认时刷写。
 - 用 `fastboot devices` 确认设备；若进入 fastboot，`fastboot reboot` 回系统即可，**不要**顺手刷写。
@@ -199,13 +207,14 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   本文件（若事实/约束变了）、`patches/README.md` 与相关专项文档。
 - 重要失败/风险/参数冲突立即记录；不要用“应该/maybe”掩盖未验证。当前未验证项：
   USB-C OTG/host NIC（try-power-role=sink 后未复测）、12V 硬件错误位精确阈值/原理图验证、
-  长时间高负载供电、麦克风录音开头的 ~6–8ms 满幅启动瞬态、蓝牙音频/通话。
+  长时间高负载供电、麦克风录音开头的 ~6–8ms 满幅启动瞬态、蓝牙音频/通话；
+  v146只测48k/24-bit，未测其它采样率或32-bit在正常PipeWire路径。
   耳机/外接音频无可用硬件（用户确认无 USB-C 耳机/转接头）；听筒=上方扬声器。
 - 提交前 `git status`/`git diff --check`，确保无凭据、设备序列号、私人 IP、SSH 端口、MAC 等
   隐私数据误入；参考仓库许可证/来源保留。提交说明写清版本 hash、变量、证据和回滚。
 - 当前工作区（Windows 仓库）的重要提交：`c46797a`（v111 文档/补丁/Mutter）、
   `298a59c`（v116 非 PD + 12V 根因）、`d34c118`（Phosh 清理/失败教训）。
-- WSL 内核基线：HEAD `2656d271c`（tag `v142-audio-mic-baseline`），前序 `d859fe6bc`（v135）、`809e14fd2`（v120 动态 PD）、`3241bdb1a`（v119
+- WSL 内核基线：HEAD `8c63ea721`（tag `v146-audio-24bit-baseline`），前序 `2656d271c`（v142）、`d859fe6bc`（v135）、`809e14fd2`（v120 动态 PD）、`3241bdb1a`（v119
   两组 capability DTS）、`496778648`（v116 最终 DTS/MP2650，旧 tag）。
 
 ## 7. 已踩过的坑（新会话最易重复）
@@ -246,15 +255,24 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
     仅 5V/3A；无 DP → pd1 5V+9V）；`tcpm_reset_port()` 要复位到 pd0。
     不要恢复 `try-power-role=source`（v117 会 Try.SRC 抢成 source），不要把
     `op9r-pd-policy` 用户态服务装回来，也不要让显示器初始公告 9V（v116 会充放摆动）。
-13. **v135 扬声器配方不能回退**：TFA9874 必须用 `tfa9865` 驱动读原厂容器
-    （固件要在 initramfs；只放 rootfs 会 `tfa98xx.cnt -ENOENT`）、Speaker BE
-    **S24_LE** 且先清 format mask、tertiary MI2S BCLK **3.072MHz**、数据线 SD1、
-    Q6ASM FE（播放/捕获）只暴露 **S16_LE**。退回 `tfa987x`、1.536MHz、1/2 路
-    BCLK、BE S16、或让 FE 选 S24 都会无声/掉 AMPE。详见
-    [docs/audio-speaker-v135.md](docs/audio-speaker-v135.md)。
+13. **v135 扬声器+TFA 配方不能回退；v146 Q6ASM 已改24-bit**：TFA9874 必须用
+    `tfa9865` 驱动读原厂容器（固件要在 initramfs；只放 rootfs 会
+    `tfa98xx.cnt -ENOENT`）、Speaker BE **S24_LE** 且清 format mask、tertiary
+    MI2S BCLK **3.072MHz**、数据线 SD1。**v146 的 Q6ASM FE 播放/捕获目标是
+    S24_3LE（不是 S16、不是旧 S24_LE）**：须保留 upstream q6asm V4/V5 补丁、
+    q6asm-dai capture BE fixup（S24_3LE FE→S24_LE CDC DMA BE）和 v145 从
+    FE playback 去掉 S32_LE 的本地改动（让 PipeWire 选 S24）。退回旧
+    `tfa987x`/1.536MHz/1-2路BCLK/BE S16 或移除 V4/V5 会无声/掉 AMPE。
+    详见 [docs/audio-speaker-v135.md](docs/audio-speaker-v135.md) 与
+    [docs/audio-24bit-v146.md](docs/audio-24bit-v146.md)。
 14. **麦克风修复靠 `audio-routing`，不要删**：v142 把官方 `TX DMIC0..5 → MIC BIAS1/3/4`
     与 upstream `VA DMIC0/1 → vdd-micb` 写入 `&sound.audio-routing`；若只剩
     `TX SWR_DMIC0` 一条，wcd938x 的 `MIC BIAS1` 在 TX 捕获时保持 Off，麦克风录音
     只有启动瞬态后全 0。v142 还保留 dmic01 input-enable 和 VA Capture 1ch fixup。
     `active_channels_mask` 的 BIT(2) 不要改为 BIT(0)（arecord I/O error）。
     v142 仍有录音开头约 6–8ms 短促满幅瞬态（不是 0.3s），尚未修。
+15. **不要通配读取 `/sys/kernel/debug/regmap/*/registers`**：v143 的 S24_3LE
+    播放首次测试实际出声后设备自动重启一次，脚本最后还执行了这个无界通配读取并
+    卡住到20s timeout。之后 v144–v146 不再做该读取，多次 S24_3LE 播放/录音/
+    双向同时流未再重启。重启因果未证实，但按高风险操作避免；读 codec 寄存器要
+    用明确单设备文件并 timeout。详见 [docs/audio-24bit-v146.md](docs/audio-24bit-v146.md)。

@@ -1,8 +1,51 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-25 01:50（Asia/Shanghai）
+最后更新：2026-12-25 06:25（Asia/Shanghai）
 
-## 最新（2026-12-25 凌晨）：v142 麦克风恢复——补回官方 DMIC→MIC BIAS audio-routing
+## 最新（2026-12-25 06:25）：v146 全链路 24-bit 播放与录音通过
+
+- **当前 boot / 内核**：v146，`/dev/sde11` SHA-256
+  `816fb78cc2f99a9cf83071980704eebd60b7cf5015cfd6be916f22916a684219`（29,286,400 B）；
+  Image
+  `0cbb7593fa9bc28007809c15a4e734c9e6f2173be743b7f7c97668da6bb1c2c1`，DTB
+  `014c0d179c0aadde7e585651e21abf8d37cee0f185814fbb4e37597c6a401f91`。
+  WSL HEAD **`8c63ea721`**，tag **`v146-audio-24bit-baseline`**，41 commits from
+  v7.3.10；v142 的 `2656d271c` 之后新增 5 提交。回滚 `/root/boot-v142.img`
+  （16-bit 扬声器+麦克风已验证基线）、`/root/boot-v135.img`、`/root/boot-v120.img`。
+- **根因/修复**：Q6ASM 一直发 `MULTI_CHANNEL_PCM_V2`，V2 没有 `sample_word_size`，
+  DSP 按32-bit字长/MSB对齐解释24bit，而 ALSA S24_LE 是 LSB对齐 → 约 −48dB。
+  回移 Mark Brown for-7.5 已合入的 upstream `f29b683543cc`（V4/V5 + sample_word_size）
+  与 `e03e85ff7500`（MI2S BE S24/S32 + routing S32）；因本机 API0，实测走 **V4**，
+  bps24/word24、MEDIA_FMT/enc_cfg ret=0。本机额外：WCD/VA Capture 为 S24_3LE FE 时
+  CDC DMA BE 清 mask 强制 S24_LE；v145 从 FE playback 去掉 S32_LE 广告，让 PipeWire
+  不再优先 S32，而选 S24_3LE。
+- **实测（正常登录 PipeWire/UCM，v146 无诊断打印）**：
+  - 同时 `pw-play` 24bit 1kHz + `pw-record --format s24`：
+    `MultiMedia1 Playback S24_3LE 2ch` → `Speaker Playback BE S24_LE 2ch`；
+    `MultiMedia2 Capture S24_3LE 1ch` → `WCD Capture BE S24_LE 1ch`；
+    `/proc` 两方向 FE 都 `S24_3LE`，Q6ASM V4 bps24/word24 ret0，无重启。
+  - `pw-record --format s24` 文件 `mic24-v146-pw24.wav` = 432,044 B / sw=3 /
+    144000 samples @48k，1kHz 回环主峰清楚；直连 ALSA S24_3LE 播放/录音亦通过。
+    S16 回退在 v144 GDM 直连 `aplay/arecord` 返回0（`mic16-v144-fallback.wav`）；
+    v146 登录后直连 S16 因 PipeWire占用“设备忙”，不是回退损坏。
+  - 用户确认：24-bit 1kHz“声音正常”；5×150ms 24-bit 起停“听到了，声音正常”；
+    **GNOME 声道测试正常**。v145自动音量梯度：30/60/85/100% 1k幅度约
+    0.0048→0.034→0.083→0.127，无异常静音/削波；10%在该声学回环法下低于底噪
+    （v135 16-bit 10%通过，控制路径未改）。
+- **一次重启事件**：v143 首次 S24_3LE 播放听到声后设备自动重启一次；同一脚本随后
+  还有 `cat /sys/kernel/debug/regmap/*/registers`（卡到20s timeout）。无panic/
+  pstore。v144–v146 不再读该通配 debugfs，多次 S24_3LE 播放/录音/双向流均未重启；
+  因果未证实，记录为高风险操作避免。详见 [docs/audio-24bit-v146.md](audio-24bit-v146.md)。
+- **剩余**：麦克风开头 ~6–8ms 启动瞬态仍存在；仅测48k；正常PW路径不再广告S32
+  （v144直连S32曾可用，为严格24主动去掉）；听筒/耳机/蓝牙/通话/长时热同前未新增。
+- **补丁**：`patches/v146-audio-24bit.patch`（v142→v146，5 commits，SHA
+  `1fc6e161f45a3f57e5d7b61fad22a9533d2679f4fc8fc7a91f052b79d7146e9e`）；full 41
+  commits SHA `1ffbf40661b3766abddc419243441f8bf9ffd5e93e0a06d80c6db972ac96a9b6`；
+  display-series 39 commits SHA
+  `558cb00b50fc6739e9eb8b67e3b2e2117fbe87a5f022c052fc16fcb74a422cff`；
+  v7.3.10 / 4f76d7114 / v142-audio-mic-baseline apply-check 全过。
+
+## 上一基线（2026-12-25 凌晨）：v142 麦克风恢复——补回官方 DMIC→MIC BIAS audio-routing
 
 - **当前 boot / 内核**：v142，`/dev/sde11` SHA-256
   `8cf3c82bd136fa9824f1e5fb44cac163e79bef886295751ce8579d30141cff8a`（29,282,304 B）；
