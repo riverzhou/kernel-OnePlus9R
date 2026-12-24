@@ -1,7 +1,6 @@
 # Ubuntu 26.04.1 → 26.10 + GNOME 51 迁移记录（2026-12-24）
 
-状态：**迁移完成，实机运行中**；外接 USB-C 4K60 在 GNOME 下只观察到一次热插拔
-（DP altmode 成功、GNOME Primary screen 切到外接屏），尚未得到最终视觉确认。
+状态：**迁移完成，实机运行中**；**GNOME 51 外接 USB-C 4K60 已获用户目视确认。**
 设备：OnePlus 9R / lemonades，内核仍是自定义 **v110**（7.3.10-lemonades-bringup），
 not Ubuntu generic kernel。
 
@@ -73,8 +72,14 @@ not Ubuntu generic kernel。
   - gnome-shell / DING 日志在 21:09:43 显示 `Primary screen is 1`（外接屏成为 primary）；
     之后 21:09:55、21:10:02 又切回 0，可能用户反复插拔
   - 约 uptime 167.8s `VBUS off → SNK_UNATTACHED`；检查时 DP-1 已 disconnected
-- 尚**没有**在 GNOME 下拿到一次稳定插着的 Mutter DisplayConfig（DP-1 的 mode/scale）
-  和用户目视确认。因此“GNOME 外接屏是否显示/是否 4K60”尚未结案。
+- **最终验证 2026-12-24 21:12（uptime 317.63s）**：用户目视确认显示器 4K60 正常。
+  自动快照显示 `card0-DP-1 connected/enabled`，Type-C `[host] device` +
+  `source [sink]` + orientation normal；Mutter DisplayConfig 中
+  `DP-1 ViewSonic VG2781-4K` 的 `3840x2160@60.000` 为 `is-current=true`；
+  `dp_debug`: rate=540000 (HBR2), num_lanes=4, active 3840x2160, refresh=60,
+  pixel_clock=533280kHz, bpp=30。**GNOME 51 + Wayland 已解决原 Phosh 外屏黑屏**。
+- 之前 21:09 的一次热插拔曾观察到 `Primary screen is 1`、之后又回 0；现已稳定在
+  DP-1 connected/enabled 并正常工作。
 - Jets / warnings seen during hotplug：`gnome-shell: JS ERROR: Error: Argument string
   may not be null`（DING desktop icons）与
   `meta_display_get_monitor_in_fullscreen: assertion 'monitor >= 0 && monitor < n_logical_monitors' failed`；

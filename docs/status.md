@@ -1,6 +1,6 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-24 21:15（Asia/Shanghai）
+最后更新：2026-12-24 21:22（Asia/Shanghai）
 
 ## 最新：Ubuntu 26.10 + GNOME 51（2026-12-24 21:10 实机状态）
 
@@ -24,11 +24,14 @@
 - **内核仍是自定义 v110**（7.3.10-lemonades-bringup）；Ubuntu 附带 generic 内核
   7.3.0-23/7.0.0-48 未用于启动，可后置清理。v110 boot SHA
   `1125ff04cab01374488df06284a542a7883897ad515230b6e38b57661eeb3cd4` 未变。
-- **GNOME 外接屏尚未结案**：一次插入时 tcpm 进入 DP altmode、gnome-shell 日志出现
-  `Primary screen is 1`；但尚未在稳定插着状态下读取 Mutter DisplayConfig 并确认
-  可视画面/4K60。之后 DP-1 又 disconnected（用户拔下/反复插拔）。
+- **GNOME 51 外接 4K60 已验证（2026-12-24 21:12 热插拔快照）**：用户目视确认
+  4K60 正常；`/sys/class/drm/card0-DP-1` connected/enabled，Type-C host+sink；
+  Mutter DisplayConfig 中 DP-1 ViewSonic VG2781-4K 当前
+  **`3840x2160@60.000`** (`is-current=true`)；dp_debug `rate=540000 (HBR2),
+  num_lanes=4, refresh=60, pixel clock=533280kHz`。即同一 v110 内核下
+  **GNOME 51 + Wayland 外接 4K60 正常**；此前黑屏是 Phosh/Phoc 侧问题。
   完整迁移记录见 [docs/upgrade-ubuntu-2610-gnome51.md](upgrade-ubuntu-2610-gnome51.md)。
-- 待办：稳定插着外接屏下验证 GNOME 4K60；之后恢复 9R 27W PD（见
+- 剩余待办：恢复 9R 27W PD（见
   [docs/y700-pd27w-research.md](y700-pd27w-research.md)）。
 
 ## 历史基线（2026-12-24 19:52，v110，当时 Ubuntu 26.04.1 + Phosh）

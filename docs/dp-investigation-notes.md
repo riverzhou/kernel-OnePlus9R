@@ -252,6 +252,14 @@ DFP_TO_UFP_ENTER_MODE -> DP enter mode
 遗留：Sink 的 9V/12V 电源升级在 9R 上仍会 VBUS 掉电，目前只广告 5V/3A；
 这不影响 DP/4K60，但如需快充需另查 12V transition/VBUS 检测。
 
+## 最终显示栈结论（2026-12-24 21:12，GNOME 51）
+
+Ubuntu 升级到 26.10 并改用 **GNOME 51 + GDM/Wayland** 后，同一 v110 内核成功
+外接 ViewSonic VG2781-4K：Mutter DisplayConfig `DP-1 3840x2160@60.000 is-current`；
+dp_debug rate=540000 HBR2、4 lanes、refresh60、pixel533280。用户目视确认 4K60 正常。
+因此此前内核 DP connected/enabled 但黑屏是 **Phosh/Phoc 软件路径**的问题；GNOME 51
+Wayland 正常显示。Phosh 已从设备彻底移除。详见 `docs/upgrade-ubuntu-2610-gnome51.md`。
+
 ## 新基线 v110（2026-12-24，固化 v109）
 
 - v110 = v109 DP 4K60 方案 + 清理 v107 诊断 `CONFIG_DYNAMIC_DEBUG*` +
