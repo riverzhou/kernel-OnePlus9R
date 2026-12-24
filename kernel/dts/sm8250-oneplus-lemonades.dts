@@ -677,6 +677,8 @@
 
 &usb_1_qmpphy {
 	status = "okay";
+	/* Register the QMP combo PHY Type-C mux so DP Alt Mode can switch lanes. */
+	mode-switch;
 	vdda-phy-supply = <&vreg_l18a_0p92>;
 	vdda-pll-supply = <&vreg_l9a_1p2>;
 };
@@ -759,6 +761,19 @@
 			    <PDO_FIXED(9000, 3000, 0)>,
 			    <PDO_FIXED(12000, 2250, 0)>;
 
+		/*
+		 * DisplayPort Alt Mode declaration (direct child of the connector,
+		 * as in upstream qrb5165-rb5).  The 605 stock 9R provides DP through
+		 * the SM8250 USB3/DP combo PHY plus FSA4480 for SBU/AUX; there is no
+		 * NB7VPQ904M redriver on this board.
+		 */
+		altmodes {
+			displayport {
+				svid = /bits/ 16 <0xff01>;
+				vdo = <0x00001c46>;
+			};
+		};
+
 		ports {
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -775,6 +790,13 @@
 				pm8150b_ss_in: endpoint {
 					data-lanes = <0 1 2 3>;
 					remote-endpoint = <&usb_1_qmpphy_out>;
+				};
+			};
+
+			port@2 {
+				reg = <2>;
+				pm8150b_sbu_out: endpoint {
+					remote-endpoint = <&fsa4480_sbu_mux>;
 				};
 			};
 		};
@@ -1097,4 +1119,43 @@
 		opp-hz = /bits/ 64 <3187200000>;
 		opp-peak-kBps = <8368000 51609600>;
 	};
+};
+
+/*
+ * USB-C DisplayPort Alt Mode (9R stock 605 topology): SM8250 USB3/DP combo
+ * PHY -> FSA4480 for SBU/AUX.  The 605 DT enables sde_dp and the combo DP PHY;
+ * FSA4480@0x42 is on i2c15 (qupv3_se15_i2c).  Mainline support has no vendor
+ * usbpd/extcon glue; pm8150b TCPM drives the FSA4480 and QMP mode switch.
+ * 4 lanes (pin assignment C/E) give DP-only; 2 lanes (D) leave USB3 lanes.
+ */
+&i2c15 {
+	status = "okay";
+
+	typec-mux@42 {
+		compatible = "fcs,fsa4480";
+		reg = <0x42>;
+		mode-switch;
+		orientation-switch;
+
+		port {
+			fsa4480_sbu_mux: endpoint {
+				remote-endpoint = <&pm8150b_sbu_out>;
+			};
+		};
+	};
+};
+
+&mdss_dp {
+	status = "okay";
+};
+
+&mdss_dp_out {
+	/* SM8250 DP supports RBR/HBR/HBR2/HBR3; sink/cable negotiate down. */
+	link-frequencies = /bits/ 64 <1620000000 2700000000 5400000000 8100000000>;
+	data-lanes = <0 1 2 3>;
+	remote-endpoint = <&usb_1_qmpphy_dp_in>;
+};
+
+&usb_1_qmpphy_dp_in {
+	remote-endpoint = <&mdss_dp_out>;
 };

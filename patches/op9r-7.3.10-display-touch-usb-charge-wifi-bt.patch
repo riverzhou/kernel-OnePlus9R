@@ -1,7 +1,7 @@
 From 5b00df775c04df08784b3813e2de9998627c114a Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 00:05:42 +0800
-Subject: [PATCH 01/27] arm64: dts: qcom: lemonades: add MSM display, S3908
+Subject: [PATCH 01/28] arm64: dts: qcom: lemonades: add MSM display, S3908
  touch and USB3 host
 
 Adapt the display/touch patches from minhtritt1996/lemonades-linux (panel-samsung-amb655x, Synaptics S3908, DSI clock guard, optional GPU regulators, DPU LMS selection) to Linux 7.3.10. Board supplies, reset/IRQ, pinctrl and PDO/current limits come from the exact LE2100_14.0.0.605 CN01 DTB and OnePlusOSS 605 source. Remove simple-framebuffer and build MSM DRM/DSI with PM8150B TCPM, USB3 QMP PHY, VBUS regulator and common USB NIC drivers. Kernel logo is disabled.
@@ -1722,7 +1722,7 @@ index 000000000..48fdb2958
 From 7d04ceb1688b4781f1912029cc23b4adb8f76f19 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 01:10:28 +0800
-Subject: [PATCH 02/27] arm64: dts: qcom: lemonades: add safe charging, QCA6390
+Subject: [PATCH 02/28] arm64: dts: qcom: lemonades: add safe charging, QCA6390
  WiFi and Bluetooth
 
 Charging: expose BQ27541 on i2c16 and MP2650 CHG_EN gate on i2c5. The community MP2650 driver is extended with DWC3 role-switch gating (only USB_ROLE_DEVICE/sink may charge) and 95% start / 100% end; CC/CV/EOC/recharge remain in charger hardware. No charge voltage/current registers are written.
@@ -2534,7 +2534,7 @@ index 000000000..5a4023583
 From d86f072ff3e400f27ce53ad4cf8ffddf16a62db2 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 02:36:46 +0800
-Subject: [PATCH 03/27] arm64: dts: qcom: lemonades: enable PM8150 power key
+Subject: [PATCH 03/28] arm64: dts: qcom: lemonades: enable PM8150 power key
 
 Enable the mainline pm8941-pwrkey child of PM8150 PON (KEY_POWER). Build in qcom-pon and pwrkey so the weakey input device exists; tested: pressing the physical power button wakes a DPMS-blanked screen. No electrical setting is changed.
 ---
@@ -2580,7 +2580,7 @@ index 4d7a9024f..7141e5576 100644
 From acdf040e1e1ac2d93c408f48e474f164ebd80657 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 02:36:47 +0800
-Subject: [PATCH 04/27] power: supply: mp2650: apply official 605 PD input and
+Subject: [PATCH 04/28] power: supply: mp2650: apply official 605 PD input and
  fast-charge limits
 
 On the 9R the MP2650 stays at bootloader defaults REG00/REG0F=1.5A and REG02=0.3A, unlike Y700 whose SMB5 policy sets ICL/FCC from PD contract. Add a 5s policy: only with USB_ROLE_DEVICE, TCPM online, a PD contract (USB_TYPE), and BQ27541 at 16..45C, set REG00/REG0F to min(3A, CURRENT_MAX) and REG02 to the official qcom,pd_temp_normal_fastchg_current_ma=3A. Else restore probe-time boot defaults. Values derive from exact LE2100 605 kona-mtp.dtsi; float voltage is not written. Tested: 9V/3A PD, regs 0x3C/0x3C/0x3C, BQ Charging positive current.
@@ -2862,7 +2862,7 @@ index 5a4023583..8d908afc5 100644
 From 3a6b6fe9144c79c07d4ba7ae22acf2d4e8674ae0 Mon Sep 17 00:00:00 2001
 From: Jiekai He <i@seaslug.moe>
 Date: Mon, 14 Dec 2026 06:05:04 +0800
-Subject: [PATCH 05/27] usb: typec: qcom-pmic-typec: write TYPEC_MODE_CFG and
+Subject: [PATCH 05/28] usb: typec: qcom-pmic-typec: write TYPEC_MODE_CFG and
  hold CCOUT on set_cc
 
 qcom_pmic_typec_port_set_cc() computes EN_SRC_ONLY / EN_SNK_ONLY but
@@ -3021,7 +3021,7 @@ index d3523435f..08ab1e547 100644
 From 03481605e9fc1a4ee6d35782e843b435fb22c6f4 Mon Sep 17 00:00:00 2001
 From: Jiekai He <i@seaslug.moe>
 Date: Mon, 14 Dec 2026 06:05:05 +0800
-Subject: [PATCH 06/27] usb: typec: qcom-pmic-typec: fix Hard Reset frame type,
+Subject: [PATCH 06/28] usb: typec: qcom-pmic-typec: fix Hard Reset frame type,
  SIG_TX completion, and RX restart
 
 Fix three defects in qcom_pmic_typec_pdphy:
@@ -3154,7 +3154,7 @@ index 926fa017e..818768882 100644
 From 400889e7318954344fb46efa0924a0e59cce6de7 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 02:58:53 +0800
-Subject: [PATCH 07/27] arm64: dts: qcom: lemonades: enable Adreno 650 GPU and
+Subject: [PATCH 07/28] arm64: dts: qcom: lemonades: enable Adreno 650 GPU and
  a650 zap firmware
 
 ---
@@ -3197,7 +3197,7 @@ index 3a72510b5..d01d80c41 100644
 From 962e1c78bef8dc8e4e44f04db002c735edb077f7 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:20:47 +0800
-Subject: [PATCH 08/27] arm64: dts: qcom: lemonades: document 9R-signed a650
+Subject: [PATCH 08/28] arm64: dts: qcom: lemonades: document 9R-signed a650
  zap provenance
 
 ---
@@ -3234,7 +3234,7 @@ index d01d80c41..d4a35806f 100644
 From 2e32898915dc02a4f8bfe24fd911044bea8b63f8 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:20:47 +0800
-Subject: [PATCH 09/27] arm64: configs: lemonades: enable QCOM OSM L3
+Subject: [PATCH 09/28] arm64: configs: lemonades: enable QCOM OSM L3
  interconnect
 
 The OSM L3 driver was =m and not loaded; the 18590000.interconnect consumer was missing, so qcom-cpufreq-hw stayed deferred forever (Failed to find icc paths). Build it in to enable CPU DVFS and clear that deferred probe.
@@ -3259,7 +3259,7 @@ index 7141e5576..e9753f600 100644
 From fa5ca531ffbba5a6becf9e4d3ef97d8b05abc646 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:20:48 +0800
-Subject: [PATCH 10/27] Bluetooth: hci_qca: demote benign late IBS wake-ack to
+Subject: [PATCH 10/28] Bluetooth: hci_qca: demote benign late IBS wake-ack to
  debug
 
 The QCA6390 occasionally emits a stale HCI_IBS_WAKE_ACK after reaching TX_ASLEEP. It is harmless (BT scans/connects work), but BT_ERR at each boot looks like a failure. Keep the state and real wake timeout errors intact; only this late-ACK case is BT_DBG.
@@ -3291,7 +3291,7 @@ index fda05b040..67ee58ff4 100644
 From 3a346ecf696e4e32fc908f4e5324780772587f27 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:24:28 +0800
-Subject: [PATCH 11/27] arm64: dts: qcom: lemonades: add SM8250-AC 3.1872GHz
+Subject: [PATCH 11/28] arm64: dts: qcom: lemonades: add SM8250-AC 3.1872GHz
  Prime OPP
 
 The hardware LUT on this SD870/SM8250-AC reports 3187200 kHz, but upstream sm8250.dtsi stops at cpu7_opp21/3.0912GHz, so qcom-cpufreq-hw logs Voltage update failed and marks the top OPP invalid. Add cpu7_opp22 with the same 8368000/51609600 peak-bandwidth tuple used by the other SM8250-AC K40S and Y700 trees.
@@ -3328,7 +3328,7 @@ index d4a35806f..2bf64eef7 100644
 From 8ef553fbd2d7136a74f513b4dca8f15135a15169 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:45:33 +0800
-Subject: [PATCH 12/27] fix: avoid bootloader logo corruption and DSI clock
+Subject: [PATCH 12/28] fix: avoid bootloader logo corruption and DSI clock
  warnings (K40S-proven display fixes)
 
 Adapt K40S final display fixes to 9R: in dispcc-sm8250 probe, before any PLL writes assert the panel reset through TLMM SOUTH tile GPIO75 (of_iomap index 1, 0x4b004, out_bit 1; pinctrl-sm8250 table), because the bootloader logo is still scanning. Do not parent-enable an unprepared orphan in clk_core_reparent_orphans_nolock (eliminates DSI PLL lock WARN stack). Use fresh zeroed MSM_BO_SCANOUT|MSM_BO_WC fbdev GEM, not stale MSM_BO_STOLEN memory. K40S values are not copied: only behavior; reset pin is 9R GPIO75.
@@ -3474,7 +3474,7 @@ index dd6d6c507..b2d7f48b2 100644
 From acf4d7083646b037422bb3bc62ebe6b56ae9c04e Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:52:16 +0800
-Subject: [PATCH 13/27] arm64: configs: lemonades: build FUSE in (=y)
+Subject: [PATCH 13/28] arm64: configs: lemonades: build FUSE in (=y)
 
 FUSE was =m but the no-modules bring-up kernel has no modules installed, so /dev/fuse and the document portal failed (no file picker/portal documents). Build CONFIG_FUSE_FS=y so xdg-document-portal can mount its FUSE portal.
 ---
@@ -3498,7 +3498,7 @@ index e9753f600..f3f5f2ea1 100644
 From de181606e702c8259c6e25d46d63b2ab81d94067 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 04:00:47 +0800
-Subject: [PATCH 14/27] fix: align safe 605 hardware parameters and panel mode
+Subject: [PATCH 14/28] fix: align safe 605 hardware parameters and panel mode
  selector (remediation stage 1)
 
 Apply Stage 1 evidence-backed 605 alignment: MP2650 current clamp (no invented 500mA floor or 3A fallback; CHG_EN inhibited for unknown/<500mA contract), drop PCIe vddpe-3v3 L11 consumption, source PDO 5V/1.5A + SUSPEND, op-sink 15W, BT_EN drive2/pull-down, UART6 official pinctrl, I2C5 400kHz, touch reset output-low, panel connector assignment + NULL crtc guard, Landlock=y for localsearch, stale comments. Kernel boot fixes earlier v42/v43 stay.
@@ -5632,7 +5632,7 @@ index 8d908afc5..5c9766b18 100644
 From e11b44d4dc07d0500dda19dc68be424bbb9ce28c Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 04:06:19 +0800
-Subject: [PATCH 15/27] fix: use stock 120Hz panel timing and normal backlight
+Subject: [PATCH 15/28] fix: use stock 120Hz panel timing and normal backlight
  range (remediation stage 2)
 
 Per exact 605: 120Hz vfront 4/vsync 2404/2408/vtotal 2416/clock 342105 kHz; normal backlight max 2047 (default 360); trailing 53 20 + 110ms only in 60Hz branch; log computed vrefresh to prove connector assignment. Connector fix from stage 1 lets on() choose the 120Hz 0x60 0x10 command.
@@ -5718,7 +5718,7 @@ index 0afa2b04c..807d34f65 100644
 From 037134e1c30a28f18d6c21c64a13bda252d67e95 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 04:11:21 +0800
-Subject: [PATCH 16/27] fix: align panel power rails/sequence and USB3 QMP L18
+Subject: [PATCH 16/28] fix: align panel power rails/sequence and USB3 QMP L18
  to official 605 (remediation stage 3)
 
 Panel: add PM8150A L2C vout 1.28V, add vout-supply, and enable supplies one by one at official voltages/order vddio 1.8V -> vout 1.28V -> vdd 3.104-3.304V (regulator_bulk_enable is async). USB3 QMP: set L18 fixed 912mV and correct the swapped vdda-phy=L18, vdda-pll=L9 mapping per 605. Panel prepare/unprepare remains reversible/reference-counted.
@@ -7833,7 +7833,7 @@ index 807d34f65..51296064b 100644
 From 45fe7f037837316a14290e494bf52b4144c9b570 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:11:35 +0800
-Subject: [PATCH 17/27] fix: adopt Y700 safe warning/config experience,
+Subject: [PATCH 17/28] fix: adopt Y700 safe warning/config experience,
  optional pcie vddpe, and aligned Image wrapper
 
 Adopt per-file warning demotions from Y700 b8f9d98c2: UFS ICE warn->info, optional vdd-hba info->dbg, PSCI DENIED/NOT_SUPPORTED info->debug, bq27 data-memory warn->dbg. PCIe qcom: vddpe-3v3 optional via devm_regulator_get_optional (NULL absent, no dummy warning). Config from Y700 P0: RTC_DRV_PM8XXX, UCLAMP_TASK/GROUP, HIDRAW/UHID/INPUT_UINPUT, BT_LE/RFCOMM/RFCOMM_TTY/BNEP/HIDP =y. Add Y700-proven wrap_image.py: 0x180000 AArch64 trampoline to put real _text at 0xa0200000. Next boot also removes clk_ignore_unused pd_ignore_unused (consumer cleanup now).
@@ -8312,7 +8312,7 @@ index 169dbc1a7..cca1de616 100644
 From d20fb0096b854622f179e612ce3926cf47de388c Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:28:39 +0800
-Subject: [PATCH 18/27] revert: drop unsafe optional vddpe change (NULL
+Subject: [PATCH 18/28] revert: drop unsafe optional vddpe change (NULL
  regulator_enable crash)
 
 devm_regulator_get_optional returning NULL was stored in bulk_data; regulator_bulk_enable calls regulator_enable(NULL) which dereferences rdev and crashes. Restore the safe bulk request (dummy warning returns) for recovery. Keep Y700 per-file warning demotions, P0 config and wrapped aligned Image.
@@ -8389,7 +8389,7 @@ index bbfb6e937..13c172bf4 100644
 From 81d461d10c1af2445dc79ff6ebbfd623f64e1e3f Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:43:16 +0800
-Subject: [PATCH 19/27] fix: optional vddpe supply without NULL bulk enable
+Subject: [PATCH 19/28] fix: optional vddpe supply without NULL bulk enable
  (safe retry)
 
 Use normal bulk get for vdda and devm_regulator_get_optional for vddpe-3v3; bulk enable/disable count is derived from present consumers so a missing vddpe is skipped (requires no regulator_enable(NULL)). Suppresses the dummy-regulator warning for a valid 605 DT lacking vddpe.
@@ -8559,7 +8559,7 @@ index 13c172bf4..c913a9ecb 100644
 From 58637f29631ac81620d4c2d43c4915a7753e9c49 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:51:01 +0800
-Subject: [PATCH 20/27] fix: pin QCA6390 WiFi MAC to factory mail from DT
+Subject: [PATCH 20/28] fix: pin QCA6390 WiFi MAC to factory mail from DT
  local-mac-address
 
 Firmware WMI ready event gave a different 00:03:7F:12:xx:xx each boot (4C4C/7272/5959) and NM cloned-mac-address only changed the netdev address, causing WPA CONN_FAILED. Add standard local-mac-address [00 03 7f 12 6c 6c] to wifi@0; ath11k_mac_register reads it via device_get_mac_address and uses ar->mac_addr in WMI vdev-up. Value is the documented factory WiFi MAC (BT local-bd-address is its locally-administered form).
@@ -10632,7 +10632,7 @@ index 81c569868..60e1e2953 100644
 From 6f9e05cb55a9c3d17d57f60c3cfbc45c6e3765db Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 08:19:19 +0800
-Subject: [PATCH 21/27] fix: align remaining exact-605 USB2/3 and PCIe PHY
+Subject: [PATCH 21/28] fix: align remaining exact-605 USB2/3 and PCIe PHY
  tuning
 
 Use the exact LE2100 14.0.0.605 values for the USB2 HS PHY param-override fields via the mainline typed properties, the DWC3 HIRD threshold/tx-fifo-resize/LPM-erratum/sysdev flags, and the SM8250 USB3-DP and PCIe Gen3x1 QMP init tables. Add the 605 ramoops devinfo-size and finish stale DTS comments. Verified the 144 USB3 and 96 PCIe PHY writes against the stock qmp/phy sequences.
@@ -10854,7 +10854,7 @@ index 17c53ae62..6e6171741 100644
 From 525c71a93fbbfe5aee8a54c5ae044c65e6837ef1 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 08:57:15 +0800
-Subject: [PATCH 22/27] arm64: dts: qcom: lemonades: complete R10 parent
+Subject: [PATCH 22/28] arm64: dts: qcom: lemonades: complete R10 parent
  supplies
 
 Adopt the four community-consensus LDO parent groups absent from the 605 DTS: vdd-l2-l10=BOB, vdd-l1-l8=S4A, vdd-l2-l3=S8C, vdd-l7-l11=BOB. Also raise vreg_bob minimum to the exact-605 qcom,init-voltage 3312000 uV so L2A 3072 mV and L11C 3104 mV keep headroom; no other voltage/current value changes.
@@ -10930,7 +10930,7 @@ index 49e224ffc..98280eb01 100644
 From af2693ca2ea2f3b956602d91af4621fb44d6f748 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 09:11:58 +0800
-Subject: [PATCH 23/27] drm: panel-samsung-amb655x: retain initialized power
+Subject: [PATCH 23/28] drm: panel-samsung-amb655x: retain initialized power
  rails across unprepare
 
 Port the Y700 r5 s2idle resume method (patch 0064): after the first successful prepare keep the already-correct vddio/vout/vdd rails enabled across unprepare, and on resume only repeat reset + panel init. The exact-605 power-up order and voltages are unchanged; this prevents suspend-time rail disable/re-enable failures. No voltage/current values are changed.
@@ -11028,7 +11028,7 @@ index 51296064b..5263862d2 100644
 From 394e45a01f1a348a22eec00bc639607392229387 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 09:11:59 +0800
-Subject: [PATCH 24/27] power: supply: mp2650: skip charger policy I/O while
+Subject: [PATCH 24/28] power: supply: mp2650: skip charger policy I/O while
  suspended
 
 Port the suspend-safety idea of Y700 patch 0063: the periodic MP2650 policy work can run after its I2C controller is suspended. Self-rearm without touching I2C while pm_suspend_target_state != PM_SUSPEND_ON. No charging policy or register values change.
@@ -11074,7 +11074,7 @@ index 5c9766b18..412451f39 100644
 From c1606a8692a6fb66155078a46b12ffe3be18ad68 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 09:42:39 +0800
-Subject: [PATCH 25/27] arm64: dts: qcom: lemonades: drop sysdev_is_parent from
+Subject: [PATCH 25/28] arm64: dts: qcom: lemonades: drop sysdev_is_parent from
  DWC3
 
 Mainline puts iommus = <&apps_smmu 0x0 0x0> on the child dwc3 node; its qcom wrapper parent has no IOMMU mapping. linux,sysdev_is_parent made DWC3 allocate/map with the parent, producing arm-smmu context faults at g_serial connect and at every suspend/resume. Keep the child DMA master. All other 605 DWC3 properties remain.
@@ -11118,7 +11118,7 @@ index 98280eb01..6ff55bf62 100644
 From 2af252a6f3dd0a65a3c9a9f7366187a616e05539 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 10:00:19 +0800
-Subject: [PATCH 26/27] usb: dwc3: qcom: check HS-PHY L2 only for
+Subject: [PATCH 26/28] usb: dwc3: qcom: check HS-PHY L2 only for
  wakeup-capable host
 
 Adopt the fix proposed upstream by Fabricio Akio (2026-09-28, message-id 20260928-dwc3-qcom-l2-check-v1-1-43c5c6e97922@gmail.com, reviewed/acked in thread). In peripheral mode dwc3_gadget_suspend disconnects and powers the PHY off before the glue suspends, so the link never enters L2; the unconditional check logged HS-PHY not in L2 on every 9R s2idle. Only a host with wakeup enabled relies on L2 retention. Restrict the check to that case in both dwc3-qcom and dwc3-qcom-legacy; no clock/regulator/sequence change. 9R binds the legacy glue and reproduced the false warning on every s2idle before this change.
@@ -11188,7 +11188,7 @@ index ac68b4218..e0920da28 100644
 From 597f944c2b8ef58197086fff6b4524f7790066e1 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 10:08:04 +0800
-Subject: [PATCH 27/27] drm/msm/dpu: demote inactive-CRTC no-encoder query to
+Subject: [PATCH 27/28] drm/msm/dpu: demote inactive-CRTC no-encoder query to
  debug
 
 During normal screen-off / suspend transitions Phoc disables the connector and wlroots can still query vblank/scanout position briefly. dpu_crtc_get_vblank_counter() and dpu_crtc_get_scanout_position() already return 0/false when no encoder is attached but printed DRM_ERROR, producing a spurious ERROR on the 9R when suspending from an active screen. These are query paths for an inactive CRTC, not hardware faults; use DRM_DEBUG_KMS without changing any register/clock/power operation.
@@ -11218,6 +11218,2623 @@ index 42d0a529b..9cdfbd9ad 100644
  		return false;
  	}
  
+-- 
+2.43.0
+
+
+From ad765ca9dfdfdee941944a90d540b8165c8ea4fb Mon Sep 17 00:00:00 2001
+From: River Zhou <riverzhou2000@163.com>
+Date: Thu, 24 Dec 2026 10:44:18 +0800
+Subject: [PATCH 28/28] arm64: dts: qcom: lemonades: enable USB-C DisplayPort
+ alt mode
+
+Wire the stock SM8250 USB3/DP QMP combo PHY to DP: enable mdss_dp, set 4-lane HBR3-capable link frequencies, register the QMP mode switch and add the stock FSA4480@42 SBU/AUX switch on i2c15. Add the DisplayPort altmode object to the PM8150B TCPM connector and SBU port; use the standard 0x1c46 DP VDO and leave no board-specific data-lanes mapping (defaults). Build TYPEC_DP_ALTMODE and TYPEC_MUX_FSA4480 built-in.
+---
+ .../dts/qcom/sm8250-oneplus-lemonades.dts     | 2261 +++++++++--------
+ arch/arm64/configs/lemonades-bringup.config   |  330 +--
+ 2 files changed, 1327 insertions(+), 1264 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+index 6ff55bf62..835b6edea 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
++++ b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+@@ -1,1100 +1,1161 @@
+-// SPDX-License-Identifier: BSD-3-Clause
+-/*
+- * OnePlus 9R (lemonades) — conservative first-stage mainline device tree.
+- *
+- * HARDWARE PARAMETER SOURCE (highest priority per project safety rule):
+- *   - Exact official OTA LE2100_14.0.0.605(CN01): boot DTB index 15
+- *     (kona v2.1 SoC 20828) merged with DTBO entry 17 (kona MTP 20828).
+- *     See docs/device-evidence.md and artifacts/stock-14.0.0.605/dtb/.
+- *   - OnePlusOSS SM8250 u14/op9r source, devicetree project 20828.
+- *
+- * Current enabled hardware (v51): UFS, UART console, PM8150 PMIC/PON, the
+- * AMB655X DSI panel, S3908 touch, USB2/USB3 + PM8150B Type-C/PD, the MP2650
+- * charger and BQ27541 fuel gauge (role-gated; no float-voltage writes),
+- * QCA6390 Wi-Fi/Bluetooth, Adreno 650 GPU and CPU DVFS.  Audio, camera and
+- * modem are still intentionally not enabled.
+- *
+- * All board-specific numeric values come from the exact 605 OTA DTB or the
+- * exact-605 OnePlusOSS kernel/devicetree sources, and every added parameter
+- * is recorded in docs/param-audit-605.md, docs/param-remediation-605.md and
+- * docs/param-audit-round2-605.md.  Regulator bounds, not
+- * "regulator-initial-*" writes, are used; see docs/safety.md before adding
+- * any voltage, current, mode or sequencing property.
+- */
+-
+-/dts-v1/;
+-
+-#include <dt-bindings/arm/qcom,ids.h>
+-#include <dt-bindings/gpio/gpio.h>
+-#include <dt-bindings/input/input.h>
+-#include <dt-bindings/interrupt-controller/irq.h>
+-#include <dt-bindings/regulator/qcom,rpmh-regulator.h>
+-#include <dt-bindings/usb/pd.h>
+-#include "sm8250.dtsi"
+-#include "pm8150.dtsi"
+-#include "pm8150b.dtsi"
+-#include "pm8150l.dtsi"
+-
+-/*
+- * The exact stock base-15 + overlay-17 reserved-memory layout is different
+- * from upstream sm8250.dtsi. Replace the upstream carveouts which differ.
+- * Addresses/sizes: artifacts/stock-14.0.0.605/dtb/merged-15-17.dts
+- * (reserved-memory at the end of that file).
+- */
+-/delete-node/ &removed_mem;
+-/delete-node/ &camera_mem;
+-/delete-node/ &wlan_mem;
+-/delete-node/ &ipa_fw_mem;
+-/delete-node/ &ipa_gsi_mem;
+-/delete-node/ &gpu_mem;
+-/delete-node/ &npu_mem;
+-/delete-node/ &video_mem;
+-/delete-node/ &cvp_mem;
+-/delete-node/ &cdsp_mem;
+-/delete-node/ &slpi_mem;
+-/delete-node/ &adsp_mem;
+-/delete-node/ &spss_mem;
+-/delete-node/ &cdsp_secure_heap;
+-
+-/ {
+-	model = "OnePlus 9R (lemonades)";
+-	compatible = "oneplus,lemonades", "qcom,sm8250";
+-	chassis-type = "handset";
+-
+-	/*
+-	 * Match all official/working machine selectors: SM8250 v1/v2.1 revisions,
+-	 * MTP board-id 8 (used by the known-good lemonades mainline DTB), the
+-	 * official overlay-17 board-id 0x10008, and the zero fallback.  The
+-	 * oplus project IDs are the stock 20828 (0x515c) selectors from OTA
+-	 * overlay[17].  These are selector values only, not electrical parameters.
+-	 */
+-	qcom,msm-id = <QCOM_ID_SM8250 0x10000>,
+-		      <QCOM_ID_SM8250 0x20001>;
+-	qcom,board-id = <QCOM_BOARD_ID_MTP 0x0>, <0x10008 0x0>, <0x0 0x0>;
+-	oplus,dtsi_no = <0x515c>;
+-	oplus,pcb_range = <0x0 0x38>;
+-
+-	aliases {
+-		/* Same UART chosen by the reference OnePlus SM8250 mainline tree. */
+-		serial0 = &uart12;
+-	};
+-
+-	chosen {
+-		#address-cells = <2>;
+-		#size-cells = <2>;
+-		ranges;
+-
+-		stdout-path = "serial0:115200n8";
+-
+-		/*
+-		 * No simple-framebuffer node: MSM DRM/DSI owns the panel and
+-		 * msmdrmfb is the only framebuffer (Y700-style direct takeover).
+-		 * The old bootloader splash memory stays reserved so it is
+-		 * not reused while the display hardware is being handed over.
+-		 */
+-	};
+-
+-	gpio_keys: gpio-keys {
+-		compatible = "gpio-keys";
+-		label = "Volume keys";
+-		autorepeat;
+-
+-		pinctrl-names = "default";
+-		pinctrl-0 = <&volume_up_gpio>, <&volume_down_gpio>;
+-
+-		vol-up {
+-			label = "Volume Up";
+-			gpios = <&pm8150_gpios 6 GPIO_ACTIVE_LOW>;
+-			linux,input-type = <EV_KEY>;
+-			linux,code = <KEY_VOLUMEUP>;
+-			debounce-interval = <15>;
+-			linux,can-disable;
+-			wakeup-source;
+-		};
+-
+-		vol-down {
+-			label = "Volume Down";
+-			gpios = <&pm8150_gpios 7 GPIO_ACTIVE_LOW>;
+-			linux,input-type = <EV_KEY>;
+-			linux,code = <KEY_VOLUMEDOWN>;
+-			debounce-interval = <15>;
+-			linux,can-disable;
+-			wakeup-source;
+-		};
+-	};
+-
+-	/*
+-	 * Exact reserved-memory addresses from the local stock DTB (base[15] +
+-	 * overlay[17]). Don't add a region unless it is in that evidence.
+-	 */
+-	reserved-memory {
+-		removed_mem: memory@80b00000 {
+-			reg = <0x0 0x80b00000 0x0 0xcd00000>;
+-			no-map;
+-		};
+-
+-		camera_mem: memory@8dc00000 {
+-			reg = <0x0 0x8dc00000 0x0 0x500000>;
+-			no-map;
+-		};
+-
+-		wlan_mem: memory@8e100000 {
+-			reg = <0x0 0x8e100000 0x0 0x100000>;
+-			no-map;
+-		};
+-
+-		ipa_fw_mem: memory@8e200000 {
+-			reg = <0x0 0x8e200000 0x0 0x10000>;
+-			no-map;
+-		};
+-
+-		ipa_gsi_mem: memory@8e210000 {
+-			reg = <0x0 0x8e210000 0x0 0xa000>;
+-			no-map;
+-		};
+-
+-		gpu_mem: memory@8e21a000 {
+-			reg = <0x0 0x8e21a000 0x0 0x2000>;
+-			no-map;
+-		};
+-
+-		npu_mem: memory@8e300000 {
+-			reg = <0x0 0x8e300000 0x0 0x500000>;
+-			no-map;
+-		};
+-
+-		video_mem: memory@8e800000 {
+-			reg = <0x0 0x8e800000 0x0 0x500000>;
+-			no-map;
+-		};
+-
+-		cvp_mem: memory@8ed00000 {
+-			reg = <0x0 0x8ed00000 0x0 0x500000>;
+-			no-map;
+-		};
+-
+-		cdsp_mem: memory@8f200000 {
+-			reg = <0x0 0x8f200000 0x0 0x1400000>;
+-			no-map;
+-		};
+-
+-		slpi_mem: memory@90600000 {
+-			reg = <0x0 0x90600000 0x0 0x1500000>;
+-			no-map;
+-		};
+-
+-		adsp_mem: memory@91b00000 {
+-			reg = <0x0 0x91b00000 0x0 0x2500000>;
+-			no-map;
+-		};
+-
+-		spss_mem: memory@94000000 {
+-			reg = <0x0 0x94000000 0x0 0x100000>;
+-			no-map;
+-		};
+-
+-		cdsp_secure_heap: memory@94100000 {
+-			reg = <0x0 0x94100000 0x0 0x4600000>;
+-			no-map;
+-		};
+-
+-		framebuffer_mem: memory@9c000000 {
+-			reg = <0x0 0x9c000000 0x0 0x2300000>;
+-			no-map;
+-		};
+-
+-		/* Bootloader-controlled DFPS data and OnePlus kboot log regions. */
+-		dfps_data_mem: memory@9e300000 {
+-			reg = <0x0 0x9e300000 0x0 0x100000>;
+-			no-map;
+-		};
+-
+-		kboot_log_mem: memory@9fe00000 {
+-			reg = <0x0 0x9fe00000 0x0 0x200000>;
+-			no-map;
+-		};
+-
+-		ramoops: ramoops@b0000000 {
+-			compatible = "ramoops";
+-			reg = <0x0 0xb0000000 0x0 0x400000>;
+-			record-size = <0x40000>;
+-			console-size = <0x40000>;
+-			ftrace-size = <0x40000>;
+-			pmsg-size = <0x200000>;
+-			devinfo-size = <0x1000>;
+-			ecc-size = <0>;
+-		};
+-	};
+-
+-	/* Virtual parent used only to describe the RPMh regulator tree. */
+-	vph_pwr: vph-pwr-regulator {
+-		compatible = "regulator-fixed";
+-		regulator-name = "vph_pwr";
+-		regulator-min-microvolt = <3700000>;
+-		regulator-max-microvolt = <3700000>;
+-		regulator-always-on;
+-	};
+-
+-	/*
+-	 * Stock DTS models PM8150 S4 as 1.8..1.92 V, init 1.8 V. The bootloader
+-	 * already supplies the UFS VCCQ2 rail from it; represent the safe active
+-	 * 1.8 V state as fixed and let no mainline consumer raise it.
+-	 */
+-	vreg_s4a_1p8: regulator-pm8150-s4 {
+-		compatible = "regulator-fixed";
+-		regulator-name = "vreg_s4a_1p8";
+-		regulator-min-microvolt = <1800000>;
+-		regulator-max-microvolt = <1800000>;
+-		regulator-always-on;
+-		vin-supply = <&vph_pwr>;
+-	};
+-};
+-
+-&apps_rsc {
+-	regulators-0 {
+-		compatible = "qcom,pm8150-rpmh-regulators";
+-		qcom,pmic-id = "a";
+-
+-		vdd-s5-supply = <&vph_pwr>;
+-		vdd-s6-supply = <&vph_pwr>;
+-		/*
+-		 * R10 (community consensus; 605 does not model these LDO
+-		 * parents): PM8150 L2/L10 pin group is supplied by PM8150L
+-		 * BOB.  Evidence/evaluation in docs/r10-parent-supply-research.md.
+-		 */
+-		vdd-l2-l10-supply = <&vreg_bob>;
+-		vdd-l3-l4-l5-l18-supply = <&vreg_s6a>;
+-		vdd-l6-l9-supply = <&vreg_s8c>;
+-		vdd-l7-l12-l14-l15-supply = <&vreg_s5a_1p9>;
+-		vdd-l13-l16-l17-supply = <&vreg_bob>;
+-
+-		/*
+-		 * Bounds are from the exact 605 OTA.  S6/S8 are raised to the
+-		 * QCA6390 rail requirements from the 605 CNSS node (aon/dig 0.95 V,
+-		 * rfa2/rfa1p3 1.35 V) via the regulator core's apply_uV.  S5a is
+-		 * newly exposed for QCA6390 rfa1p9 using the 605 S5 range and the
+-		 * official WLAN rfa1 minimum (1.904 V is the 1.9 V PMIC step).
+-		 */
+-		vreg_s5a_1p9: smps5 {
+-			regulator-name = "vreg_s5a_1p9";
+-			regulator-min-microvolt = <1904000>;
+-			regulator-max-microvolt = <2040000>;
+-		};
+-
+-		vreg_s6a: smps6 {
+-			regulator-name = "vreg_s6a";
+-			regulator-min-microvolt = <950000>;
+-			regulator-max-microvolt = <1128000>;
+-		};
+-
+-		vreg_l5a_0p88: ldo5 {
+-			regulator-name = "vreg_l5a_0p88";
+-			regulator-min-microvolt = <880000>;
+-			regulator-max-microvolt = <880000>;
+-		};
+-
+-		vreg_l6a_1p2: ldo6 {
+-			regulator-name = "vreg_l6a_1p2";
+-			regulator-min-microvolt = <1200000>;
+-			regulator-max-microvolt = <1200000>;
+-		};
+-
+-		vreg_l9a_1p2: ldo9 {
+-			regulator-name = "vreg_l9a_1p2";
+-			regulator-min-microvolt = <1200000>;
+-			regulator-max-microvolt = <1200000>;
+-		};
+-
+-		/*
+-		 * Exact-605 OTA DTS (phandles 0x187 and 0x186) uses PM8150
+-		 * L2 at fixed 0x2ee000 (3.072 V) and L12 at fixed 0x1b7740
+-		 * (1.8 V) for the USB HS PHY vdda33/vdda18 rails.  Keep the
+-		 * bootloader voltage/mode; only the fixed bounds are stated.
+-		 * These are not charging or VBUS rails.
+-		 */
+-		vreg_l2a_3p072: ldo2 {
+-			regulator-name = "vreg_l2a_3p072";
+-			regulator-min-microvolt = <3072000>;
+-			regulator-max-microvolt = <3072000>;
+-		};
+-
+-		vreg_l12a_1p8: ldo12 {
+-			regulator-name = "vreg_l12a_1p8";
+-			regulator-min-microvolt = <1800000>;
+-			regulator-max-microvolt = <1800000>;
+-		};
+-
+-		vreg_l17a_3p0: ldo17 {
+-			regulator-name = "vreg_l17a_3p0";
+-			regulator-min-microvolt = <2496000>;
+-			regulator-max-microvolt = <3008000>;
+-		};
+-
+-		/*
+-		 * PM8150 L18 = official QMP PHY vdd-supply.  The 605 PHY
+-		 * fixes it at 912 mV (qcom,vdd-voltage-level = <0 912000
+-		 * 912000>, kona-usb.dtsi:168-170); the raw regulator range is
+-		 * 800000..920000, init 800000.  It has no other consumer, so
+-		 * constrain it to the required 912 mV like upstream sm8250
+-		 * (the regulator core's apply_uV raises it before the PHY).
+-		 */
+-		vreg_l18a_0p92: ldo18 {
+-			regulator-name = "vreg_l18a_0p92";
+-			regulator-min-microvolt = <912000>;
+-			regulator-max-microvolt = <912000>;
+-		};
+-
+-		/* Exact OTA PM8150 L13: fixed 3.008 V (touch vdd). */
+-		vreg_l13a_ts_3p0: ldo13 {
+-			regulator-name = "vreg_l13a_ts_3p0";
+-			regulator-min-microvolt = <3008000>;
+-			regulator-max-microvolt = <3008000>;
+-		};
+-
+-		/* Exact OTA PM8150 L14: range 1.65..1.88 V, init 1.8 V. */
+-		vreg_l14a_1p8: ldo14 {
+-			regulator-name = "vreg_l14a_1p8";
+-			regulator-min-microvolt = <1650000>;
+-			regulator-max-microvolt = <1880000>;
+-		};
+-	};
+-
+-	regulators-1 {
+-		compatible = "qcom,pm8150l-rpmh-regulators";
+-		qcom,pmic-id = "c";
+-
+-		vdd-s8-supply = <&vph_pwr>;
+-		vdd-bob-supply = <&vph_pwr>;
+-		/*
+-		 * R10 (community consensus; 605 does not model these LDO
+-		 * parents): PM8150L L1/L8 <- PM8150 S4A 1.8V,
+-		 * L2/L3 <- PM8150L S8C, L7/L11 <- PM8150L BOB.
+-		 * See docs/r10-parent-supply-research.md.
+-		 */
+-		vdd-l1-l8-supply = <&vreg_s4a_1p8>;
+-		vdd-l2-l3-supply = <&vreg_s8c>;
+-		vdd-l7-l11-supply = <&vreg_bob>;
+-
+-		vreg_s8c: smps8 {
+-			regulator-name = "vreg_s8c";
+-			regulator-min-microvolt = <1352000>;
+-			regulator-max-microvolt = <1400000>;
+-		};
+-
+-		/*
+-		 * Exact-605 BOB qcom,init-voltage is 3312000 uV (range
+-		 * 3008000..3960000).  Mainline has no init-voltage binding, so
+-		 * set the official initial level as the minimum.  This makes
+-		 * the regulator core's apply_uV raise the boot value (v43
+-		 * readback 3032 mV) to 3312 mV, giving the L2A (3072 mV) and
+-		 * L11C (3104 mV) community-consensus BOB children headroom.
+-		 */
+-		vreg_bob: bob {
+-			regulator-name = "vreg_bob";
+-			regulator-min-microvolt = <3312000>;
+-			regulator-max-microvolt = <3960000>;
+-		};
+-
+-		/* Exact OTA PM8150L L1: fixed 1.8 V (touch vcc). */
+-		vreg_l1c_1p8: ldo1 {
+-			regulator-name = "vreg_l1c_1p8";
+-			regulator-min-microvolt = <1800000>;
+-			regulator-max-microvolt = <1800000>;
+-		};
+-
+-		/*
+-		 * Exact OTA PM8150A L2: 1.2..1.304 V, init 1.2 V.  The 605
+-		 * panel supply table ("vout", entry@1) asks for 1.28 V; the
+-		 * panel driver applies that before enabling it.
+-		 */
+-		vreg_l2c_1p28: ldo2 {
+-			regulator-name = "vreg_l2c_1p28";
+-			regulator-min-microvolt = <1200000>;
+-			regulator-max-microvolt = <1304000>;
+-		};
+-
+-		/* Exact OTA PM8150L L11: 2.9..3.304 V, init 3.0 V (panel vdd). */
+-		vreg_l11c_3p0: ldo11 {
+-			regulator-name = "vreg_l11c_3p0";
+-			regulator-min-microvolt = <2900000>;
+-			regulator-max-microvolt = <3304000>;
+-		};
+-	};
+-};
+-
+-&pm8150_gpios {
+-	volume_up_gpio: volume-up-default-state {
+-		pins = "gpio6";
+-		function = "normal";
+-		power-source = <1>;
+-		input-enable;
+-		bias-pull-up;
+-	};
+-
+-	volume_down_gpio: volume-down-default-state {
+-		pins = "gpio7";
+-		function = "normal";
+-		power-source = <1>;
+-		input-enable;
+-		bias-pull-up;
+-	};
+-};
+-
+-/*
+- * These two 4-pin banks are reserved on SM8250 (upstream sm8250-mtp.dts and
+- * sm8250-hdk.dts both set exactly this).  Without reserving them, the generic
+- * gpiochip registration loop calls get_direction on GPIO 28 and hangs reading
+- * that TLMM register on this device.  This is an SoC GPIO-validity mask, not
+- * an electrical/timing setting; it only prevents the kernel treating the
+- * reserved pins as general-purpose GPIOs.
+- */
+-&tlmm {
+-	gpio-reserved-ranges = <28 4>, <40 4>;
+-
+-	/*
+-	 * Official OTA pmx_sde/sde_te states: panel reset TLMM GPIO75,
+-	 * panel vout enable TLMM GPIO24, TE input TLMM GPIO66 (mdp_vsync).
+-	 * Drive strengths/bias match the exact-605 DTS states.
+-	 */
+-	panel_reset_default: panel-reset-default-state {
+-		pins = "gpio75";
+-		function = "gpio";
+-		drive-strength = <8>;
+-		bias-disable;
+-	};
+-
+-	panel_reset_suspend: panel-reset-suspend-state {
+-		pins = "gpio75";
+-		function = "gpio";
+-		drive-strength = <2>;
+-		bias-pull-down;
+-	};
+-
+-	panel_vout_default: panel-vout-default-state {
+-		pins = "gpio24";
+-		function = "gpio";
+-		drive-strength = <8>;
+-		bias-disable;
+-		output-high;
+-	};
+-
+-	panel_vout_suspend: panel-vout-suspend-state {
+-		pins = "gpio24";
+-		function = "gpio";
+-		drive-strength = <2>;
+-		bias-pull-down;
+-		output-low;
+-	};
+-
+-	panel_vsync: panel-vsync-state {
+-		pins = "gpio66";
+-		function = "mdp_vsync";
+-		drive-strength = <2>;
+-		bias-pull-down;
+-	};
+-
+-	/*
+-	 * Exact-605 OTA touch pinctrl (pmx_ts_int_active_oplus and
+-	 * pmx_ts_reset_active_oplus): GPIO39 IRQ is plain GPIO drive2/bias-disable;
+-	 * GPIO38 reset is drive2/bias-disable **output-low** in both active and
+-	 * suspend1 states.  The driver still owns reset-gpios (ACTIVE_LOW).
+-	 */
+-	ts_int_default: ts-int-state {
+-		pins = "gpio39";
+-		function = "gpio";
+-		drive-strength = <2>;
+-		bias-disable;
+-	};
+-
+-	ts_reset_default: ts-reset-state {
+-		pins = "gpio38";
+-		function = "gpio";
+-		drive-strength = <2>;
+-		output-low;
+-		bias-disable;
+-	};
+-
+-	ts_int_suspend: ts-int-suspend-state {
+-		pins = "gpio39";
+-		function = "gpio";
+-		drive-strength = <2>;
+-		bias-disable;
+-	};
+-
+-	ts_reset_suspend: ts-reset-suspend-state {
+-		pins = "gpio38";
+-		function = "gpio";
+-		drive-strength = <2>;
+-		output-low;
+-		bias-disable;
+-	};
+-
+-	/*
+-	 * QCA6390 PMU enable pins.  Inactive state is GPIO low; the mainline
+-	 * pwrseq-qcom-wcn driver raises WLAN_EN (GPIO20) / BT_EN (GPIO21) for
+-	 * the requested power-up.  Drive/bias values are the 605 CNSS pinctrl
+-	 * values.
+-	 */
+-	/*
+-	 * 605 cnss_wlan_en_active: drive16/pull-up, output-high.  Keep output-low
+-	 * here as the mainline pwrseq pre-enable state (driver raises GPIO20);
+-	 * pwrseq-qcom-wcn does not use this pad state's output bit for the value.
+-	 */
+-	wlan_en_default: wlan-default-state {
+-		pins = "gpio20";
+-		function = "gpio";
+-		drive-strength = <16>;
+-		bias-pull-up;
+-		output-low;
+-	};
+-
+-	wlan_en_suspend: wlan-suspend-state {
+-		pins = "gpio20";
+-		function = "gpio";
+-		drive-strength = <2>;
+-		bias-pull-down;
+-		output-low;
+-	};
+-
+-	bt_en_default: bt-default-state {
+-		pins = "gpio21";
+-		function = "gpio";
+-		/* 605 bt_en_sleep: drive2, pull-down, output-low. */
+-		drive-strength = <2>;
+-		bias-pull-down;
+-		output-low;
+-	};
+-
+-	bt_en_suspend: bt-suspend-state {
+-		pins = "gpio21";
+-		function = "gpio";
+-		drive-strength = <2>;
+-		bias-pull-down;
+-		output-low;
+-	};
+-
+-	/* QCA6390 BT SW_CTRL, official TLMM GPIO124. */
+-	sw_ctrl: sw-ctrl-state {
+-		pins = "gpio124";
+-		function = "gpio";
+-		bias-pull-down;
+-	};
+-
+-	/* 605 kona-pinctrl qupv3_se6_4uart active states. */
+-	uart6_ctsrx: uart6-ctsrx-state {
+-		pins = "gpio16", "gpio19";
+-		function = "qup6";
+-		drive-strength = <2>;
+-		bias-disable;
+-	};
+-
+-	uart6_rts: uart6-rts-state {
+-		pins = "gpio17";
+-		function = "qup6";
+-		drive-strength = <2>;
+-		bias-pull-down;
+-	};
+-
+-	uart6_tx: uart6-tx-state {
+-		pins = "gpio18";
+-		function = "qup6";
+-		drive-strength = <2>;
+-		bias-pull-up;
+-	};
+-};
+-
+-&uart12 {
+-	status = "okay";
+-};
+-
+-/*
+- * UFS only. Supply names/rail assignments are the standard mainline SM8250
+- * mapping and agree with the official 20828 DTS: VCC=PM8150 L17 (2.496..3.008
+- * V), VCCQ=PM8150 L6 (1.2 V), VCCQ2=PM8150 S4 (1.8 V), PHY=PM8150 L5 (0.88 V)
+- * + L9 (1.2 V). Do not add *-max-microamp / initial mode writes here until
+- * they have an official-source audit; driver then leaves load/mode untouched.
+- */
+-&ufs_mem_hc {
+-	vcc-supply = <&vreg_l17a_3p0>;
+-	vccq-supply = <&vreg_l6a_1p2>;
+-	vccq2-supply = <&vreg_s4a_1p8>;
+-	status = "okay";
+-};
+-
+-&ufs_mem_phy {
+-	vdda-phy-supply = <&vreg_l5a_0p88>;
+-	vdda-pll-supply = <&vreg_l9a_1p2>;
+-	status = "okay";
+-};
+-
+-/*
+- * USB2 + USB3 SuperSpeed OTG host for an external USB Ethernet adapter.
+- *
+- * Exact-605 OTA supply evidence:
+- *   HS PHY  vdda-pll=L5 0.88 V, vdda18=L12 1.8 V, vdda33=L2 3.072 V.
+- *   QMP PHY vdd=L18 fixed 912 mV (mainline vdda-phy), core=L9 1.2 V
+- *           (mainline vdda-pll).  No DP alt-mode is enabled here.
+- *   PD PHY  vdd-pdphy=L2 3.072 V (official usb-pdphy@1700 supply 0x187).
+- *   VBUS    official qpnp-smb5.c lines 695-700: SMB5 default OTG current
+- *           limit MICRO_3PA (3 A); the mainline regulator supports 500 mA
+- *           ..3 A.  PD source/sink PDOs follow the official 605 caps
+- *           (5/9 V 3 A, 12 V 2.25 A on sink).  Charger/fuel-gauge paths stay
+- *           disabled here; the charger path is the separate MP2650 on i2c5
+- *           (role-gated, policy-constrained; see its comment below).
+- */
+-&usb_1 {
+-	status = "okay";
+-};
+-
+-&usb_1_hsphy {
+-	status = "okay";
+-	vdda-pll-supply = <&vreg_l5a_0p88>;
+-	vdda18-supply = <&vreg_l12a_1p8>;
+-	vdda33-supply = <&vreg_l2a_3p072>;
+-
+-	/*
+-	 * Exact-605 hsphy@88e3000:
+-	 *   qcom,param-override-seq       = <0x66 0x6c 0x2d 0x70 0x1c 0x74 0x00 0x78>;
+-	 *   qcom,param-override-seq-host  = <0x66 0x6c 0x2d 0x70 0x1c 0x74 0x00 0x78>;
+-	 *
+-	 * The vendor sequence writes value/offset pairs; mainline
+-	 * phy-qcom-snps-femto-v2 instead exposes the same override fields through
+-	 * the typed properties below.  Decoding the 605 bytes (proven in
+-	 * docs/param-audit-round2-605.md) gives the exact values below.  They set
+-	 * HS disconnect, squelch, amplitude, pre-emphasis, rise/fall, crossover,
+-	 * output impedance and LS/FS impedance for both host and device roles.
+-	 */
+-	qcom,hs-disconnect-bp = <1743>;
+-	qcom,squelch-detector-bp = <0>;
+-	qcom,hs-amplitude-bp = <2220>;
+-	qcom,pre-emphasis-duration-bp = <10000>;
+-	qcom,pre-emphasis-amplitude-bp = <40000>;
+-	qcom,hs-rise-fall-time-bp = <5430>;
+-	qcom,hs-crossover-voltage-microvolt = <0>;
+-	qcom,hs-output-impedance-micro-ohms = <2600000>;
+-	qcom,ls-fs-output-impedance-bp = <1310>;
+-};
+-
+-&usb_1_qmpphy {
+-	status = "okay";
+-	vdda-phy-supply = <&vreg_l18a_0p92>;
+-	vdda-pll-supply = <&vreg_l9a_1p2>;
+-};
+-
+-/*
+- * Keep mainline dwc3's dual-role OTG defaults and both HS/QMP SS phys;
+- * only add the Type-C role switch.  Do NOT force dr_mode=host here:
+- * pm8150b_typec TCPM switches the role based on CC.
+- */
+-&usb_1_dwc3 {
+-	usb-role-switch;
+-	/*
+-	 * Remaining exact-605 dwc3@a600000 properties with a mainline
+-	 * equivalent.  HIRD threshold default is 12 in mainline; the 605
+-	 * value is 0x10 (16).  tx-fifo-resize and has-lpm-erratum are
+-	 * the official boolean quirk choices.  Do NOT add
+-	 * linux,sysdev_is_parent: mainline puts iommus = <&apps_smmu 0 0>
+-	 * on this child dwc3 node, while the qcom wrapper parent has no
+-	 * iommu mapping.  Using the parent as DMA device (as the vendor
+-	 * driver could) produces arm-smmu context faults on g_serial
+-	 * connect and on every suspend/resume.  The child device is the
+-	 * correct mainline DMA master.
+-	 * snps,usb3-u1u2-disable is not a mainline binding; the inherited
+-	 * dis-u1/u2-entry and suspend quirks provide the equivalent behaviour.
+-	 * snps,disable-clk-gating has no mainline DT binding and is not
+-	 * guessed here.
+-	 */
+-	snps,hird-threshold = /bits/ 8 <0x10>;
+-	tx-fifo-resize;
+-	snps,has-lpm-erratum;
+-};
+-
+-&usb_1_dwc3_hs_out {
+-	remote-endpoint = <&pm8150b_hs_in>;
+-};
+-
+-&usb_1_qmpphy_out {
+-	remote-endpoint = <&pm8150b_ss_in>;
+-};
+-
+-&pm8150b_typec {
+-	vdd-pdphy-supply = <&vreg_l2a_3p072>;
+-	status = "okay";
+-
+-	connector {
+-		compatible = "usb-c-connector";
+-		power-role = "dual";
+-		data-role = "dual";
+-		try-power-role = "sink";
+-		self-powered;
+-		/*
+-		 * 605 has no equivalent property.  Its smallest default sink
+-		 * PDO is 5 V/3 A = 15 W (pm8150b.dtsi:263-265), so 18 W
+-		 * (a K40S value) falsely flags CAP_MISMATCH on that contract.
+-		 * Use the 15 W lower official-PDO bound.
+-		 */
+-		op-sink-microwatt = <15000000>;
+-		vbus-supply = <&pm8150b_vbus>;
+-
+-		/*
+-		 * PM8150B SMB5 default OTG limit is 3 A (official 605 source);
+-		 * sink caps are the official 605 default-sink-caps tuple:
+-		 * 5 V/3 A, 9 V/3 A, 12 V/2.25 A.  The NIC test does not
+-		 * request high-voltage PPS; no external charger path is added.
+-		 */
+-		/*
+-		 * 605 vendor default source capability is 0x36019096:
+-		 * 5 V / 1.5 A with PR_SWAP|USB_SUSP|USB_COMM|DR_SWAP
+-		 * (policy_engine.c:368; mainline bit names below).
+-		 */
+-		source-pdos = <PDO_FIXED(5000, 1500,
+-			       PDO_FIXED_DUAL_ROLE |
+-			       PDO_FIXED_SUSPEND |
+-			       PDO_FIXED_USB_COMM |
+-			       PDO_FIXED_DATA_SWAP)>;
+-		sink-pdos = <PDO_FIXED(5000, 3000,
+-			     PDO_FIXED_DUAL_ROLE |
+-			     PDO_FIXED_USB_COMM |
+-			     PDO_FIXED_DATA_SWAP)>,
+-			    <PDO_FIXED(9000, 3000, 0)>,
+-			    <PDO_FIXED(12000, 2250, 0)>;
+-
+-		ports {
+-			#address-cells = <1>;
+-			#size-cells = <0>;
+-
+-			port@0 {
+-				reg = <0>;
+-				pm8150b_hs_in: endpoint {
+-					remote-endpoint = <&usb_1_dwc3_hs_out>;
+-				};
+-			};
+-
+-			port@1 {
+-				reg = <1>;
+-				pm8150b_ss_in: endpoint {
+-					data-lanes = <0 1 2 3>;
+-					remote-endpoint = <&usb_1_qmpphy_out>;
+-				};
+-			};
+-		};
+-	};
+-};
+-
+-&pm8150b_vbus {
+-	regulator-min-microamp = <500000>;
+-	regulator-max-microamp = <3000000>;
+-	status = "okay";
+-};
+-
+-/*
+- * MSM DRM display path: MDSS -> DSI0 -> Samsung AMB655X 1080x2400 panel.
+- * This replaces the inherited simple-framebuffer entirely.  The Adreno 650
+- * (gmu/gpu nodes) is enabled below with the 9R-signed a650 zap firmware.
+- *
+- * Exact-605 OTA values:
+- *   mdss_dsi0 vdda = PM8150 L9 1.2 V
+- *   mdss_dsi0_phy vdds = PM8150 L5 0.88 V
+- *   panel vdd = PM8150L L11 (3.0 V init, 2.9..3.304 V range)
+- *   panel vddio = PM8150 L14 (1.8 V init, 1.65..1.88 V range)
+- *   reset = TLMM GPIO75 active-low; vout enable = TLMM GPIO24; TE = GPIO66
+- *   pinctrl drive/bias values follow official pmx_sde/pmx_sde_te states.
+- */
+-&mdss {
+-	status = "okay";
+-};
+-
+-&mdss_dsi0 {
+-	vdda-supply = <&vreg_l9a_1p2>;
+-	status = "okay";
+-
+-	display_panel: panel@0 {
+-		compatible = "samsung,amb655x";
+-		reg = <0>;
+-		reset-gpios = <&tlmm 75 GPIO_ACTIVE_LOW>;
+-		vddio-supply = <&vreg_l14a_1p8>;
+-		vout-supply = <&vreg_l2c_1p28>;
+-		vdd-supply = <&vreg_l11c_3p0>;
+-		pinctrl-names = "default", "sleep";
+-		pinctrl-0 = <&panel_reset_default &panel_vout_default &panel_vsync>;
+-		pinctrl-1 = <&panel_reset_suspend &panel_vout_suspend &panel_vsync>;
+-
+-		port {
+-			panel_in: endpoint {
+-				remote-endpoint = <&mdss_dsi0_out>;
+-			};
+-		};
+-	};
+-};
+-
+-&mdss_dsi0_out {
+-	data-lanes = <0 1 2 3>;
+-	remote-endpoint = <&panel_in>;
+-};
+-
+-&mdss_dsi0_phy {
+-	vdds-supply = <&vreg_l5a_0p88>;
+-	status = "okay";
+-};
+-
+-/*
+- * S3908 touchscreen on QUP1 SE5 (i2c13), official 605 values:
+- *   address 0x4b; IRQ TLMM GPIO39 level-low; reset TLMM GPIO38 active-low;
+- *   vdd 3.008 V = PM8150 L13; vcc 1.8 V = PM8150L L1.
+- * Mainline driver calls the supplies "vdd"/"vcc".
+- */
+-&i2c13 {
+-	clock-frequency = <400000>;
+-	status = "okay";
+-
+-	touchscreen@4b {
+-		compatible = "syna,s3908";
+-		reg = <0x4b>;
+-		interrupts-extended = <&tlmm 39 IRQ_TYPE_LEVEL_LOW>;
+-		reset-gpios = <&tlmm 38 GPIO_ACTIVE_LOW>;
+-		vdd-supply = <&vreg_l13a_ts_3p0>;
+-		vcc-supply = <&vreg_l1c_1p8>;
+-		pinctrl-names = "default", "sleep";
+-		pinctrl-0 = <&ts_int_default &ts_reset_default>;
+-		pinctrl-1 = <&ts_int_suspend &ts_reset_suspend>;
+-	};
+-};
+-
+-/* QUPv3 wrapper 1 contains i2c13 (SE5, a94000); default is disabled. */
+-&qupv3_id_1 {
+-	status = "okay";
+-};
+-
+-/*
+- * Charging / fuel gauge, both on exact-605 hardware:
+- *   QUP wrapper 0 -> i2c5  -> MPS MP2650 charger @ 0x5c
+- *   QUP wrapper 2 -> i2c16 -> TI BQ27541 fuel gauge @ 0x55
+- * The MP2650 driver gates CHG_EN on USB_ROLE_DEVICE, uses 95%/100% start/end
+- * thresholds, and applies the exact-605 PD-only ICL/FCC values (REG00/0F
+- * and REG02, 3000 mA, 16..45 C) with the low-contract clamp; it never writes
+- * the float-voltage register or calibration.  bq27xxx exposes the gauge
+- * capacity/voltage/temperature as power_supply "bq27541-0".
+- */
+-&qupv3_id_0 {
+-	status = "okay";
+-};
+-
+-&qupv3_id_2 {
+-	status = "okay";
+-};
+-
+-&i2c5 {
+-	/* 605 kona-mtp.dtsi:1218 qcom,clk-freq-out = <400000>. */
+-	clock-frequency = <400000>;
+-	status = "okay";
+-
+-	charger@5c {
+-		compatible = "mps,mp2650-charger";
+-		reg = <0x5c>;
+-		role-switch = <&usb_1_dwc3>;
+-	};
+-};
+-
+-&i2c16 {
+-	status = "okay";
+-
+-	fuel-gauge@55 {
+-		compatible = "ti,bq27541";
+-		reg = <0x55>;
+-	};
+-};
+-
+-/*
+- * QCA6390 Wi-Fi 6 + Bluetooth combo, power sequencing.
+- *
+- * Exact-605 CNSS supplies (phandles 0xa6..0xaa / vdd-wlan-* config):
+- *   aon/dig 0.95 V, IO 1.8 V, RFA1 1.9..2.04 V, RFA2 1.35 V, ant 1.8 V.
+- * These are the mainline pwrseq-qcom-wcn names; PMU internal LDOs follow
+- * the verified mainline/community QCA6390 binding for this board.
+- * WLAN_EN = TLMM GPIO20, BT_EN = TLMM GPIO21 (official cnss/QCA BT nodes).
+- */
+-/ {
+-	qca6390_pmu: qca6390-pmu {
+-	compatible = "qcom,qca6390-pmu";
+-	pinctrl-0 = <&bt_en_default &wlan_en_default>;
+-	pinctrl-1 = <&bt_en_suspend &wlan_en_suspend>;
+-	pinctrl-names = "default", "sleep";
+-	vddaon-supply = <&vreg_s6a>;
+-	vddpmu-supply = <&vreg_s6a>;
+-	vddrfa0p95-supply = <&vreg_s6a>;
+-	vddrfa1p3-supply = <&vreg_s8c>;
+-	vddrfa1p9-supply = <&vreg_s5a_1p9>;
+-	vddpcie1p3-supply = <&vreg_s8c>;
+-	vddpcie1p9-supply = <&vreg_s5a_1p9>;
+-	vddio-supply = <&vreg_s4a_1p8>;
+-	wlan-enable-gpios = <&tlmm 20 GPIO_ACTIVE_HIGH>;
+-	bt-enable-gpios = <&tlmm 21 GPIO_ACTIVE_HIGH>;
+-
+-	regulators {
+-		vreg_pmu_rfa_cmn: ldo0 {
+-			regulator-name = "vreg_pmu_rfa_cmn";
+-		};
+-
+-		vreg_pmu_aon_0p59: ldo1 {
+-			regulator-name = "vreg_pmu_aon_0p59";
+-		};
+-
+-		vreg_pmu_wlcx_0p8: ldo2 {
+-			regulator-name = "vreg_pmu_wlcx_0p8";
+-		};
+-
+-		vreg_pmu_wlmx_0p85: ldo3 {
+-			regulator-name = "vreg_pmu_wlmx_0p85";
+-		};
+-
+-		vreg_pmu_btcmx_0p85: ldo4 {
+-			regulator-name = "vreg_pmu_btcmx_0p85";
+-		};
+-
+-		vreg_pmu_rfa_0p8: ldo5 {
+-			regulator-name = "vreg_pmu_rfa_0p8";
+-		};
+-
+-		vreg_pmu_rfa_1p2: ldo6 {
+-			regulator-name = "vreg_pmu_rfa_1p2";
+-		};
+-
+-		vreg_pmu_rfa_1p7: ldo7 {
+-			regulator-name = "vreg_pmu_rfa_1p7";
+-		};
+-
+-		vreg_pmu_pcie_0p9: ldo8 {
+-			regulator-name = "vreg_pmu_pcie_0p9";
+-		};
+-
+-			vreg_pmu_pcie_1p8: ldo9 {
+-				regulator-name = "vreg_pmu_pcie_1p8";
+-			};
+-		};
+-	};
+-};
+-
+-/*
+- * QCA6390 Wi-Fi on PCIe0.  The 605 PCIe0 node has only the 1.2 V L9 rail
+- * (vendor name "vreg-1p8", voltage-level 1200000), the 0.88 V L5
+- * ("vreg-0p9") and the CX GDSC; there is no 3.3 V endpoint supply and no
+- * L11 consumption (kona-pcie.dtsi:46-51).  Mainline gets a dummy regulator
+- * for the absent vddpe-3v3 (regulator_get NORMAL_GET), so do not point it
+- * at L11C, which is the panel vdd rail.  perst-gpios (GPIO79) and
+- * wake-gpios (GPIO81) come from sm8250.dtsi.
+- */
+-&pcie0 {
+-	vdda-supply = <&vreg_l9a_1p2>;
+-	status = "okay";
+-};
+-
+-&pcie0_phy {
+-	vdda-phy-supply = <&vreg_l5a_0p88>;
+-	vdda-pll-supply = <&vreg_l9a_1p2>;
+-	status = "okay";
+-};
+-
+-&pcieport0 {
+-	wlan0: wifi@0 {
+-		compatible = "pci17cb,1101";
+-		reg = <0x10000 0x0 0x0 0x0 0x0>;
+-		/*
+-		 * QCA6390 firmware otherwise supplies a boot-random MAC through
+-		 * WMI (observed 00:03:7F:12:4C:4C/72:72/59:59 across boots).
+-		 * 605 WiFi MAC is 00:03:7F:12:6C:6C (the BT local-bd-address is
+-		 * its locally-administered form). ath11k_mac_register() reads this
+-		 * standard DT property via device_get_mac_address() before falling
+-		 * back to the firmware MAC, and uses it in the WMI vdev-up.
+-		 */
+-		local-mac-address = [00 03 7f 12 6c 6c];
+-		vddrfacmn-supply = <&vreg_pmu_rfa_cmn>;
+-		vddaon-supply = <&vreg_pmu_aon_0p59>;
+-		vddwlcx-supply = <&vreg_pmu_wlcx_0p8>;
+-		vddwlmx-supply = <&vreg_pmu_wlmx_0p85>;
+-		vddrfa0p8-supply = <&vreg_pmu_rfa_0p8>;
+-		vddrfa1p2-supply = <&vreg_pmu_rfa_1p2>;
+-		vddrfa1p7-supply = <&vreg_pmu_rfa_1p7>;
+-		vddpcie0p9-supply = <&vreg_pmu_pcie_0p9>;
+-		vddpcie1p8-supply = <&vreg_pmu_pcie_1p8>;
+-	};
+-};
+-
+-/*
+- * QCA6390 Bluetooth on UART6 (QUP wrapper 0 SE6, 998000).
+- * SWCTRL = TLMM GPIO124; BT_EN GPIO21 and PMU LDO supplies are shared with
+- * the qca6390_pmu node above.  hci_qca binds the serdev child by compatible.
+- */
+-&uart6 {
+-	pinctrl-0 = <&uart6_ctsrx &uart6_rts &uart6_tx>;
+-	status = "okay";
+-
+-	bluetooth {
+-		compatible = "qcom,qca6390-bt";
+-		/*
+-		 * Stock QCA6390 NVM exposes the placeholder 00:00:00:00:5A:AD;
+-		 * QCA6390 BT then fails HCI power-on.  Use a locally administered
+-		 * address derived from this device's Wi-Fi MAC (00:03:7f:12:6c:6c).
+-		 * DT local-bd-address is little-endian: display 02:03:7F:12:6C:6C.
+-		 */
+-		local-bd-address = [6c 6c 12 7f 03 02];
+-		pinctrl-names = "default";
+-		pinctrl-0 = <&sw_ctrl>;
+-		swctrl-gpios = <&tlmm 124 GPIO_ACTIVE_HIGH>;
+-		vddrfacmn-supply = <&vreg_pmu_rfa_cmn>;
+-		vddaon-supply = <&vreg_pmu_aon_0p59>;
+-		vddbtcmx-supply = <&vreg_pmu_btcmx_0p85>;
+-		vddrfa0p8-supply = <&vreg_pmu_rfa_0p8>;
+-		vddrfa1p2-supply = <&vreg_pmu_rfa_1p2>;
+-		vddrfa1p7-supply = <&vreg_pmu_rfa_1p7>;
+-	};
+-};
+-
+-/*
+- * PM8150 PON physical power key.  The mainline pm8941-pwrkey driver is already
+- * built-in (CONFIG_INPUT_PM8941_PWRKEY=y); only the child node is disabled in
+- * pm8150.dtsi.  Enabling it exposes KEY_POWER as an input device; it does not
+- * alter any PMIC voltage, current or power sequencing register.  Phosh/GSD
+- * power-button/suspend policy is configured in userspace.
+- */
+-&pon_pwrkey {
+-	status = "okay";
+-};
+-
+-/*
+- * Adreno 650 GPU (SM8250-AC).  The mainline gpu/gmu/adreno_smmu nodes are
+- * inherited from sm8250.dtsi; enable them and point zap-shader at the 9R
+- * board-signed 605 stock a650_zap.mbn (candidate from the lemonades
+- * divyam-dotfiles reference: 13964 B, SHA-256
+- * 2b0e2832c95b0fa911a121d79df5c907c231e40de27c1954a1ba74f9ec771637).
+- * Do NOT use the generic linux-firmware A650 zap here: PAS rejects it with
+- * -EINVAL on this board (K40S saw the same).  gpu_mem (0x8e21a000, 0x2000)
+- * above matches the official 605 pil_gpu_region.  GPU CX/GX power comes from
+- * the gpucc GDSCs already referenced by the mainline mmu/gmu nodes; no new
+- * regulator value is introduced here.  The official 605 kgsl node uses the
+- * same 0x06050002 chip id (Adreno 650 rev 2) and gfx supplies.
+- */
+-&gmu {
+-	status = "okay";
+-};
+-
+-&gpu {
+-	status = "okay";
+-};
+-
+-&gpu_zap_shader {
+-	firmware-name = "qcom/sm8250/a650_zap.mbn";
+-};
+-
+-/*
+- * SM8250-AC (Snapdragon 870) adds the 3.1872 GHz Prime-core OPP.  The
+- * qcom-cpufreq-hw hardware LUT reports 3187200 kHz (seen as "Voltage update
+- * failed freq=3187200" without it), while the upstream SM8250 OPP table stops
+- * at cpu7_opp21/3.0912 GHz.  K40S and Y700 (also SM8250-AC) add the same
+- * entry with the same peak-bandwidth tuple; this is the only missing OPP.
+- */
+-&cpu7_opp_table {
+-	cpu7_opp22: opp-3187200000 {
+-		opp-hz = /bits/ 64 <3187200000>;
+-		opp-peak-kBps = <8368000 51609600>;
+-	};
+-};
++// SPDX-License-Identifier: BSD-3-Clause
++/*
++ * OnePlus 9R (lemonades) — conservative first-stage mainline device tree.
++ *
++ * HARDWARE PARAMETER SOURCE (highest priority per project safety rule):
++ *   - Exact official OTA LE2100_14.0.0.605(CN01): boot DTB index 15
++ *     (kona v2.1 SoC 20828) merged with DTBO entry 17 (kona MTP 20828).
++ *     See docs/device-evidence.md and artifacts/stock-14.0.0.605/dtb/.
++ *   - OnePlusOSS SM8250 u14/op9r source, devicetree project 20828.
++ *
++ * Current enabled hardware (v51): UFS, UART console, PM8150 PMIC/PON, the
++ * AMB655X DSI panel, S3908 touch, USB2/USB3 + PM8150B Type-C/PD, the MP2650
++ * charger and BQ27541 fuel gauge (role-gated; no float-voltage writes),
++ * QCA6390 Wi-Fi/Bluetooth, Adreno 650 GPU and CPU DVFS.  Audio, camera and
++ * modem are still intentionally not enabled.
++ *
++ * All board-specific numeric values come from the exact 605 OTA DTB or the
++ * exact-605 OnePlusOSS kernel/devicetree sources, and every added parameter
++ * is recorded in docs/param-audit-605.md, docs/param-remediation-605.md and
++ * docs/param-audit-round2-605.md.  Regulator bounds, not
++ * "regulator-initial-*" writes, are used; see docs/safety.md before adding
++ * any voltage, current, mode or sequencing property.
++ */
++
++/dts-v1/;
++
++#include <dt-bindings/arm/qcom,ids.h>
++#include <dt-bindings/gpio/gpio.h>
++#include <dt-bindings/input/input.h>
++#include <dt-bindings/interrupt-controller/irq.h>
++#include <dt-bindings/regulator/qcom,rpmh-regulator.h>
++#include <dt-bindings/usb/pd.h>
++#include "sm8250.dtsi"
++#include "pm8150.dtsi"
++#include "pm8150b.dtsi"
++#include "pm8150l.dtsi"
++
++/*
++ * The exact stock base-15 + overlay-17 reserved-memory layout is different
++ * from upstream sm8250.dtsi. Replace the upstream carveouts which differ.
++ * Addresses/sizes: artifacts/stock-14.0.0.605/dtb/merged-15-17.dts
++ * (reserved-memory at the end of that file).
++ */
++/delete-node/ &removed_mem;
++/delete-node/ &camera_mem;
++/delete-node/ &wlan_mem;
++/delete-node/ &ipa_fw_mem;
++/delete-node/ &ipa_gsi_mem;
++/delete-node/ &gpu_mem;
++/delete-node/ &npu_mem;
++/delete-node/ &video_mem;
++/delete-node/ &cvp_mem;
++/delete-node/ &cdsp_mem;
++/delete-node/ &slpi_mem;
++/delete-node/ &adsp_mem;
++/delete-node/ &spss_mem;
++/delete-node/ &cdsp_secure_heap;
++
++/ {
++	model = "OnePlus 9R (lemonades)";
++	compatible = "oneplus,lemonades", "qcom,sm8250";
++	chassis-type = "handset";
++
++	/*
++	 * Match all official/working machine selectors: SM8250 v1/v2.1 revisions,
++	 * MTP board-id 8 (used by the known-good lemonades mainline DTB), the
++	 * official overlay-17 board-id 0x10008, and the zero fallback.  The
++	 * oplus project IDs are the stock 20828 (0x515c) selectors from OTA
++	 * overlay[17].  These are selector values only, not electrical parameters.
++	 */
++	qcom,msm-id = <QCOM_ID_SM8250 0x10000>,
++		      <QCOM_ID_SM8250 0x20001>;
++	qcom,board-id = <QCOM_BOARD_ID_MTP 0x0>, <0x10008 0x0>, <0x0 0x0>;
++	oplus,dtsi_no = <0x515c>;
++	oplus,pcb_range = <0x0 0x38>;
++
++	aliases {
++		/* Same UART chosen by the reference OnePlus SM8250 mainline tree. */
++		serial0 = &uart12;
++	};
++
++	chosen {
++		#address-cells = <2>;
++		#size-cells = <2>;
++		ranges;
++
++		stdout-path = "serial0:115200n8";
++
++		/*
++		 * No simple-framebuffer node: MSM DRM/DSI owns the panel and
++		 * msmdrmfb is the only framebuffer (Y700-style direct takeover).
++		 * The old bootloader splash memory stays reserved so it is
++		 * not reused while the display hardware is being handed over.
++		 */
++	};
++
++	gpio_keys: gpio-keys {
++		compatible = "gpio-keys";
++		label = "Volume keys";
++		autorepeat;
++
++		pinctrl-names = "default";
++		pinctrl-0 = <&volume_up_gpio>, <&volume_down_gpio>;
++
++		vol-up {
++			label = "Volume Up";
++			gpios = <&pm8150_gpios 6 GPIO_ACTIVE_LOW>;
++			linux,input-type = <EV_KEY>;
++			linux,code = <KEY_VOLUMEUP>;
++			debounce-interval = <15>;
++			linux,can-disable;
++			wakeup-source;
++		};
++
++		vol-down {
++			label = "Volume Down";
++			gpios = <&pm8150_gpios 7 GPIO_ACTIVE_LOW>;
++			linux,input-type = <EV_KEY>;
++			linux,code = <KEY_VOLUMEDOWN>;
++			debounce-interval = <15>;
++			linux,can-disable;
++			wakeup-source;
++		};
++	};
++
++	/*
++	 * Exact reserved-memory addresses from the local stock DTB (base[15] +
++	 * overlay[17]). Don't add a region unless it is in that evidence.
++	 */
++	reserved-memory {
++		removed_mem: memory@80b00000 {
++			reg = <0x0 0x80b00000 0x0 0xcd00000>;
++			no-map;
++		};
++
++		camera_mem: memory@8dc00000 {
++			reg = <0x0 0x8dc00000 0x0 0x500000>;
++			no-map;
++		};
++
++		wlan_mem: memory@8e100000 {
++			reg = <0x0 0x8e100000 0x0 0x100000>;
++			no-map;
++		};
++
++		ipa_fw_mem: memory@8e200000 {
++			reg = <0x0 0x8e200000 0x0 0x10000>;
++			no-map;
++		};
++
++		ipa_gsi_mem: memory@8e210000 {
++			reg = <0x0 0x8e210000 0x0 0xa000>;
++			no-map;
++		};
++
++		gpu_mem: memory@8e21a000 {
++			reg = <0x0 0x8e21a000 0x0 0x2000>;
++			no-map;
++		};
++
++		npu_mem: memory@8e300000 {
++			reg = <0x0 0x8e300000 0x0 0x500000>;
++			no-map;
++		};
++
++		video_mem: memory@8e800000 {
++			reg = <0x0 0x8e800000 0x0 0x500000>;
++			no-map;
++		};
++
++		cvp_mem: memory@8ed00000 {
++			reg = <0x0 0x8ed00000 0x0 0x500000>;
++			no-map;
++		};
++
++		cdsp_mem: memory@8f200000 {
++			reg = <0x0 0x8f200000 0x0 0x1400000>;
++			no-map;
++		};
++
++		slpi_mem: memory@90600000 {
++			reg = <0x0 0x90600000 0x0 0x1500000>;
++			no-map;
++		};
++
++		adsp_mem: memory@91b00000 {
++			reg = <0x0 0x91b00000 0x0 0x2500000>;
++			no-map;
++		};
++
++		spss_mem: memory@94000000 {
++			reg = <0x0 0x94000000 0x0 0x100000>;
++			no-map;
++		};
++
++		cdsp_secure_heap: memory@94100000 {
++			reg = <0x0 0x94100000 0x0 0x4600000>;
++			no-map;
++		};
++
++		framebuffer_mem: memory@9c000000 {
++			reg = <0x0 0x9c000000 0x0 0x2300000>;
++			no-map;
++		};
++
++		/* Bootloader-controlled DFPS data and OnePlus kboot log regions. */
++		dfps_data_mem: memory@9e300000 {
++			reg = <0x0 0x9e300000 0x0 0x100000>;
++			no-map;
++		};
++
++		kboot_log_mem: memory@9fe00000 {
++			reg = <0x0 0x9fe00000 0x0 0x200000>;
++			no-map;
++		};
++
++		ramoops: ramoops@b0000000 {
++			compatible = "ramoops";
++			reg = <0x0 0xb0000000 0x0 0x400000>;
++			record-size = <0x40000>;
++			console-size = <0x40000>;
++			ftrace-size = <0x40000>;
++			pmsg-size = <0x200000>;
++			devinfo-size = <0x1000>;
++			ecc-size = <0>;
++		};
++	};
++
++	/* Virtual parent used only to describe the RPMh regulator tree. */
++	vph_pwr: vph-pwr-regulator {
++		compatible = "regulator-fixed";
++		regulator-name = "vph_pwr";
++		regulator-min-microvolt = <3700000>;
++		regulator-max-microvolt = <3700000>;
++		regulator-always-on;
++	};
++
++	/*
++	 * Stock DTS models PM8150 S4 as 1.8..1.92 V, init 1.8 V. The bootloader
++	 * already supplies the UFS VCCQ2 rail from it; represent the safe active
++	 * 1.8 V state as fixed and let no mainline consumer raise it.
++	 */
++	vreg_s4a_1p8: regulator-pm8150-s4 {
++		compatible = "regulator-fixed";
++		regulator-name = "vreg_s4a_1p8";
++		regulator-min-microvolt = <1800000>;
++		regulator-max-microvolt = <1800000>;
++		regulator-always-on;
++		vin-supply = <&vph_pwr>;
++	};
++};
++
++&apps_rsc {
++	regulators-0 {
++		compatible = "qcom,pm8150-rpmh-regulators";
++		qcom,pmic-id = "a";
++
++		vdd-s5-supply = <&vph_pwr>;
++		vdd-s6-supply = <&vph_pwr>;
++		/*
++		 * R10 (community consensus; 605 does not model these LDO
++		 * parents): PM8150 L2/L10 pin group is supplied by PM8150L
++		 * BOB.  Evidence/evaluation in docs/r10-parent-supply-research.md.
++		 */
++		vdd-l2-l10-supply = <&vreg_bob>;
++		vdd-l3-l4-l5-l18-supply = <&vreg_s6a>;
++		vdd-l6-l9-supply = <&vreg_s8c>;
++		vdd-l7-l12-l14-l15-supply = <&vreg_s5a_1p9>;
++		vdd-l13-l16-l17-supply = <&vreg_bob>;
++
++		/*
++		 * Bounds are from the exact 605 OTA.  S6/S8 are raised to the
++		 * QCA6390 rail requirements from the 605 CNSS node (aon/dig 0.95 V,
++		 * rfa2/rfa1p3 1.35 V) via the regulator core's apply_uV.  S5a is
++		 * newly exposed for QCA6390 rfa1p9 using the 605 S5 range and the
++		 * official WLAN rfa1 minimum (1.904 V is the 1.9 V PMIC step).
++		 */
++		vreg_s5a_1p9: smps5 {
++			regulator-name = "vreg_s5a_1p9";
++			regulator-min-microvolt = <1904000>;
++			regulator-max-microvolt = <2040000>;
++		};
++
++		vreg_s6a: smps6 {
++			regulator-name = "vreg_s6a";
++			regulator-min-microvolt = <950000>;
++			regulator-max-microvolt = <1128000>;
++		};
++
++		vreg_l5a_0p88: ldo5 {
++			regulator-name = "vreg_l5a_0p88";
++			regulator-min-microvolt = <880000>;
++			regulator-max-microvolt = <880000>;
++		};
++
++		vreg_l6a_1p2: ldo6 {
++			regulator-name = "vreg_l6a_1p2";
++			regulator-min-microvolt = <1200000>;
++			regulator-max-microvolt = <1200000>;
++		};
++
++		vreg_l9a_1p2: ldo9 {
++			regulator-name = "vreg_l9a_1p2";
++			regulator-min-microvolt = <1200000>;
++			regulator-max-microvolt = <1200000>;
++		};
++
++		/*
++		 * Exact-605 OTA DTS (phandles 0x187 and 0x186) uses PM8150
++		 * L2 at fixed 0x2ee000 (3.072 V) and L12 at fixed 0x1b7740
++		 * (1.8 V) for the USB HS PHY vdda33/vdda18 rails.  Keep the
++		 * bootloader voltage/mode; only the fixed bounds are stated.
++		 * These are not charging or VBUS rails.
++		 */
++		vreg_l2a_3p072: ldo2 {
++			regulator-name = "vreg_l2a_3p072";
++			regulator-min-microvolt = <3072000>;
++			regulator-max-microvolt = <3072000>;
++		};
++
++		vreg_l12a_1p8: ldo12 {
++			regulator-name = "vreg_l12a_1p8";
++			regulator-min-microvolt = <1800000>;
++			regulator-max-microvolt = <1800000>;
++		};
++
++		vreg_l17a_3p0: ldo17 {
++			regulator-name = "vreg_l17a_3p0";
++			regulator-min-microvolt = <2496000>;
++			regulator-max-microvolt = <3008000>;
++		};
++
++		/*
++		 * PM8150 L18 = official QMP PHY vdd-supply.  The 605 PHY
++		 * fixes it at 912 mV (qcom,vdd-voltage-level = <0 912000
++		 * 912000>, kona-usb.dtsi:168-170); the raw regulator range is
++		 * 800000..920000, init 800000.  It has no other consumer, so
++		 * constrain it to the required 912 mV like upstream sm8250
++		 * (the regulator core's apply_uV raises it before the PHY).
++		 */
++		vreg_l18a_0p92: ldo18 {
++			regulator-name = "vreg_l18a_0p92";
++			regulator-min-microvolt = <912000>;
++			regulator-max-microvolt = <912000>;
++		};
++
++		/* Exact OTA PM8150 L13: fixed 3.008 V (touch vdd). */
++		vreg_l13a_ts_3p0: ldo13 {
++			regulator-name = "vreg_l13a_ts_3p0";
++			regulator-min-microvolt = <3008000>;
++			regulator-max-microvolt = <3008000>;
++		};
++
++		/* Exact OTA PM8150 L14: range 1.65..1.88 V, init 1.8 V. */
++		vreg_l14a_1p8: ldo14 {
++			regulator-name = "vreg_l14a_1p8";
++			regulator-min-microvolt = <1650000>;
++			regulator-max-microvolt = <1880000>;
++		};
++	};
++
++	regulators-1 {
++		compatible = "qcom,pm8150l-rpmh-regulators";
++		qcom,pmic-id = "c";
++
++		vdd-s8-supply = <&vph_pwr>;
++		vdd-bob-supply = <&vph_pwr>;
++		/*
++		 * R10 (community consensus; 605 does not model these LDO
++		 * parents): PM8150L L1/L8 <- PM8150 S4A 1.8V,
++		 * L2/L3 <- PM8150L S8C, L7/L11 <- PM8150L BOB.
++		 * See docs/r10-parent-supply-research.md.
++		 */
++		vdd-l1-l8-supply = <&vreg_s4a_1p8>;
++		vdd-l2-l3-supply = <&vreg_s8c>;
++		vdd-l7-l11-supply = <&vreg_bob>;
++
++		vreg_s8c: smps8 {
++			regulator-name = "vreg_s8c";
++			regulator-min-microvolt = <1352000>;
++			regulator-max-microvolt = <1400000>;
++		};
++
++		/*
++		 * Exact-605 BOB qcom,init-voltage is 3312000 uV (range
++		 * 3008000..3960000).  Mainline has no init-voltage binding, so
++		 * set the official initial level as the minimum.  This makes
++		 * the regulator core's apply_uV raise the boot value (v43
++		 * readback 3032 mV) to 3312 mV, giving the L2A (3072 mV) and
++		 * L11C (3104 mV) community-consensus BOB children headroom.
++		 */
++		vreg_bob: bob {
++			regulator-name = "vreg_bob";
++			regulator-min-microvolt = <3312000>;
++			regulator-max-microvolt = <3960000>;
++		};
++
++		/* Exact OTA PM8150L L1: fixed 1.8 V (touch vcc). */
++		vreg_l1c_1p8: ldo1 {
++			regulator-name = "vreg_l1c_1p8";
++			regulator-min-microvolt = <1800000>;
++			regulator-max-microvolt = <1800000>;
++		};
++
++		/*
++		 * Exact OTA PM8150A L2: 1.2..1.304 V, init 1.2 V.  The 605
++		 * panel supply table ("vout", entry@1) asks for 1.28 V; the
++		 * panel driver applies that before enabling it.
++		 */
++		vreg_l2c_1p28: ldo2 {
++			regulator-name = "vreg_l2c_1p28";
++			regulator-min-microvolt = <1200000>;
++			regulator-max-microvolt = <1304000>;
++		};
++
++		/* Exact OTA PM8150L L11: 2.9..3.304 V, init 3.0 V (panel vdd). */
++		vreg_l11c_3p0: ldo11 {
++			regulator-name = "vreg_l11c_3p0";
++			regulator-min-microvolt = <2900000>;
++			regulator-max-microvolt = <3304000>;
++		};
++	};
++};
++
++&pm8150_gpios {
++	volume_up_gpio: volume-up-default-state {
++		pins = "gpio6";
++		function = "normal";
++		power-source = <1>;
++		input-enable;
++		bias-pull-up;
++	};
++
++	volume_down_gpio: volume-down-default-state {
++		pins = "gpio7";
++		function = "normal";
++		power-source = <1>;
++		input-enable;
++		bias-pull-up;
++	};
++};
++
++/*
++ * These two 4-pin banks are reserved on SM8250 (upstream sm8250-mtp.dts and
++ * sm8250-hdk.dts both set exactly this).  Without reserving them, the generic
++ * gpiochip registration loop calls get_direction on GPIO 28 and hangs reading
++ * that TLMM register on this device.  This is an SoC GPIO-validity mask, not
++ * an electrical/timing setting; it only prevents the kernel treating the
++ * reserved pins as general-purpose GPIOs.
++ */
++&tlmm {
++	gpio-reserved-ranges = <28 4>, <40 4>;
++
++	/*
++	 * Official OTA pmx_sde/sde_te states: panel reset TLMM GPIO75,
++	 * panel vout enable TLMM GPIO24, TE input TLMM GPIO66 (mdp_vsync).
++	 * Drive strengths/bias match the exact-605 DTS states.
++	 */
++	panel_reset_default: panel-reset-default-state {
++		pins = "gpio75";
++		function = "gpio";
++		drive-strength = <8>;
++		bias-disable;
++	};
++
++	panel_reset_suspend: panel-reset-suspend-state {
++		pins = "gpio75";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-pull-down;
++	};
++
++	panel_vout_default: panel-vout-default-state {
++		pins = "gpio24";
++		function = "gpio";
++		drive-strength = <8>;
++		bias-disable;
++		output-high;
++	};
++
++	panel_vout_suspend: panel-vout-suspend-state {
++		pins = "gpio24";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-pull-down;
++		output-low;
++	};
++
++	panel_vsync: panel-vsync-state {
++		pins = "gpio66";
++		function = "mdp_vsync";
++		drive-strength = <2>;
++		bias-pull-down;
++	};
++
++	/*
++	 * Exact-605 OTA touch pinctrl (pmx_ts_int_active_oplus and
++	 * pmx_ts_reset_active_oplus): GPIO39 IRQ is plain GPIO drive2/bias-disable;
++	 * GPIO38 reset is drive2/bias-disable **output-low** in both active and
++	 * suspend1 states.  The driver still owns reset-gpios (ACTIVE_LOW).
++	 */
++	ts_int_default: ts-int-state {
++		pins = "gpio39";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-disable;
++	};
++
++	ts_reset_default: ts-reset-state {
++		pins = "gpio38";
++		function = "gpio";
++		drive-strength = <2>;
++		output-low;
++		bias-disable;
++	};
++
++	ts_int_suspend: ts-int-suspend-state {
++		pins = "gpio39";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-disable;
++	};
++
++	ts_reset_suspend: ts-reset-suspend-state {
++		pins = "gpio38";
++		function = "gpio";
++		drive-strength = <2>;
++		output-low;
++		bias-disable;
++	};
++
++	/*
++	 * QCA6390 PMU enable pins.  Inactive state is GPIO low; the mainline
++	 * pwrseq-qcom-wcn driver raises WLAN_EN (GPIO20) / BT_EN (GPIO21) for
++	 * the requested power-up.  Drive/bias values are the 605 CNSS pinctrl
++	 * values.
++	 */
++	/*
++	 * 605 cnss_wlan_en_active: drive16/pull-up, output-high.  Keep output-low
++	 * here as the mainline pwrseq pre-enable state (driver raises GPIO20);
++	 * pwrseq-qcom-wcn does not use this pad state's output bit for the value.
++	 */
++	wlan_en_default: wlan-default-state {
++		pins = "gpio20";
++		function = "gpio";
++		drive-strength = <16>;
++		bias-pull-up;
++		output-low;
++	};
++
++	wlan_en_suspend: wlan-suspend-state {
++		pins = "gpio20";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-pull-down;
++		output-low;
++	};
++
++	bt_en_default: bt-default-state {
++		pins = "gpio21";
++		function = "gpio";
++		/* 605 bt_en_sleep: drive2, pull-down, output-low. */
++		drive-strength = <2>;
++		bias-pull-down;
++		output-low;
++	};
++
++	bt_en_suspend: bt-suspend-state {
++		pins = "gpio21";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-pull-down;
++		output-low;
++	};
++
++	/* QCA6390 BT SW_CTRL, official TLMM GPIO124. */
++	sw_ctrl: sw-ctrl-state {
++		pins = "gpio124";
++		function = "gpio";
++		bias-pull-down;
++	};
++
++	/* 605 kona-pinctrl qupv3_se6_4uart active states. */
++	uart6_ctsrx: uart6-ctsrx-state {
++		pins = "gpio16", "gpio19";
++		function = "qup6";
++		drive-strength = <2>;
++		bias-disable;
++	};
++
++	uart6_rts: uart6-rts-state {
++		pins = "gpio17";
++		function = "qup6";
++		drive-strength = <2>;
++		bias-pull-down;
++	};
++
++	uart6_tx: uart6-tx-state {
++		pins = "gpio18";
++		function = "qup6";
++		drive-strength = <2>;
++		bias-pull-up;
++	};
++};
++
++&uart12 {
++	status = "okay";
++};
++
++/*
++ * UFS only. Supply names/rail assignments are the standard mainline SM8250
++ * mapping and agree with the official 20828 DTS: VCC=PM8150 L17 (2.496..3.008
++ * V), VCCQ=PM8150 L6 (1.2 V), VCCQ2=PM8150 S4 (1.8 V), PHY=PM8150 L5 (0.88 V)
++ * + L9 (1.2 V). Do not add *-max-microamp / initial mode writes here until
++ * they have an official-source audit; driver then leaves load/mode untouched.
++ */
++&ufs_mem_hc {
++	vcc-supply = <&vreg_l17a_3p0>;
++	vccq-supply = <&vreg_l6a_1p2>;
++	vccq2-supply = <&vreg_s4a_1p8>;
++	status = "okay";
++};
++
++&ufs_mem_phy {
++	vdda-phy-supply = <&vreg_l5a_0p88>;
++	vdda-pll-supply = <&vreg_l9a_1p2>;
++	status = "okay";
++};
++
++/*
++ * USB2 + USB3 SuperSpeed OTG host for an external USB Ethernet adapter.
++ *
++ * Exact-605 OTA supply evidence:
++ *   HS PHY  vdda-pll=L5 0.88 V, vdda18=L12 1.8 V, vdda33=L2 3.072 V.
++ *   QMP PHY vdd=L18 fixed 912 mV (mainline vdda-phy), core=L9 1.2 V
++ *           (mainline vdda-pll).  No DP alt-mode is enabled here.
++ *   PD PHY  vdd-pdphy=L2 3.072 V (official usb-pdphy@1700 supply 0x187).
++ *   VBUS    official qpnp-smb5.c lines 695-700: SMB5 default OTG current
++ *           limit MICRO_3PA (3 A); the mainline regulator supports 500 mA
++ *           ..3 A.  PD source/sink PDOs follow the official 605 caps
++ *           (5/9 V 3 A, 12 V 2.25 A on sink).  Charger/fuel-gauge paths stay
++ *           disabled here; the charger path is the separate MP2650 on i2c5
++ *           (role-gated, policy-constrained; see its comment below).
++ */
++&usb_1 {
++	status = "okay";
++};
++
++&usb_1_hsphy {
++	status = "okay";
++	vdda-pll-supply = <&vreg_l5a_0p88>;
++	vdda18-supply = <&vreg_l12a_1p8>;
++	vdda33-supply = <&vreg_l2a_3p072>;
++
++	/*
++	 * Exact-605 hsphy@88e3000:
++	 *   qcom,param-override-seq       = <0x66 0x6c 0x2d 0x70 0x1c 0x74 0x00 0x78>;
++	 *   qcom,param-override-seq-host  = <0x66 0x6c 0x2d 0x70 0x1c 0x74 0x00 0x78>;
++	 *
++	 * The vendor sequence writes value/offset pairs; mainline
++	 * phy-qcom-snps-femto-v2 instead exposes the same override fields through
++	 * the typed properties below.  Decoding the 605 bytes (proven in
++	 * docs/param-audit-round2-605.md) gives the exact values below.  They set
++	 * HS disconnect, squelch, amplitude, pre-emphasis, rise/fall, crossover,
++	 * output impedance and LS/FS impedance for both host and device roles.
++	 */
++	qcom,hs-disconnect-bp = <1743>;
++	qcom,squelch-detector-bp = <0>;
++	qcom,hs-amplitude-bp = <2220>;
++	qcom,pre-emphasis-duration-bp = <10000>;
++	qcom,pre-emphasis-amplitude-bp = <40000>;
++	qcom,hs-rise-fall-time-bp = <5430>;
++	qcom,hs-crossover-voltage-microvolt = <0>;
++	qcom,hs-output-impedance-micro-ohms = <2600000>;
++	qcom,ls-fs-output-impedance-bp = <1310>;
++};
++
++&usb_1_qmpphy {
++	status = "okay";
++	/* Register the QMP combo PHY Type-C mux so DP Alt Mode can switch lanes. */
++	mode-switch;
++	vdda-phy-supply = <&vreg_l18a_0p92>;
++	vdda-pll-supply = <&vreg_l9a_1p2>;
++};
++
++/*
++ * Keep mainline dwc3's dual-role OTG defaults and both HS/QMP SS phys;
++ * only add the Type-C role switch.  Do NOT force dr_mode=host here:
++ * pm8150b_typec TCPM switches the role based on CC.
++ */
++&usb_1_dwc3 {
++	usb-role-switch;
++	/*
++	 * Remaining exact-605 dwc3@a600000 properties with a mainline
++	 * equivalent.  HIRD threshold default is 12 in mainline; the 605
++	 * value is 0x10 (16).  tx-fifo-resize and has-lpm-erratum are
++	 * the official boolean quirk choices.  Do NOT add
++	 * linux,sysdev_is_parent: mainline puts iommus = <&apps_smmu 0 0>
++	 * on this child dwc3 node, while the qcom wrapper parent has no
++	 * iommu mapping.  Using the parent as DMA device (as the vendor
++	 * driver could) produces arm-smmu context faults on g_serial
++	 * connect and on every suspend/resume.  The child device is the
++	 * correct mainline DMA master.
++	 * snps,usb3-u1u2-disable is not a mainline binding; the inherited
++	 * dis-u1/u2-entry and suspend quirks provide the equivalent behaviour.
++	 * snps,disable-clk-gating has no mainline DT binding and is not
++	 * guessed here.
++	 */
++	snps,hird-threshold = /bits/ 8 <0x10>;
++	tx-fifo-resize;
++	snps,has-lpm-erratum;
++};
++
++&usb_1_dwc3_hs_out {
++	remote-endpoint = <&pm8150b_hs_in>;
++};
++
++&usb_1_qmpphy_out {
++	remote-endpoint = <&pm8150b_ss_in>;
++};
++
++&pm8150b_typec {
++	vdd-pdphy-supply = <&vreg_l2a_3p072>;
++	status = "okay";
++
++	connector {
++		compatible = "usb-c-connector";
++		power-role = "dual";
++		data-role = "dual";
++		try-power-role = "sink";
++		self-powered;
++		/*
++		 * 605 has no equivalent property.  Its smallest default sink
++		 * PDO is 5 V/3 A = 15 W (pm8150b.dtsi:263-265), so 18 W
++		 * (a K40S value) falsely flags CAP_MISMATCH on that contract.
++		 * Use the 15 W lower official-PDO bound.
++		 */
++		op-sink-microwatt = <15000000>;
++		vbus-supply = <&pm8150b_vbus>;
++
++		/*
++		 * PM8150B SMB5 default OTG limit is 3 A (official 605 source);
++		 * sink caps are the official 605 default-sink-caps tuple:
++		 * 5 V/3 A, 9 V/3 A, 12 V/2.25 A.  The NIC test does not
++		 * request high-voltage PPS; no external charger path is added.
++		 */
++		/*
++		 * 605 vendor default source capability is 0x36019096:
++		 * 5 V / 1.5 A with PR_SWAP|USB_SUSP|USB_COMM|DR_SWAP
++		 * (policy_engine.c:368; mainline bit names below).
++		 */
++		source-pdos = <PDO_FIXED(5000, 1500,
++			       PDO_FIXED_DUAL_ROLE |
++			       PDO_FIXED_SUSPEND |
++			       PDO_FIXED_USB_COMM |
++			       PDO_FIXED_DATA_SWAP)>;
++		sink-pdos = <PDO_FIXED(5000, 3000,
++			     PDO_FIXED_DUAL_ROLE |
++			     PDO_FIXED_USB_COMM |
++			     PDO_FIXED_DATA_SWAP)>,
++			    <PDO_FIXED(9000, 3000, 0)>,
++			    <PDO_FIXED(12000, 2250, 0)>;
++
++		/*
++		 * DisplayPort Alt Mode declaration (direct child of the connector,
++		 * as in upstream qrb5165-rb5).  The 605 stock 9R provides DP through
++		 * the SM8250 USB3/DP combo PHY plus FSA4480 for SBU/AUX; there is no
++		 * NB7VPQ904M redriver on this board.
++		 */
++		altmodes {
++			displayport {
++				svid = /bits/ 16 <0xff01>;
++				vdo = <0x00001c46>;
++			};
++		};
++
++		ports {
++			#address-cells = <1>;
++			#size-cells = <0>;
++
++			port@0 {
++				reg = <0>;
++				pm8150b_hs_in: endpoint {
++					remote-endpoint = <&usb_1_dwc3_hs_out>;
++				};
++			};
++
++			port@1 {
++				reg = <1>;
++				pm8150b_ss_in: endpoint {
++					data-lanes = <0 1 2 3>;
++					remote-endpoint = <&usb_1_qmpphy_out>;
++				};
++			};
++
++			port@2 {
++				reg = <2>;
++				pm8150b_sbu_out: endpoint {
++					remote-endpoint = <&fsa4480_sbu_mux>;
++				};
++			};
++		};
++	};
++};
++
++&pm8150b_vbus {
++	regulator-min-microamp = <500000>;
++	regulator-max-microamp = <3000000>;
++	status = "okay";
++};
++
++/*
++ * MSM DRM display path: MDSS -> DSI0 -> Samsung AMB655X 1080x2400 panel.
++ * This replaces the inherited simple-framebuffer entirely.  The Adreno 650
++ * (gmu/gpu nodes) is enabled below with the 9R-signed a650 zap firmware.
++ *
++ * Exact-605 OTA values:
++ *   mdss_dsi0 vdda = PM8150 L9 1.2 V
++ *   mdss_dsi0_phy vdds = PM8150 L5 0.88 V
++ *   panel vdd = PM8150L L11 (3.0 V init, 2.9..3.304 V range)
++ *   panel vddio = PM8150 L14 (1.8 V init, 1.65..1.88 V range)
++ *   reset = TLMM GPIO75 active-low; vout enable = TLMM GPIO24; TE = GPIO66
++ *   pinctrl drive/bias values follow official pmx_sde/pmx_sde_te states.
++ */
++&mdss {
++	status = "okay";
++};
++
++&mdss_dsi0 {
++	vdda-supply = <&vreg_l9a_1p2>;
++	status = "okay";
++
++	display_panel: panel@0 {
++		compatible = "samsung,amb655x";
++		reg = <0>;
++		reset-gpios = <&tlmm 75 GPIO_ACTIVE_LOW>;
++		vddio-supply = <&vreg_l14a_1p8>;
++		vout-supply = <&vreg_l2c_1p28>;
++		vdd-supply = <&vreg_l11c_3p0>;
++		pinctrl-names = "default", "sleep";
++		pinctrl-0 = <&panel_reset_default &panel_vout_default &panel_vsync>;
++		pinctrl-1 = <&panel_reset_suspend &panel_vout_suspend &panel_vsync>;
++
++		port {
++			panel_in: endpoint {
++				remote-endpoint = <&mdss_dsi0_out>;
++			};
++		};
++	};
++};
++
++&mdss_dsi0_out {
++	data-lanes = <0 1 2 3>;
++	remote-endpoint = <&panel_in>;
++};
++
++&mdss_dsi0_phy {
++	vdds-supply = <&vreg_l5a_0p88>;
++	status = "okay";
++};
++
++/*
++ * S3908 touchscreen on QUP1 SE5 (i2c13), official 605 values:
++ *   address 0x4b; IRQ TLMM GPIO39 level-low; reset TLMM GPIO38 active-low;
++ *   vdd 3.008 V = PM8150 L13; vcc 1.8 V = PM8150L L1.
++ * Mainline driver calls the supplies "vdd"/"vcc".
++ */
++&i2c13 {
++	clock-frequency = <400000>;
++	status = "okay";
++
++	touchscreen@4b {
++		compatible = "syna,s3908";
++		reg = <0x4b>;
++		interrupts-extended = <&tlmm 39 IRQ_TYPE_LEVEL_LOW>;
++		reset-gpios = <&tlmm 38 GPIO_ACTIVE_LOW>;
++		vdd-supply = <&vreg_l13a_ts_3p0>;
++		vcc-supply = <&vreg_l1c_1p8>;
++		pinctrl-names = "default", "sleep";
++		pinctrl-0 = <&ts_int_default &ts_reset_default>;
++		pinctrl-1 = <&ts_int_suspend &ts_reset_suspend>;
++	};
++};
++
++/* QUPv3 wrapper 1 contains i2c13 (SE5, a94000); default is disabled. */
++&qupv3_id_1 {
++	status = "okay";
++};
++
++/*
++ * Charging / fuel gauge, both on exact-605 hardware:
++ *   QUP wrapper 0 -> i2c5  -> MPS MP2650 charger @ 0x5c
++ *   QUP wrapper 2 -> i2c16 -> TI BQ27541 fuel gauge @ 0x55
++ * The MP2650 driver gates CHG_EN on USB_ROLE_DEVICE, uses 95%/100% start/end
++ * thresholds, and applies the exact-605 PD-only ICL/FCC values (REG00/0F
++ * and REG02, 3000 mA, 16..45 C) with the low-contract clamp; it never writes
++ * the float-voltage register or calibration.  bq27xxx exposes the gauge
++ * capacity/voltage/temperature as power_supply "bq27541-0".
++ */
++&qupv3_id_0 {
++	status = "okay";
++};
++
++&qupv3_id_2 {
++	status = "okay";
++};
++
++&i2c5 {
++	/* 605 kona-mtp.dtsi:1218 qcom,clk-freq-out = <400000>. */
++	clock-frequency = <400000>;
++	status = "okay";
++
++	charger@5c {
++		compatible = "mps,mp2650-charger";
++		reg = <0x5c>;
++		role-switch = <&usb_1_dwc3>;
++	};
++};
++
++&i2c16 {
++	status = "okay";
++
++	fuel-gauge@55 {
++		compatible = "ti,bq27541";
++		reg = <0x55>;
++	};
++};
++
++/*
++ * QCA6390 Wi-Fi 6 + Bluetooth combo, power sequencing.
++ *
++ * Exact-605 CNSS supplies (phandles 0xa6..0xaa / vdd-wlan-* config):
++ *   aon/dig 0.95 V, IO 1.8 V, RFA1 1.9..2.04 V, RFA2 1.35 V, ant 1.8 V.
++ * These are the mainline pwrseq-qcom-wcn names; PMU internal LDOs follow
++ * the verified mainline/community QCA6390 binding for this board.
++ * WLAN_EN = TLMM GPIO20, BT_EN = TLMM GPIO21 (official cnss/QCA BT nodes).
++ */
++/ {
++	qca6390_pmu: qca6390-pmu {
++	compatible = "qcom,qca6390-pmu";
++	pinctrl-0 = <&bt_en_default &wlan_en_default>;
++	pinctrl-1 = <&bt_en_suspend &wlan_en_suspend>;
++	pinctrl-names = "default", "sleep";
++	vddaon-supply = <&vreg_s6a>;
++	vddpmu-supply = <&vreg_s6a>;
++	vddrfa0p95-supply = <&vreg_s6a>;
++	vddrfa1p3-supply = <&vreg_s8c>;
++	vddrfa1p9-supply = <&vreg_s5a_1p9>;
++	vddpcie1p3-supply = <&vreg_s8c>;
++	vddpcie1p9-supply = <&vreg_s5a_1p9>;
++	vddio-supply = <&vreg_s4a_1p8>;
++	wlan-enable-gpios = <&tlmm 20 GPIO_ACTIVE_HIGH>;
++	bt-enable-gpios = <&tlmm 21 GPIO_ACTIVE_HIGH>;
++
++	regulators {
++		vreg_pmu_rfa_cmn: ldo0 {
++			regulator-name = "vreg_pmu_rfa_cmn";
++		};
++
++		vreg_pmu_aon_0p59: ldo1 {
++			regulator-name = "vreg_pmu_aon_0p59";
++		};
++
++		vreg_pmu_wlcx_0p8: ldo2 {
++			regulator-name = "vreg_pmu_wlcx_0p8";
++		};
++
++		vreg_pmu_wlmx_0p85: ldo3 {
++			regulator-name = "vreg_pmu_wlmx_0p85";
++		};
++
++		vreg_pmu_btcmx_0p85: ldo4 {
++			regulator-name = "vreg_pmu_btcmx_0p85";
++		};
++
++		vreg_pmu_rfa_0p8: ldo5 {
++			regulator-name = "vreg_pmu_rfa_0p8";
++		};
++
++		vreg_pmu_rfa_1p2: ldo6 {
++			regulator-name = "vreg_pmu_rfa_1p2";
++		};
++
++		vreg_pmu_rfa_1p7: ldo7 {
++			regulator-name = "vreg_pmu_rfa_1p7";
++		};
++
++		vreg_pmu_pcie_0p9: ldo8 {
++			regulator-name = "vreg_pmu_pcie_0p9";
++		};
++
++			vreg_pmu_pcie_1p8: ldo9 {
++				regulator-name = "vreg_pmu_pcie_1p8";
++			};
++		};
++	};
++};
++
++/*
++ * QCA6390 Wi-Fi on PCIe0.  The 605 PCIe0 node has only the 1.2 V L9 rail
++ * (vendor name "vreg-1p8", voltage-level 1200000), the 0.88 V L5
++ * ("vreg-0p9") and the CX GDSC; there is no 3.3 V endpoint supply and no
++ * L11 consumption (kona-pcie.dtsi:46-51).  Mainline gets a dummy regulator
++ * for the absent vddpe-3v3 (regulator_get NORMAL_GET), so do not point it
++ * at L11C, which is the panel vdd rail.  perst-gpios (GPIO79) and
++ * wake-gpios (GPIO81) come from sm8250.dtsi.
++ */
++&pcie0 {
++	vdda-supply = <&vreg_l9a_1p2>;
++	status = "okay";
++};
++
++&pcie0_phy {
++	vdda-phy-supply = <&vreg_l5a_0p88>;
++	vdda-pll-supply = <&vreg_l9a_1p2>;
++	status = "okay";
++};
++
++&pcieport0 {
++	wlan0: wifi@0 {
++		compatible = "pci17cb,1101";
++		reg = <0x10000 0x0 0x0 0x0 0x0>;
++		/*
++		 * QCA6390 firmware otherwise supplies a boot-random MAC through
++		 * WMI (observed 00:03:7F:12:4C:4C/72:72/59:59 across boots).
++		 * 605 WiFi MAC is 00:03:7F:12:6C:6C (the BT local-bd-address is
++		 * its locally-administered form). ath11k_mac_register() reads this
++		 * standard DT property via device_get_mac_address() before falling
++		 * back to the firmware MAC, and uses it in the WMI vdev-up.
++		 */
++		local-mac-address = [00 03 7f 12 6c 6c];
++		vddrfacmn-supply = <&vreg_pmu_rfa_cmn>;
++		vddaon-supply = <&vreg_pmu_aon_0p59>;
++		vddwlcx-supply = <&vreg_pmu_wlcx_0p8>;
++		vddwlmx-supply = <&vreg_pmu_wlmx_0p85>;
++		vddrfa0p8-supply = <&vreg_pmu_rfa_0p8>;
++		vddrfa1p2-supply = <&vreg_pmu_rfa_1p2>;
++		vddrfa1p7-supply = <&vreg_pmu_rfa_1p7>;
++		vddpcie0p9-supply = <&vreg_pmu_pcie_0p9>;
++		vddpcie1p8-supply = <&vreg_pmu_pcie_1p8>;
++	};
++};
++
++/*
++ * QCA6390 Bluetooth on UART6 (QUP wrapper 0 SE6, 998000).
++ * SWCTRL = TLMM GPIO124; BT_EN GPIO21 and PMU LDO supplies are shared with
++ * the qca6390_pmu node above.  hci_qca binds the serdev child by compatible.
++ */
++&uart6 {
++	pinctrl-0 = <&uart6_ctsrx &uart6_rts &uart6_tx>;
++	status = "okay";
++
++	bluetooth {
++		compatible = "qcom,qca6390-bt";
++		/*
++		 * Stock QCA6390 NVM exposes the placeholder 00:00:00:00:5A:AD;
++		 * QCA6390 BT then fails HCI power-on.  Use a locally administered
++		 * address derived from this device's Wi-Fi MAC (00:03:7f:12:6c:6c).
++		 * DT local-bd-address is little-endian: display 02:03:7F:12:6C:6C.
++		 */
++		local-bd-address = [6c 6c 12 7f 03 02];
++		pinctrl-names = "default";
++		pinctrl-0 = <&sw_ctrl>;
++		swctrl-gpios = <&tlmm 124 GPIO_ACTIVE_HIGH>;
++		vddrfacmn-supply = <&vreg_pmu_rfa_cmn>;
++		vddaon-supply = <&vreg_pmu_aon_0p59>;
++		vddbtcmx-supply = <&vreg_pmu_btcmx_0p85>;
++		vddrfa0p8-supply = <&vreg_pmu_rfa_0p8>;
++		vddrfa1p2-supply = <&vreg_pmu_rfa_1p2>;
++		vddrfa1p7-supply = <&vreg_pmu_rfa_1p7>;
++	};
++};
++
++/*
++ * PM8150 PON physical power key.  The mainline pm8941-pwrkey driver is already
++ * built-in (CONFIG_INPUT_PM8941_PWRKEY=y); only the child node is disabled in
++ * pm8150.dtsi.  Enabling it exposes KEY_POWER as an input device; it does not
++ * alter any PMIC voltage, current or power sequencing register.  Phosh/GSD
++ * power-button/suspend policy is configured in userspace.
++ */
++&pon_pwrkey {
++	status = "okay";
++};
++
++/*
++ * Adreno 650 GPU (SM8250-AC).  The mainline gpu/gmu/adreno_smmu nodes are
++ * inherited from sm8250.dtsi; enable them and point zap-shader at the 9R
++ * board-signed 605 stock a650_zap.mbn (candidate from the lemonades
++ * divyam-dotfiles reference: 13964 B, SHA-256
++ * 2b0e2832c95b0fa911a121d79df5c907c231e40de27c1954a1ba74f9ec771637).
++ * Do NOT use the generic linux-firmware A650 zap here: PAS rejects it with
++ * -EINVAL on this board (K40S saw the same).  gpu_mem (0x8e21a000, 0x2000)
++ * above matches the official 605 pil_gpu_region.  GPU CX/GX power comes from
++ * the gpucc GDSCs already referenced by the mainline mmu/gmu nodes; no new
++ * regulator value is introduced here.  The official 605 kgsl node uses the
++ * same 0x06050002 chip id (Adreno 650 rev 2) and gfx supplies.
++ */
++&gmu {
++	status = "okay";
++};
++
++&gpu {
++	status = "okay";
++};
++
++&gpu_zap_shader {
++	firmware-name = "qcom/sm8250/a650_zap.mbn";
++};
++
++/*
++ * SM8250-AC (Snapdragon 870) adds the 3.1872 GHz Prime-core OPP.  The
++ * qcom-cpufreq-hw hardware LUT reports 3187200 kHz (seen as "Voltage update
++ * failed freq=3187200" without it), while the upstream SM8250 OPP table stops
++ * at cpu7_opp21/3.0912 GHz.  K40S and Y700 (also SM8250-AC) add the same
++ * entry with the same peak-bandwidth tuple; this is the only missing OPP.
++ */
++&cpu7_opp_table {
++	cpu7_opp22: opp-3187200000 {
++		opp-hz = /bits/ 64 <3187200000>;
++		opp-peak-kBps = <8368000 51609600>;
++	};
++};
++
++/*
++ * USB-C DisplayPort Alt Mode (9R stock 605 topology): SM8250 USB3/DP combo
++ * PHY -> FSA4480 for SBU/AUX.  The 605 DT enables sde_dp and the combo DP PHY;
++ * FSA4480@0x42 is on i2c15 (qupv3_se15_i2c).  Mainline support has no vendor
++ * usbpd/extcon glue; pm8150b TCPM drives the FSA4480 and QMP mode switch.
++ * 4 lanes (pin assignment C/E) give DP-only; 2 lanes (D) leave USB3 lanes.
++ */
++&i2c15 {
++	status = "okay";
++
++	typec-mux@42 {
++		compatible = "fcs,fsa4480";
++		reg = <0x42>;
++		mode-switch;
++		orientation-switch;
++
++		port {
++			fsa4480_sbu_mux: endpoint {
++				remote-endpoint = <&pm8150b_sbu_out>;
++			};
++		};
++	};
++};
++
++&mdss_dp {
++	status = "okay";
++};
++
++&mdss_dp_out {
++	/* SM8250 DP supports RBR/HBR/HBR2/HBR3; sink/cable negotiate down. */
++	link-frequencies = /bits/ 64 <1620000000 2700000000 5400000000 8100000000>;
++	data-lanes = <0 1 2 3>;
++	remote-endpoint = <&usb_1_qmpphy_dp_in>;
++};
++
++&usb_1_qmpphy_dp_in {
++	remote-endpoint = <&mdss_dp_out>;
++};
+diff --git a/arch/arm64/configs/lemonades-bringup.config b/arch/arm64/configs/lemonades-bringup.config
+index aa77b6804..8e54e16a9 100644
+--- a/arch/arm64/configs/lemonades-bringup.config
++++ b/arch/arm64/configs/lemonades-bringup.config
+@@ -1,164 +1,166 @@
+-# OnePlus 9R conservative first-stage bring-up fragment (Linux 7.3.10).
+-# Base: upstream arm64 defconfig. Only built-in low-risk boot/display-console
+-# pieces are forced here. No touch/panel driver, charger, fuel-gauge write,
+-# camera, audio, modem, Wi-Fi/BT, GPU or modem-firmware paths.
+-CONFIG_LOCALVERSION="-lemonades-bringup"
+-# CONFIG_LOCALVERSION_AUTO is not set
+-CONFIG_DEFAULT_HOSTNAME="lemonades"
+-
+-# Match the official 9R defconfig's 48-bit VA layout and use the generic
+-# Project Ready TZ memory allocator (not SHM Bridge) as in the working
+-# lemonades mainline configurations. These are boot-framework settings,
+-# not battery/PMIC electrical settings.
+-CONFIG_ARM64_VA_BITS_48=y
+-# CONFIG_ARM64_VA_BITS_52 is not set
+-CONFIG_QCOM_PDR_HELPERS=y
+-CONFIG_QCOM_RPROC_COMMON=y
+-CONFIG_QCOM_TZMEM_MODE_GENERIC=y
+-# CONFIG_QCOM_TZMEM_MODE_SHMBRIDGE is not set
+-
+-# UFS block storage (needed to mount a root filesystem)
+-CONFIG_SCSI_UFS_QCOM=y
+-CONFIG_PHY_QCOM_QMP=y
+-CONFIG_PHY_QCOM_QMP_UFS=y
+-CONFIG_QCOM_LLCC=y
+-CONFIG_SCSI_UFSHCD=y
+-CONFIG_SCSI_UFSHCD_PLATFORM=y
+-
+-# MSM DRM owns the display; the bootloader simple-framebuffer is removed from
+-# the DTS and CONFIG_DRM_SIMPLEDRM is forced off (Y700-style direct takeover).
+-CONFIG_DRM=y
+-# CONFIG_DRM_SIMPLEDRM is not set
+-CONFIG_DRM_FBDEV_EMULATION=y
+-CONFIG_FRAMEBUFFER_CONSOLE=y
+-# No Linux Tux logo on the framebuffer console; cmdline also adds logo.nologo.
+-# CONFIG_LOGO is not set
+-CONFIG_BACKLIGHT_CLASS_DEVICE=y
+-CONFIG_DRM_DISPLAY_HELPER=y
+-CONFIG_QCOM_MDT_LOADER=y
+-CONFIG_QCOM_UBWC_CONFIG=y
+-# CONFIG_QCOM_OCMEM is not set
+-CONFIG_REGULATOR_QCOM_REFGEN=y
+-CONFIG_DRM_MSM=y
+-CONFIG_DRM_PANEL_SAMSUNG_AMB655X=y
+-CONFIG_I2C_QCOM_GENI=y
+-CONFIG_TOUCHSCREEN_SYNAPTICS_S3908=y
+-
+-# Keep the SoC low-power / thermal / CPUFreq infrastructure from defconfig.
+-CONFIG_QCOM_RPMH=y
+-CONFIG_QCOM_RPMHPD=y
+-CONFIG_QCOM_CLK_RPMH=y
+-CONFIG_QCOM_GDSC=y
+-CONFIG_QCOM_TSENS=y
+-CONFIG_ARM_QCOM_CPUFREQ_HW=y
+-
+-# Debug log persistence in the exact stock ramoops region (no charger writes).
+-CONFIG_PSTORE=y
+-CONFIG_PSTORE_RAM=y
+-CONFIG_PSTORE_CONSOLE=y
+-CONFIG_PSTORE_PMSG=y
+-
+-# The bootloader may leave the APSS watchdog running; it must be serviced by
+-# the built-in driver. Both known lemonades mainline configs also set this =y.
+-# (Leaving it =m can cause an unexplained reset before userspace can load it.)
+-CONFIG_QCOM_WDT=y
+-
+-# USB2 peripheral-only CDC-ACM serial diagnostics in the initramfs.
+-# Built-in so the debug gadget is available without loading modules.
+-# No charger/PD/VBUS-source or USB host role is enabled by this fragment.
+-CONFIG_USB_CONFIGFS=y
+-CONFIG_USB_LIBCOMPOSITE=y
+-CONFIG_USB_F_ACM=y
+-CONFIG_USB_U_SERIAL=y
+-CONFIG_PHY_QCOM_USB_SNPS_FEMTO_V2=y
+-# Legacy built-in g_serial creates ttyGS0 when a UDC is available, but MUST
+-# NOT be a printk console: U_SERIAL_CONSOLE + console=ttyGS0 stalls boot when
+-# no PC USB host is attached (e.g. USB-C is in host mode for an Ethernet NIC).
+-# K40S/Y700 hit the same ttyGS0 open/console stall; both ship this option unset.
+-# CONFIG_U_SERIAL_CONSOLE is not set
+-CONFIG_USB_G_SERIAL=y
+-
+-# USB3 SuperSpeed + USB2 OTG host with PM8150B Type-C TCPM role switch.
+-# Supplies/current limits are audited in the DTS and docs/status.md; backends
+-# are built in because the Ubuntu rootfs does not ship modules for 7.3.10.
+-CONFIG_TYPEC=y
+-CONFIG_TYPEC_TCPM=y
+-CONFIG_TYPEC_QCOM_PMIC=y
+-CONFIG_DRM_AUX_BRIDGE=y
+-CONFIG_PHY_QCOM_QMP_COMBO=y
+-CONFIG_PHY_QCOM_QMP_USB=y
+-CONFIG_USB_ROLE_SWITCH=y
+-CONFIG_REGULATOR_QCOM_USB_VBUS=y
+-
+-# Common USB Ethernet adapters (built-in, so a hotplugged NIC works without
+-# loading an out-of-tree/7.3.10 module).  No WWAN/USB-cellular driver here.
+-CONFIG_USB_USBNET=y
+-CONFIG_USB_RTL8150=y
+-CONFIG_USB_RTL8152=y
+-CONFIG_USB_RTL8153_ECM=y
+-CONFIG_USB_NET_AX8817X=y
+-CONFIG_USB_NET_AX88179_178A=y
+-CONFIG_USB_NET_CDCETHER=y
+-CONFIG_USB_NET_CDC_EEM=y
+-CONFIG_USB_NET_CDC_NCM=y
+-CONFIG_USB_NET_RNDIS_HOST=y
+-CONFIG_USB_NET_DM9601=y
+-CONFIG_USB_NET_SR9700=y
+-CONFIG_USB_NET_SR9800=y
+-CONFIG_USB_NET_SMSC75XX=y
+-CONFIG_USB_NET_SMSC95XX=y
+-CONFIG_USB_NET_MCS7830=y
+-CONFIG_USB_NET_AQC111=y
+-CONFIG_USB_NET_CH9200=y
+-
+-# Fuel gauge display (BQ27541 on i2c16) and the MP2650 CHG_EN charger gate on
+-# i2c5.  The MP2650 driver from the community patch clears the I2C watchdog,
+-# defaults to 95% start / 100% end and, in our version, only allows CHG_EN
+-# when the DWC3 USB role switch reports USB_ROLE_DEVICE (Type-C sink).  It
+-# does not write charge voltage or current registers; CC/CV/EOC/recharge is
+-# left to the MP2650 hardware.  Battery telemetry is read-only.
+-CONFIG_BATTERY_BQ27XXX=y
+-CONFIG_BATTERY_BQ27XXX_I2C=y
+-CONFIG_CHARGER_MPS_MP2650=y
+-
+-# QCA6390 Wi-Fi 6 (PCIe0 + ath11k, MHI/QMI/QRTR) and Bluetooth (UART6 + hci_qca).
+-# All drivers must be built-in because the rootfs has no 7.3.10 module tree.
+-CONFIG_CFG80211=y
+-CONFIG_MAC80211=y
+-CONFIG_RFKILL=y
+-CONFIG_POWER_SEQUENCING_QCOM_WCN=y
+-CONFIG_ATH11K=y
+-CONFIG_ATH11K_PCI=y
+-CONFIG_MHI_BUS=y
+-CONFIG_MHI_BUS_PCI_GENERIC=y
+-CONFIG_QRTR=y
+-CONFIG_QRTR_MHI=y
+-CONFIG_QCOM_QMI_HELPERS=y
+-CONFIG_PHY_QCOM_QMP_PCIE=y
+-CONFIG_BT=y
+-CONFIG_BT_QCA=y
+-CONFIG_BT_HCIUART=y
+-CONFIG_BT_HCIUART_QCA=y
+-
+-CONFIG_POWER_RESET_QCOM_PON=y
+-
+-CONFIG_INPUT_PM8941_PWRKEY=y
+-
+-CONFIG_INTERCONNECT_QCOM_OSM_L3=y
+-
+-CONFIG_FUSE_FS=y
+-
+-CONFIG_SECURITY_LANDLOCK=y
+-
+-# Y700 P0 safe experience (no 9R electrical change): suspend/RTC, uclamp, HID/BLE/BT profiles
+-CONFIG_RTC_DRV_PM8XXX=y
+-CONFIG_UCLAMP_TASK=y
+-CONFIG_UCLAMP_TASK_GROUP=y
+-CONFIG_HIDRAW=y
+-CONFIG_UHID=y
+-CONFIG_INPUT_UINPUT=y
+-CONFIG_BT_LE=y
+-CONFIG_BT_RFCOMM=y
+-CONFIG_BT_RFCOMM_TTY=y
+-CONFIG_BT_BNEP=y
+-CONFIG_BT_HIDP=y
++# OnePlus 9R conservative first-stage bring-up fragment (Linux 7.3.10).
++# Base: upstream arm64 defconfig. Only built-in low-risk boot/display-console
++# pieces are forced here. No touch/panel driver, charger, fuel-gauge write,
++# camera, audio, modem, Wi-Fi/BT, GPU or modem-firmware paths.
++CONFIG_LOCALVERSION="-lemonades-bringup"
++# CONFIG_LOCALVERSION_AUTO is not set
++CONFIG_DEFAULT_HOSTNAME="lemonades"
++
++# Match the official 9R defconfig's 48-bit VA layout and use the generic
++# Project Ready TZ memory allocator (not SHM Bridge) as in the working
++# lemonades mainline configurations. These are boot-framework settings,
++# not battery/PMIC electrical settings.
++CONFIG_ARM64_VA_BITS_48=y
++# CONFIG_ARM64_VA_BITS_52 is not set
++CONFIG_QCOM_PDR_HELPERS=y
++CONFIG_QCOM_RPROC_COMMON=y
++CONFIG_QCOM_TZMEM_MODE_GENERIC=y
++# CONFIG_QCOM_TZMEM_MODE_SHMBRIDGE is not set
++
++# UFS block storage (needed to mount a root filesystem)
++CONFIG_SCSI_UFS_QCOM=y
++CONFIG_PHY_QCOM_QMP=y
++CONFIG_PHY_QCOM_QMP_UFS=y
++CONFIG_QCOM_LLCC=y
++CONFIG_SCSI_UFSHCD=y
++CONFIG_SCSI_UFSHCD_PLATFORM=y
++
++# MSM DRM owns the display; the bootloader simple-framebuffer is removed from
++# the DTS and CONFIG_DRM_SIMPLEDRM is forced off (Y700-style direct takeover).
++CONFIG_DRM=y
++# CONFIG_DRM_SIMPLEDRM is not set
++CONFIG_DRM_FBDEV_EMULATION=y
++CONFIG_FRAMEBUFFER_CONSOLE=y
++# No Linux Tux logo on the framebuffer console; cmdline also adds logo.nologo.
++# CONFIG_LOGO is not set
++CONFIG_BACKLIGHT_CLASS_DEVICE=y
++CONFIG_DRM_DISPLAY_HELPER=y
++CONFIG_QCOM_MDT_LOADER=y
++CONFIG_QCOM_UBWC_CONFIG=y
++# CONFIG_QCOM_OCMEM is not set
++CONFIG_REGULATOR_QCOM_REFGEN=y
++CONFIG_DRM_MSM=y
++CONFIG_DRM_PANEL_SAMSUNG_AMB655X=y
++CONFIG_I2C_QCOM_GENI=y
++CONFIG_TOUCHSCREEN_SYNAPTICS_S3908=y
++
++# Keep the SoC low-power / thermal / CPUFreq infrastructure from defconfig.
++CONFIG_QCOM_RPMH=y
++CONFIG_QCOM_RPMHPD=y
++CONFIG_QCOM_CLK_RPMH=y
++CONFIG_QCOM_GDSC=y
++CONFIG_QCOM_TSENS=y
++CONFIG_ARM_QCOM_CPUFREQ_HW=y
++
++# Debug log persistence in the exact stock ramoops region (no charger writes).
++CONFIG_PSTORE=y
++CONFIG_PSTORE_RAM=y
++CONFIG_PSTORE_CONSOLE=y
++CONFIG_PSTORE_PMSG=y
++
++# The bootloader may leave the APSS watchdog running; it must be serviced by
++# the built-in driver. Both known lemonades mainline configs also set this =y.
++# (Leaving it =m can cause an unexplained reset before userspace can load it.)
++CONFIG_QCOM_WDT=y
++
++# USB2 peripheral-only CDC-ACM serial diagnostics in the initramfs.
++# Built-in so the debug gadget is available without loading modules.
++# No charger/PD/VBUS-source or USB host role is enabled by this fragment.
++CONFIG_USB_CONFIGFS=y
++CONFIG_USB_LIBCOMPOSITE=y
++CONFIG_USB_F_ACM=y
++CONFIG_USB_U_SERIAL=y
++CONFIG_PHY_QCOM_USB_SNPS_FEMTO_V2=y
++# Legacy built-in g_serial creates ttyGS0 when a UDC is available, but MUST
++# NOT be a printk console: U_SERIAL_CONSOLE + console=ttyGS0 stalls boot when
++# no PC USB host is attached (e.g. USB-C is in host mode for an Ethernet NIC).
++# K40S/Y700 hit the same ttyGS0 open/console stall; both ship this option unset.
++# CONFIG_U_SERIAL_CONSOLE is not set
++CONFIG_USB_G_SERIAL=y
++
++# USB3 SuperSpeed + USB2 OTG host with PM8150B Type-C TCPM role switch.
++# Supplies/current limits are audited in the DTS and docs/status.md; backends
++# are built in because the Ubuntu rootfs does not ship modules for 7.3.10.
++CONFIG_TYPEC=y
++CONFIG_TYPEC_TCPM=y
++CONFIG_TYPEC_QCOM_PMIC=y
++CONFIG_TYPEC_DP_ALTMODE=y
++CONFIG_TYPEC_MUX_FSA4480=y
++CONFIG_DRM_AUX_BRIDGE=y
++CONFIG_PHY_QCOM_QMP_COMBO=y
++CONFIG_PHY_QCOM_QMP_USB=y
++CONFIG_USB_ROLE_SWITCH=y
++CONFIG_REGULATOR_QCOM_USB_VBUS=y
++
++# Common USB Ethernet adapters (built-in, so a hotplugged NIC works without
++# loading an out-of-tree/7.3.10 module).  No WWAN/USB-cellular driver here.
++CONFIG_USB_USBNET=y
++CONFIG_USB_RTL8150=y
++CONFIG_USB_RTL8152=y
++CONFIG_USB_RTL8153_ECM=y
++CONFIG_USB_NET_AX8817X=y
++CONFIG_USB_NET_AX88179_178A=y
++CONFIG_USB_NET_CDCETHER=y
++CONFIG_USB_NET_CDC_EEM=y
++CONFIG_USB_NET_CDC_NCM=y
++CONFIG_USB_NET_RNDIS_HOST=y
++CONFIG_USB_NET_DM9601=y
++CONFIG_USB_NET_SR9700=y
++CONFIG_USB_NET_SR9800=y
++CONFIG_USB_NET_SMSC75XX=y
++CONFIG_USB_NET_SMSC95XX=y
++CONFIG_USB_NET_MCS7830=y
++CONFIG_USB_NET_AQC111=y
++CONFIG_USB_NET_CH9200=y
++
++# Fuel gauge display (BQ27541 on i2c16) and the MP2650 CHG_EN charger gate on
++# i2c5.  The MP2650 driver from the community patch clears the I2C watchdog,
++# defaults to 95% start / 100% end and, in our version, only allows CHG_EN
++# when the DWC3 USB role switch reports USB_ROLE_DEVICE (Type-C sink).  It
++# does not write charge voltage or current registers; CC/CV/EOC/recharge is
++# left to the MP2650 hardware.  Battery telemetry is read-only.
++CONFIG_BATTERY_BQ27XXX=y
++CONFIG_BATTERY_BQ27XXX_I2C=y
++CONFIG_CHARGER_MPS_MP2650=y
++
++# QCA6390 Wi-Fi 6 (PCIe0 + ath11k, MHI/QMI/QRTR) and Bluetooth (UART6 + hci_qca).
++# All drivers must be built-in because the rootfs has no 7.3.10 module tree.
++CONFIG_CFG80211=y
++CONFIG_MAC80211=y
++CONFIG_RFKILL=y
++CONFIG_POWER_SEQUENCING_QCOM_WCN=y
++CONFIG_ATH11K=y
++CONFIG_ATH11K_PCI=y
++CONFIG_MHI_BUS=y
++CONFIG_MHI_BUS_PCI_GENERIC=y
++CONFIG_QRTR=y
++CONFIG_QRTR_MHI=y
++CONFIG_QCOM_QMI_HELPERS=y
++CONFIG_PHY_QCOM_QMP_PCIE=y
++CONFIG_BT=y
++CONFIG_BT_QCA=y
++CONFIG_BT_HCIUART=y
++CONFIG_BT_HCIUART_QCA=y
++
++CONFIG_POWER_RESET_QCOM_PON=y
++
++CONFIG_INPUT_PM8941_PWRKEY=y
++
++CONFIG_INTERCONNECT_QCOM_OSM_L3=y
++
++CONFIG_FUSE_FS=y
++
++CONFIG_SECURITY_LANDLOCK=y
++
++# Y700 P0 safe experience (no 9R electrical change): suspend/RTC, uclamp, HID/BLE/BT profiles
++CONFIG_RTC_DRV_PM8XXX=y
++CONFIG_UCLAMP_TASK=y
++CONFIG_UCLAMP_TASK_GROUP=y
++CONFIG_HIDRAW=y
++CONFIG_UHID=y
++CONFIG_INPUT_UINPUT=y
++CONFIG_BT_LE=y
++CONFIG_BT_RFCOMM=y
++CONFIG_BT_RFCOMM_TTY=y
++CONFIG_BT_BNEP=y
++CONFIG_BT_HIDP=y
 -- 
 2.43.0
 
