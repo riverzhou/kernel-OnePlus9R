@@ -32,10 +32,11 @@ The authoritative working tree is WSL `/home/river/op9r/linux`, branch
 | `525c71a93` | `arm64: dts: qcom: lemonades: complete R10 parent supplies` |
 | `af2693ca2` | `drm: panel-samsung-amb655x: retain initialized power rails across unprepare` |
 | `394e45a01` | `power: supply: mp2650: skip charger policy I/O while suspended` |
+| `c1606a869` | `arm64: dts: qcom: lemonades: drop sysdev_is_parent from DWC3` |
 
 Files:
 
-- `op9r-7.3.10-bringup-full.patch` — all twenty-six commits from upstream v7.3.10.
+- `op9r-7.3.10-bringup-full.patch` — all twenty-seven commits from upstream v7.3.10.
 - `op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch` — commits after
   `4f76d7114` only (display, touch, USB3, charging/PD policy, WiFi/BT, power key,
   TCPM protocol fixes, Adreno GPU, CPU DVFS, power key DTS, BT debug, v50
@@ -48,22 +49,32 @@ Files:
   `qcom,param-override-seq`; DWC3 HIRD=0x10 and
   `tx-fifo-resize`/`has-lpm-erratum`/`sysdev_is_parent`; USB3-DP QMP table
   aligned to all 144 stock writes and PCIe Gen3x1 `0x574=0x3f`; `ramoops
-  devinfo-size`; stale comments. Built (v50, WSL `6f9e05cb5`) but **not
-  flashed/device-tested**; v49 remains the running/rollback boot.
+  devinfo-size`; stale comments. v50 itself was superseded by v52/v53. Real
+  v52 testing showed `linux,sysdev_is_parent` makes DWC3 use its qcom parent
+  (which has no IOMMU mapping; the mainline child carries `iommus = <&apps_smmu
+  0 0>`): SMMU context faults on gadget connect/resume and DWC3 suspend
+  `-EAGAIN`. **v53 removed only that property**; other 605 PHY/DWC3 tuning is
+  retained.
 - **v51 R10 parent supplies (2026-12-24)** — after user accepted community
   consensus for values absent from 605, DTS adds four mainline/community
   parent links (`vdd-l2-l10`, `vdd-l1-l8`, `vdd-l2-l3`, `vdd-l7-l11`) and sets
   `vreg_bob` min to the exact-605 `qcom,init-voltage` 3312000 µV (mainline min
-  constraint). Built (WSL `525c71a93`) but not flashed. This is
+  constraint). Now flashed as part of v53; regulator_summary readback showed
+  BOB 3320 mV (PMIC rounding) and the parent links present. This is
   community-inferred topology, not a 605 claim: `docs/r10-parent-supply-research.md`.
-- **v51/v52 userland power policy** — `docs/power-suspend-y700-align.md`.
-  The kernel gets two Y700 r5 structural ports: AMB655X retains initialized panel
-  rails across unprepare (no voltage/order change) and MP2650 skips charger
-  policy I2C while suspended. The rootfs overlay adds the 9R screen-toggle
-  daemon (180 s bl_power blank, touch/power-key wake, awake power-key toggle),
-  logind ignore keys, GSettings idle-delay=0/idle-dim=false/screensaver
-  idle+lock=false, and a manual desktop "Sleep" launcher. Built as v52
-  (`af2693ca2`, `394e45a01`), **not flashed**; 9R s2idle hardware test pending.
+- **v52/v53 power policy (flashed and tested)** — `docs/power-suspend-y700-align.md`.
+  Kernel v52: AMB655X keeps its initialized vddio/vout/vdd rails across
+  unprepare (no voltage/order change), MP2650 skips charger policy I2C while
+  suspended. v53 (`c1606a869`) fixes the DWC3 DMA regression described above;
+  no sleep hook remains. Final userland is **Phosh-native ScreenSaver**:
+  `idle-delay=180`, `lock-enabled=false`, `idle-dim=false`,
+  `sleep-inactive-*=nothing`, `power-button-action=nothing`; the
+  `op9r-screen-toggle` service is now only a touch wake helper calling
+  `org.gnome.ScreenSaver.SetActive(false)` (it never writes bl_power/DRM/
+  regulator); a manual "Sleep" launcher runs `systemctl suspend`. v53 boot
+  `f121da81…4bcd6` flashed; RTC s2idle success=1 fail=0; user manually woke
+  v52 s2idle with the physical power key. Remaining: one DWC3 HS-PHY not-in-L2
+  warning after resume; real-hardware touch idle-timer reset still to hand-test.
 
 - **Display / DSI / DPU / optional GPU regulators** — adapted from
   `minhtritt1996/lemonades-linux` patches 0002 (panel-samsung-amb655x),

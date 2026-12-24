@@ -1,167 +1,235 @@
-# 9R 休眠/背光电源策略对齐 Y700 r5（v52）
+# 9R 休眠/背光电源策略对齐 Y700 r5（v52/v53，已实机）
 
-日期：2026-12-24（Asia/Shanghai）。状态：**源码/用户态配置与 v52 镜像已备，未刷入、未做 9R 实机休眠验证**。
+最后更新：2026-12-24 09:45（Asia/Shanghai）。
 
-## 0. 触发与 Y700 资料
+**状态：v53 已刷入并运行；`systemctl suspend` 的 s2idle 已成功（RTC 唤醒），用户已用物理电源键从 v52 s2idle 唤醒成功；触屏点亮/电源键亮熄屏均已实机验证。** 根文件系统电源策略也已部署到当前设备，并写入 `rootfs/overlay/`。
 
-用户要求把 9R 的电源策略向 Y700 对齐：现代休眠只能从桌面手动进入；背光 3 分钟无操作自动关闭，短按电源键亮/熄屏；背光关闭时触摸或电源键可恢复点亮；s2idle 下由电源键唤醒点亮。
+## 0. Y700 资料与 9R 的最终做法
 
-重新读取 Y700 最新 r5/r6（`ad2d7d5`、`3c44438`、`abe6a42`；kernel #61）：
+用户要求把 9R 的电源策略向 Y700 对齐：现代休眠从桌面手动进入；背光 3 分钟无操作自动关闭，短按电源键亮/熄屏；背光关闭时触摸或按电源键恢复点亮；s2idle 下可按电源键唤醒点亮。
+
+读取 Y700 最新 r5/r6（`ad2d7d5`、`3c44438`、`abe6a42`，kernel #61）：
 
 - **r4 教训**：禁用/删掉 panel `lab`/`ibb` 导轨虽让 `ibb: Enabled check timed out` 消失，但屏幕花屏，已撤回。
-- **r5 修复（patch 0064，`panel-novatek-nt36523.c`）**：第一次 `prepare()` 成功后设 `rails_kept=true`；之后的 `unprepare()` 不再 disable 电源轨，resume 的 `prepare()` 跳过 regulator enable，只重复 reset + panel on init。不改电压/电流/时序数值。日志 `reusing retained panel power rails across unprepare`。用户手动三轮“菜单挂起 → 电源键短按”成功，`suspend_stats success=4 fail=0`、`taint=0`、GDM/gnome-shell 存活。
-- **r5 防 I2C 休眠写（patch 0063，pm8150b charger）**：`pm_suspend_target_state != PM_SUSPEND_ON` 时 policy work 只 self-rearm，不读 I2C，避免 `Transfer while suspended`。不改充电策略/寄存器。
-- Y700 文档：`docs/status.md` 的 r5/r6 段落、`docs/power-suspend-chinese.md` §10、`docs/lessons-learned.md` §19。
+- **r5 panel 修复（patch 0064，NT36523）**：首次 `prepare()` 成功后设 `rails_kept=true`；之后 `unprepare()` 不再 disable 导轨，resume 的 `prepare()` 跳过 regulator enable，只重复 reset + panel init。不改电压/电流/时序。用户三轮“菜单挂起 → 电源键短按”成功，`suspend_stats success=4 fail=0`、`taint=0`。
+- **r5 charger I/O guard（patch 0063，pm8150b）**：`pm_suspend_target_state != PM_SUSPEND_ON` 时 policy work 只 self-rearm，不读 I2C，避免 `Transfer while suspended`。不改充电策略/寄存器。
+- 原文档：`D:\GitHub\Y700\docs\status.md` r5/r6、`docs/power-suspend-chinese.md`。
 
-## 1. v52 内核改动（从 Y700 结构复用，不改任何电气数值）
+9R 的最终做法与 Y700 **行为一致、实现按 Phosh 适配**：
 
-### 1.1 AMB655X 面板：首次成功后保留供电轨
+- 内核：采用 Y700 的“保留 panel 已初始化电源轨”和“suspend 中跳过 charger I2C”两个结构经验；
+- 休眠/亮熄屏：使用 **Phosh 自己的 ScreenSaver**（`idle-delay=180`、不锁屏、不自动 suspend），而不是另写一个抢 `bl_power` 的 daemon；Phosh 下的电源键由 Phosh 自己经 Phoc 直接处理（GSD `power-static` 绑定并不是实际入口），另写 daemon 会双重熄屏；
+- 触摸唤醒：Phosh 未锁屏时没有 lockscreen widget，触摸不会自动解除 screen saver；用一个只调用 `org.gnome.ScreenSaver.SetActive(false)` 的小 helper 补上这一条，**不写 backlight/DRM/regulator**；
+- 手动休眠：桌面“休眠 / Sleep” launcher，`Exec=systemctl suspend`，无自动 suspend。
 
-文件：`drivers/gpu/drm/panel/panel-samsung-amb655x.c`，WSL commit `af2693ca2`。
+## 1. 内核改动
 
-- 增加 `rails_kept`。`amb655x_prepare()` 在第一次成功时仍沿用 exact-605 的
-  `vddio 1.8V → vout 1.28V → vdd 3.104V` 顺序/电压（`amb655x_enable_supplies()` 未改）。
-- 一旦首次 prepare 完整成功（`amb655x_on()` + PPS 成功），`rails_kept=true`。
-- 之后的 `amb655x_unprepare()` 照旧发送 off 命令并拉 reset，但**不再 disable 三路电源轨**；
-  resume 的 `amb655x_prepare()` 跳过 regulator 操作，只做同一 reset + `amb655x_on()`。
-- 失败路径：首次 prepare 失败仍按原样 disable 导轨；retained 模式下的 prepare 失败不再
-  误 disable（与 Y700 patch 相同的处理原则）。
-- 没有改任何 regulator 电压/电流/模式、reset 延时、DCS 命令或上电顺序；只改“成功一次后
-  是否关闭再打开”。目的是避免 s2idle 后再次 enable 失败/黑屏，同时与 Y700 已验证的
-  “retained rails”行为一致。
-- 该修改仅参考 Y700 的设备无关结构；没有复制 Y700 NT36523 的 LAB/IBB 数值或驱动代码。
+### 1.1 v52：`panel-samsung-amb655x` 首次成功后保留供电轨
 
-### 1.2 MP2650：休眠期间跳过 charger policy I2C
+文件 `drivers/gpu/drm/panel/panel-samsung-amb655x.c`，WSL commit **`af2693ca2`**：
 
-文件：`drivers/power/supply/mps_mp2650_charger.c`，WSL commit `394e45a01`。
+- `struct amb655x` 增加 `rails_kept`。首次 `amb655x_prepare()` 仍执行完整 exact-605 上电顺序：
+  `vddio 1.8V → vout 1.28V → vdd 3.104V`（`amb655x_enable_supplies()` 未改）。
+- 首次 prepare 完整成功（`amb655x_on()` + PPS 成功）后 `rails_kept=true`。
+- 之后 `amb655x_unprepare()` 照旧发送 off 命令并拉 reset，但**不再 disable 三路电源轨**；resume
+  的 `amb655x_prepare()` 跳过 regulator 操作，只做同一 reset + `amb655x_on()`。
+- 首次 prepare 失败仍按原样 disable 导轨；retained 模式下 prepare 失败不再误 disable。
+- 未改任何 regulator 电压/电流/模式、reset 延时、DCS 命令或上电顺序；只改“成功一次后是否
+  关闭再打开”。参考 Y700 patch 0064 的结构，未复制 NT36523 的 LAB/IBB 数值或驱动。
 
-- 在 `mp2650_poll_work()` 开头，若 `pm_suspend_target_state != PM_SUSPEND_ON`，只
-  `schedule_delayed_work(..., POLL_INTERVAL_MS)` 并返回，不获取 mutex、不做任何 I2C。
-- 对应 Y700 patch 0063 的经验（Y700 的 SMB5 policy work 在 suspend 时触发
-  `i2c: Transfer while suspended`）。本驱动 5s 一次的 poll 原会读/写 MP2650 及功率策略，
-  同样的保护只改时序，不改充电限流/温度窗口/CHG_EN/寄存器值。
-- 没有给 BQ27541 增加额外 guard：Y700 未改 BQ27，且 1s 重排可能引入额外唤醒；本轮
-  只复用有验证先例的 MP2650 guard。若 9R 实际 suspend 日志仍有 gauge I2C 警告，再按
-  实测单列处理。BQ27 的 360s poll 在无处理时可能偶发警告，不等同于唤醒阻断。
+### 1.2 v52：MP2650 suspend 期间跳过 charger policy I2C
 
-### 1.3 没有引入的 Y700 项
+文件 `drivers/power/supply/mps_mp2650_charger.c`，WSL commit **`394e45a01`**：
 
-- 没有 `lab`/`ibb` 四轨和 NT36523 代码；9R 为 AMB655X 的 vddio/vout/vdd 三轨。
-- 没有加入 `nt36523` 的 touch firmware 重新下载修复：9R S3908 驱动没有 resume
-  `request_firmware()` 路径（先确认过源码），不需要先复制 Y700 的该段。
-- 没有打开 suspend 时的任何自动 suspend；没有改充电/热/面板电压值；没有复制 Y700
-  SLPI sensor crash 处理（9R 的 SLPI/sensor 系统当前未启用）。
-- 没有修改 `bq27xxx_battery.c` 或 `pm8150b` 驱动；9R 用 MP2650，不是 Y700 的 SMB5。
+- `mp2650_poll_work()` 开头若 `pm_suspend_target_state != PM_SUSPEND_ON`，只
+  `schedule_delayed_work(..., POLL_INTERVAL_MS)` 并返回，不拿 mutex、不做 I2C。
+- 对应 Y700 patch 0063；本驱动 5s poll 原来会读/写 MP2650 及功率策略。不改充电限流、
+  温度窗口、CHG_EN 或寄存器值。
+- 没有给 BQ27541 加 guard（Y700 也未改 BQ27；它 360s 一次，本轮未观察到阻断）。
 
-## 2. 用户态电源策略（与 Y700 同一模型，适配 9R Phosh）
+### 1.3 v53 关键修正：删除 v50 误加的 `linux,sysdev_is_parent`
 
-所有文件已加入 `rootfs/overlay/`，以后重建 rootfs 会带上；**当前实机 rootfs 还没有
-部署**（手机未连接、本轮无设备授权），待接入后按第 4 节同步。
+WSL commit **`c1606a869`**，DTS 文件 `kernel/dts/sm8250-oneplus-lemonades.dts`（WSL 内为
+`arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts`）。
 
-### 2.1 唯一熄屏执行器
+**问题（v52 实机发现）**：v52 启动后 `dmesg -l err,warn` 出现
+`arm-smmu 15000000.iommu: Unhandled context fault ... iova=0x105b5d000 ... cb=5`；
+`g_serial` 每次 connect（开机、resume 后）都触发一次；v49 持久 journal 中此前所有 boot
+均为 0 次该 fault。随后第一次 `systemctl suspend` 也因
+`dwc3 a600000.usb: PM: dpm_run_callback(): platform_pm_suspend returns -11` /
+`failed to suspend: error -11` 失败（两次，fail 计数 2）。
 
-`rootfs/overlay/usr/local/sbin/op9r-screen-toggle.py`（由 Y700 的
-`y700-screen-toggle.py` 适配，非硬件数值改动）：
+**根因**：v50 按 605 的 vendor DWC3 属性加了 `linux,sysdev_is_parent`。在主线 DTC 拓扑里
+`usb_1_dwc3` 子节点有 `iommus = <&apps_smmu 0x0 0x0>`，而 qcom wrapper 父节点 `usb_1`
+本身没有 iommu 映射。DWC3 设置该属性后把 DMA 设备换成了没有映射的 parent，造成
+arm-smmu context fault，并让 gadget suspend 失败。
 
-- 轮询 `/dev/input/event*`（非独占），任何触摸/键盘/鼠标/电源键事件都会刷新活动并
-  在背光关闭时点亮；
-- `IDLE_TIMEOUT=180`（`/etc/default/op9r-screen`，0 可关）；无输入 180s 后写
-  `/sys/class/backlight/ae94000.dsi.0/bl_power=1`；脚本用 `BACKLIGHT_DIR` 覆盖路径，
-  默认是 9R 的 `ae94000.dsi.0`（不是 Y700 的 ktz8866）；
-- 短按 `KEY_POWER` 在清醒时只切换 bl_power 0↔1，500ms 去抖；不调用 suspend/poweroff；
-  长按由 logind `HandlePowerKeyLongPress=poweroff`；
-- 通过 `/sys/power/suspend_stats/success` 检测 resume：成功后强制 `bl_power=0`，并
-  忽略恢复瞬间 2s 内的电源键事件；这对应 s2idle 电源键唤醒点亮；
-- 每 2s 通过 `org.gnome.SessionManager.IsInhibited(8)` 尊重视频/会议等 idle
-  inhibitor；有 inhibitor 时重置 idle 计时。9R Phosh 的 session 同样是
-  gnome-session（`phosh-session`），DBus 接口存在；若实际没有该服务，脚本会按
-  “未 inhibitor”继续工作，不阻断熄屏。
-- systemd unit：`etc/systemd/system/op9r-screen-toggle.service`（`WantedBy=graphical.target`，
-  `Restart=always`）。
+**v53 修正**：只删除 `linux,sysdev_is_parent`，DTS 注释说明主线拓扑；HIRD、`tx-fifo-resize`、
+`snps,has-lpm-erratum` 等其它 605 属性保留。这是**主线与 vendor DTS 的差异修正，不是
+照搬电压/电流**。同时不再需要任何 USB disconnect sleep hook；v53 不带 sleep hook。
 
-### 2.2 logind / GSettings（桌面 idle 让位于守护）
+**v53 实机结果**：
 
-`rootfs/overlay/etc/systemd/logind.conf.d/zz-op9r-powerkey.conf`：
+- v53 启动后 `dmesg -l err,warn` = **0**（到 uptime 15s 时）；`find /proc/device-tree
+  -name linux,sysdev_is_parent` = 0。v53 的 Image 与 v52 完全相同（只改 DTB），
+  `uname` 仍是 `#36`；DTB 已变化。
+- **不再手工 disconnect UDC、也不再安装 sleep hook**，直接 `systemctl suspend` +
+  RTC 20s：`PM: suspend entry (s2idle)` → `PM: suspend exit` 成功，
+  `suspend_stats/success=1, fail=0`。resume 后日志有
+  `reusing retained panel power rails across unprepare` / `panel on: computed vrefresh=120 Hz`。
+  SMMU fault 与 DWC3 `-EAGAIN` 均消失（本次 boot 的 `Unhandled context fault` 计数为 0）。
+
+v52 曾因该 DWC3 `-EAGAIN` 使用过临时 `/usr/lib/systemd/system-sleep/op9r-usb-gadget`
+（pre disconnect、post reconnect），并验证过它能让 suspend 成功；v53 修复 `sysdev` 后
+该 hook 已从设备和仓库删除，不再使用。
+
+### 1.4 没有引入的 Y700 项
+
+- 没有 NT36523 的 LAB/IBB 四轨或 touch firmware 重新下载代码；9R 是 AMB655X 的
+  vddio/vout/vdd，S3908 touch 驱动没有 resume `request_firmware()` 路径。
+- 没有引入 Y700 的 SLPI sensor crash 处理（9R 未启用该 sensor 系统）。
+- 没有改 BQ27、pm8150b 驱动；9R 用 MP2650，不是 Y700 的 SMB5。
+- v51 的 R10 四条社区共识父链与 BOB min 3312 mV 是上一轮已构建并随 v52/v53 一起带入；
+  与 Y700 电源策略无新增数值关系（见 `docs/r10-parent-supply-research.md`）。
+
+## 2. 用户态策略（最终实现，已部署到当前 rootfs）
+
+### 2.1 Phosh 原生负责熄屏/电源键
+
+第一版 v52 曾照搬 Y700 的独立 `op9r-screen-toggle` daemon（180s 写
+`ae94000.dsi.0/bl_power=1`、短按 `KEY_POWER` 切换 bl_power）。实机发现 **Phosh 自身**通过
+Phoc 直接处理 `KEY_POWER`（Phosh 的 `screen-saver-manager` 的 `XF86PowerOff` action），
+会把 connector DSI-1 `Turning off` 并走原生 DPMS；同时日志有
+`write .../bl_power=0 failed: [Errno 22] Invalid argument`、`phoc` Turning off/Modesetting
+反复。清 `org.gnome.settings-daemon.plugins.media-keys power-static` 不能停止 Phosh
+（Phosh 是经 Phoc private protocol 直接收到 key；GSD issue #703 也说明 power key 不走
+普通 binding）。因此最终**不再让 daemon 写 bl_power**。
+
+最终 GSettings（`rootfs/overlay/usr/lib/op9r/op9r-power-policy.sh`，并安装为
+`etc/xdg/autostart/op9r-power-policy.desktop`，登录后运行）：
 
 ```
-[Login]
-HandlePowerKey=ignore
-HandleSuspendKey=ignore
-HandleHibernateKey=ignore
-HandlePowerKeyLongPress=poweroff
-```
-
-`rootfs/overlay/usr/lib/op9r/op9r-power-policy.sh`（并安装为
-`etc/xdg/autostart/op9r-power-policy.desktop`，用户登录后运行）设置：
-
-```
-org.gnome.desktop.session idle-delay = 0
+org.gnome.desktop.session idle-delay = uint32 180
 org.gnome.settings-daemon.plugins.power idle-dim = false
-org.gnome.desktop.screensaver idle-activation-enabled = false
+org.gnome.desktop.screensaver idle-activation-enabled = true
 org.gnome.desktop.screensaver lock-enabled = false
 org.gnome.settings-daemon.plugins.power power-button-action = nothing
-sleep-inactive-ac-type / sleep-inactive-battery-type = nothing
+org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type = nothing
+org.gnome.settings-daemon.plugins.power sleep-inactive-battery-type = nothing
+org.gnome.settings-daemon.plugins.media-keys power-static = ['XF86PowerOff']  (恢复 stock)
 ```
 
-即关闭 GNOME/Phosh 自己的 idle blank/dim/自动锁屏，只保留本守护作为 180s 熄屏执行器；
-sleep-inactive=nothing 同时保证**不会自动 suspend**。
+- 180s 无输入由 gnome-session idle → Phosh `screen_saver_set_active(TRUE, lock=false)` →
+  Phoc 关 connector、backlight bl_power 4；不锁屏。
+- 短按电源键（清醒或 screen saver 中）由 Phosh 原生处理：off→on 或 on→off；实测正常。
+- `sleep-inactive-* = nothing` 保证不会自动 suspend；只有手动 launcher / systemctl。
+- `lock-enabled=false`；但 Phosh 在 `on_logind_prepare_for_sleep` 中 suspend 时仍会锁屏，
+  wake 后可能先到锁屏界面（这是 Phosh 行为，不是 v53 新增硬件写入）。
+- `idle-activation-enabled` 在 Phosh 0.59 源码中不是实际判定项（Phosh 看
+  `idle-delay`）；仍设 true 以保持语义/兼容其它 GSD 设置。
+
+### 2.2 触摸唤醒 helper
+
+`rootfs/overlay/usr/local/sbin/op9r-screen-toggle.py`（最终版本，**只做触摸->解 screen saver**）：
+
+- 以 root 非独占读取 `/dev/input/event*`；遇到任何非 `KEY_POWER` 的 key/rel/abs/sw 事件，
+  节流 0.25s，通过 `setpriv` 降到 `phosh` uid 运行 `gdbus`，先 `org.gnome.ScreenSaver.GetActive`；
+  若返回 `(true,)`，调用 `org.gnome.ScreenSaver.SetActive(false)`。
+- **忽略 KEY_POWER**（留给 Phosh 自己）；不写 bl_power/brightness/regulator/DRM。
+- 因为 `lock-enabled=false` 时 Phosh 没有 lockscreen widget 来处理 touch wake，这个 helper
+  是必要的补充；它不改变 Phosh 的 power-key 路径。
+- unit：`etc/systemd/system/op9r-screen-toggle.service`，`After=graphical.target`、
+  `WantedBy=graphical.target`、`Restart=always`；不再使用 `/etc/default/op9r-screen`
+  （该旧 default file 已从设备和仓库删除）。
 
 ### 2.3 手动 s2idle 入口
 
-`rootfs/overlay/usr/share/applications/op9r-suspend.desktop`：Phosh 应用列表里的
-“休眠 / Sleep”，`Exec=systemctl suspend`（对应 Y700 的 `y700-suspend.desktop`），
-带 `Icon=system-suspend`、`Comment=挂起到内存（s2idle），按电源键唤醒`。用户从桌面
-手动点它，或手动执行 `systemctl suspend`；没有自动触发。`sleep-inactive-* = nothing`
-已从 v37 保持。内核 `CONFIG_SUSPEND=y`、`CONFIG_PM_SLEEP=y`，`pm8941_pwrkey` 的
-`wakeup_source_default=true`，可作唤醒源；`/sys/power/mem_sleep` 预计为 `[s2idle]`
-（需实机确认；arm64 默认 s2idle，没有启用 deep/S4）。
+`rootfs/overlay/usr/share/applications/op9r-suspend.desktop`：应用列表中的“休眠 / Sleep”，
+`Exec=systemctl suspend`（同 Y700）；没有自动 trigger。
+`sleep-inactive-* = nothing`、`power-button-action='nothing'` 已配合上述策略。
 
-## 3. 构建与离线验证
+### 2.4 已部署到当前设备
 
-- v52 WSL：`525c71a93`（v51）→ `af2693ca2`（panel rails）→ **`394e45a01`**（MP2650 guard）。
-  `BUILD_RC=0`，GCC 13.3。
-- v52 Image SHA-256 `95c1793c687a05849375aa613d7fb40901ade551a7cf5a606caa1a3dd7379838`；
-  DTB 与 v51 相同 `a9a3c9a4…1d9ae`；v52 boot `artifacts/bringup-v52/boot-v52.img`，
-  SHA-256 `f193339195f9a721f349bdaf8a13ab67729acd6cb626fe7ee3278dc470b4c9f4`，
-  cmdline/initramfs（v40）与 v49/v51 相同；`Image-wrapped-v52.gz` SHA-256
-  `dfbdbdfdb62ae57be0b102fdec9a5489e14a451995c38d1c7149024ddc9b6f04`。
-- 离线检查了 `amb655x_prepare/unprepare` 的 diff：首次 prepare 的 exact-605 电源序列未变，
-  只在成功后的 unprepare 保留三轨；`pm_suspend_target_state` guard 在编译后的 v52 Image 中。
-- 守护脚本 fake-backlight 测试（WSL，`IDLE_TIMEOUT=2`）：启动后写 `bl_power=1`，
-  `brightness` 仍为 360，日志 `screen off`；证明不含真实硬件时 idle→熄背光的逻辑能跑。
-  真实 `/dev/input` 的触摸唤醒、电源键、resume 路径仍未在 9R 上验证。
+通过 root SSH 复制到当前 rootfs 并设置：
+`/usr/local/sbin/op9r-screen-toggle.py`、`/etc/systemd/system/op9r-screen-toggle.service`、
+`/etc/systemd/logind.conf.d/zz-op9r-powerkey.conf`、`/usr/lib/op9r/op9r-power-policy.sh`、
+`/etc/xdg/autostart/op9r-power-policy.desktop`、`/usr/share/applications/op9r-suspend.desktop`；
+`systemctl daemon-reload; systemctl enable --now op9r-screen-toggle.service`；以 phosh 运行
+power-policy 脚本。已删除 `/etc/default/op9r-screen` 与临时 USB sleep hook。
+GSettings 读回：`idle-delay uint32 180`、`idle-dim false`、
+`screensaver idle-activation-enabled true`、`lock-enabled false`、`power-button-action
+'nothing'`、`power-static ['XF86PowerOff']`；`op9r-screen-toggle` active/enabled。
 
-## 4. 待设备接入后必须做的实机验证
+## 3. 实机验证记录
 
-设备当前仍运行 v49；v51/v52 均未刷入。手机连接后，需用户明确授权写 `boot`（只写 boot，
-回滚 v49 / v51）。v52 的验证项：
+### 3.1 刷写
 
-1. 部署 rootfs 文件（若手机 rootfs 尚未更新）：复制 overlay 的
-   `/usr/local/sbin/op9r-screen-toggle.py`、`/etc/systemd/system/op9r-screen-toggle.service`、
-   `/etc/default/op9r-screen`、`/etc/systemd/logind.conf.d/zz-op9r-powerkey.conf`、
-   `/usr/lib/op9r/op9r-power-policy.sh`、`/etc/xdg/autostart/op9r-power-policy.desktop`、
-   `/usr/share/applications/op9r-suspend.desktop`；`systemctl daemon-reload`；
-   `systemctl restart systemd-logind`（注意 SSH 会话可能重启）；
-   `systemctl enable --now op9r-screen-toggle.service`。在 phosh 会话运行
-   `/usr/lib/op9r/op9r-power-policy.sh`（或重新登录自动运行）。
-2. `gsettings get org.gnome.desktop.session idle-delay` 读回 `uint32 0`；`idle-dim=false`；
-   `screensaver idle-activation-enabled=false`、`lock-enabled=false`；logind conf 读回 ignore。
-3. **静止背光**：不碰屏幕等 180s，`cat /sys/class/backlight/ae94000.dsi.0/bl_power`=1；
-   触摸屏幕/短按电源键均变为 0，亮度保持；再短按电源键灭、再短按亮。
-4. **手动 s2idle**：从应用列表点“休眠”（或 `systemctl suspend`），观察
-   `dmesg` 的 `PM: suspend entry (s2idle)` / `PM: suspend exit`；按电源键唤醒后
-   `suspend_stats success` +1、`fail` 不变、`taint=0`、`phosh.service`/`graphical.target`
-   active、截图正常、触摸可用；日志应有 `reusing retained panel power rails across unprepare`，
-   无 regulator enable timeout。检查 `cat /sys/power/mem_sleep` 为 `[s2idle]`。
-5. 若出现发烫/花屏/无触控/异常亮度等立即停止并回滚 `boot` 到 v49
-   （`443f1002…`）或上一已知良好 v50/v51。不得再禁用 panel 电源轨来“消警”；Y700 r4
-   的 LAB/IBB 花屏已证明那是错误做法。
+- 当前 `/dev/sde11`（PARTLABEL=boot，96 MiB）来自 `boot-v49-mac.img` 的前 21,291,008 B
+  读回为 `443f1002…d227a`（v49）。`/root/boot-v49-fallback.img` 已保留 v49 镜像。
+- v52 boot `f1933391…c9f4` 写入 boot，重启后 `uname #36`；确认 v52 的内核+DTB 启动。
+- v53 boot `f121da81…4bcd6` 写入 boot；写后 `dd | sha256sum` 读回一致并重启。v53 的
+  Image 未变（`95c1793c…379838`），DTB `64c8c435…c5202d`，boot SHA
+  `f121da81e9835068a09da4b7f2e0981bc94723fc22150bf5c3073e1c8524bcd6`。
 
-## 5. 当前边界
+### 3.2 s2idle 与电源键
 
-- 尚未刷入 v52；未在 9R 实机验证 s2idle。上面的验证项是待办，不是已达成结果。
-- Phosh 与 Y700 的 GNOME 外壳不同：本策略使用 `org.gnome.SessionManager.IsInhibited`
-  （Phosh 的 session 由 gnome-session 提供），未在 9R 实机确认该 DBus 调用结果；若
-  introspect 不同，应只调整 idle-inhibitor 轮询，不应改硬件参数。
-- 本文件不改变 605/社区电源参数；v52 仅复用 Y700 的“保留已初始化电源轨 / 休眠期间
-  不进行 charger I2C”结构经验。
+- v52 初次测试（已临时 disconnect UDC）：`systemctl suspend` → `PM: suspend entry (s2idle)`
+  → 用户手动短按物理电源键 → `PM: suspend exit`，`suspend_stats success=1 fail=2`
+  （fail=2 是之前未 disconnect 的两次失败）；`resume` 有 retained rails + panel on 日志。
+  **用户明确反馈：“我手动按电源键唤醒了机器”。**
+- v52 加 sleep hook 后（自动 pre disconnect / post reconnect）另一次 suspend + RTC 20s
+  成功，`success=2`。这证明 hook 当时有效。
+- v53 去掉 `sysdev_is_parent` 且**不使用任何 sleep hook**：`systemctl suspend` + RTC 20s
+  一次成功（`PM: suspend entry` 09:43:38 → `PM: suspend exit` 09:43:58），
+  当前 boot `suspend_stats/success=1, fail=0`；这次区间无 `Power key pressed`，即 RTC
+  唤醒成功。resume 日志：
+  `reusing retained panel power rails across unprepare` → `panel on: computed vrefresh=120 Hz`。
+  当前 boot 的 SMMU `Unhandled context fault` 计数为 0；dmesg err/warn 残留 1 条见下。
+
+### 3.3 180s / 电源键 / 触摸
+
+用 Phosh native ScreenSaver 试验（临时 `idle-delay=15`，验证后设回 180）：
+
+- 无输入 15s → `ScreenSaver.GetActive=(true,)`、`bl_power=4`、phoc connector Turning off。
+- 注入虚拟触摸事件 → helper 日志 `touch wake: ScreenSaver.SetActive(false)`；`GetActive=(false,)`、
+  `bl_power=0`、phoc Modesetting；触摸唤醒成功。
+- 注入一次虚拟 `KEY_POWER` → `active=(true,), bl_power=4`；再注入一次 → `active=(false,)
+  bl_power=0`，phoc Modesetting；**Phosh 原生** USB 电源键 toggle 成功。
+- v53 启动后再次验证：idle blank 后 `bl_power=4, active=true` → uinput touch →
+  `bl_power=0, active=false`，日志 `touch wake: ScreenSaver.SetActive(false)`。
+- 最终 `idle-delay` 已设回 **uint32 180**。v53 实测 idle 计时：RTC resume 于
+  09:43:58，随后 uinput touch 让 helper 于 09:44:46 `SetActive(false)` 点亮；但
+  gnome-session 仍在 **09:46:58（resume+180s）** 再次 Turning off（bl_power=4）。
+  即 helper 的 D-Bus unblank **不会重置** gnome-session 的 idle 计时，而本次 uinput
+  虚拟触摸也没有让 gnome-session 计为用户活动。真实硬件触摸（Phoc 正常收到输入）是否
+  会重置到完整 180s 尚未用实体手指验证；这是本轮留下的待手测项。
+
+## 4. 残留告警 / 未解决项
+
+- **dwc3-qcom-legacy resume warning**：v53 每次 s2idle 唤醒会有一条
+  `dwc3-qcom-legacy a6f8800.usb: port-1 HS-PHY not in L2`（dmesg warn/error；不影响当前
+  已测的 suspend/resume/wake；Y700 文档未列此条）。未在 v53 修改 DWC3 PHY 驱动，仅记录。
+- **DPU 无 encoder ERROR**：在 v52 的电源键/屏幕 saver blank/unblank 过程中曾见
+  `[drm:dpu_crtc_get_scanout_position] *ERROR* no encoder found for crtc 0` 和
+  `[drm:dpu_crtc_get_vblank_counter] *ERROR* no encoder found for crtc 0`；发生在
+  connector off/on 的 DPU vblank 查询路径。触屏/电源键唤醒和显示均正常，但 dmesg
+  `err,warn` 计数不保证为 0。这是 mainline DPU/Phoc 的 blank 路径问题，不是 panel rails
+  保留导致（保持的只是三轨），v53 未修。
+- **s2idle fail 计数**：v52 首次未修 DWC3 的两次 attempt 使当时 boot 的 fail=2；v53
+  当前 boot 为 success=1 fail=0（boot 后统计清零）。后续如再测请以新 boot 统计为准。
+- **触摸后的 idle 计时未确认**：如上，helper D-Bus unblank 不重置 gnome-session idle；
+  真实硬件触摸可能与 uinput 不同，需实际触摸后等 180s 确认。
+- 未做：长时间熄屏/多轮 suspend 压力、夜间功耗测量、带充电器/PD 的 suspend、hibernate。
+- 注意不要照搬 Y700 的 LAB/IBB 禁用；9R 且没有那些轨。`rails_kept` 设计使
+  `unprepare` 不再关面板三轨，屏幕重新初始化后常亮，无电压/时序数值变化。
+
+## 5. 相关源码/构建
+
+- kernel WSL HEAD **`c1606a869`**；前序 v52 `394e45a01`、`af2693ca2`；v51 `525c71a93`。
+- 仓库补丁：`patches/op9r-7.3.10-bringup-full.patch` 27 个提交，
+  `…display-touch-usb-charge-wifi-bt.patch` 25 个提交（从 `4f76d7114` 起）。
+- 构建日志：`artifacts/build-v52.log`、`artifacts/build-v53.log`；`BUILD_RC=0`。
+- v53 boot：`artifacts/bringup-v53/boot-v53.img`（SHA `f121da81…4bcd6`，21,291,008 B），
+  DTB `64c8c435…c5202d`，Image-v53 `95c1793c…379838`（与 v52 相同）。
+- 完整 Y700 来源与旧错误方案回顾：本文 §0/§2.1；旧 v52 boot
+  `artifacts/bringup-v52/boot-v52.img`（`f193…`）已被 v53 取代。

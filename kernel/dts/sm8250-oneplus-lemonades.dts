@@ -691,8 +691,14 @@
 	/*
 	 * Remaining exact-605 dwc3@a600000 properties with a mainline
 	 * equivalent.  HIRD threshold default is 12 in mainline; the 605
-	 * value is 0x10 (16).  tx-fifo-resize, has-lpm-erratum and
-	 * sysdev_is_parent are the official boolean quirk choices.
+	 * value is 0x10 (16).  tx-fifo-resize and has-lpm-erratum are
+	 * the official boolean quirk choices.  Do NOT add
+	 * linux,sysdev_is_parent: mainline puts iommus = <&apps_smmu 0 0>
+	 * on this child dwc3 node, while the qcom wrapper parent has no
+	 * iommu mapping.  Using the parent as DMA device (as the vendor
+	 * driver could) produces arm-smmu context faults on g_serial
+	 * connect and on every suspend/resume.  The child device is the
+	 * correct mainline DMA master.
 	 * snps,usb3-u1u2-disable is not a mainline binding; the inherited
 	 * dis-u1/u2-entry and suspend quirks provide the equivalent behaviour.
 	 * snps,disable-clk-gating has no mainline DT binding and is not
@@ -701,7 +707,6 @@
 	snps,hird-threshold = /bits/ 8 <0x10>;
 	tx-fifo-resize;
 	snps,has-lpm-erratum;
-	linux,sysdev_is_parent;
 };
 
 &usb_1_dwc3_hs_out {

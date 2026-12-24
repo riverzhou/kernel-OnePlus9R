@@ -112,6 +112,10 @@ message seen on some boots is a separate observation (see status).
 
 ## Round 2 closure — v50 (2026-12-24 08:20, source/built, not flashed)
 
+> **v53 postscript (2026-12-24):** v50 was never flashed standalone; its work is now in v53 (flashed). One item here,
+> `linux,sysdev_is_parent`, was removed in v53 because mainline DMA/IOMMU topology made it a regression
+> (SMMU faults, DWC3 suspend -EAGAIN); see `docs/power-suspend-y700-align.md`. Other v50 settings remain.
+
 The second pass completed the exact-605 PHY tuning that the first report left
 as "vendor PHY tuning not replicated": USB2 HS PHY `param-override-seq` (9
 typed properties, lossless mapping), DWC3 HIRD=0x10 + `tx-fifo-resize` /

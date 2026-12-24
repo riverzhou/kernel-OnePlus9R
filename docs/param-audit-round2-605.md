@@ -90,6 +90,17 @@ No numerical forced-mode/speed setting was invented. The three added
 booleans are exactly the 605 vendor choices for a DWC3 IP that mainline
 supports; they affect gadget/LPM and sysdev wakeup behaviour.
 
+**v53 correction (2026-12-24, real-device evidence):** the table above is the
+v50 proposal; **`linux,sysdev_is_parent;` was removed in v53 (`c1606a869`)**.
+The mainline `usb_1_dwc3` child has `iommus = <&apps_smmu 0x0 0x0>` while its
+qcom wrapper parent has no iommu mapping, so making DWC3 use the parent as DMA
+device caused ARM SMMU context faults at every g_serial connect/resume and made
+`systemctl suspend` fail with DWC3 `-EAGAIN`. With the property removed, v53
+boots with no SMMU fault and suspends successfully (see
+`docs/power-suspend-y700-align.md`). Other DWC3 properties (HIRD, tx-fifo-resize,
+has-lpm-erratum) are retained; this is a mainline-vs-vendor DT topology fix, not
+a numeric deviation.
+
 ## 3. USB3-DP QMP PHY — `qcom,qmp-phy-init-seq` differences
 
 The 605 `ssphy@88e8000` sequence has 144 `(offset, value, delay)` entries

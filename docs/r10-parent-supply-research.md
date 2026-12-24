@@ -145,9 +145,12 @@ SM8250 MTP/RB5 的参考板映射一致。**合理、最有根据的候选就是
   cmdline/initramfs 与 v49 相同。用 `fdtget`/dtc 读回：四条 supply phandle 分别
   指向 vreg_bob、vreg_s4a_1p8、vreg_s8c、vreg_bob；vreg_bob min = 0x328980
   = 3312000 µV。
-- **未刷入**：v51 未经真机验证（手机未接入，且本轮未给刷写授权）。v49 仍运行。
-  授权只刷 `boot` 后应验证：`regulator_summary` 中 BOB=3312 mV、parent 链接出现、
-  `dmesg -l err,warn`=0、USB/显示/充电/WiFi 回归；异常则以 v49 回滚。
+- **v52/v53 已刷入（2026-12-24 09:20–09:43）**：v51 的 R10 DTS 内容随 v52 首次进实机，
+  v53 切换为修正后的启动镜像，仍包含四条父链。v53 启动 `dmesg -l err,warn` 在 15s 时为 0；
+  `regulator_summary` 读回 BOB=**3320 mV**（request 3312 mV，PMIC 档位取整到 3320 mV；虽然
+  未恰好等于 3312），L2A=3072 mV、L11C=3104 mV；四条 supply phandle 在 DTB 内；
+  USB/显示/WiFi 正常启动。未做长时间 BOB 供电压力/充放电测试；若出现异常回滚 v49
+  (`443f1002…d227a`)。先前“未刷入/手机未接入”的状态已被本节取代。
 - 注意：这只说明 Linux 软件父链与 DTS 已写入；**不证明实际电气 parent 正确**。
   如果 BOB/S4/S8 网络判断错误，仍可能只是多保持/依赖一条轨，但无电源电气保证。
 
