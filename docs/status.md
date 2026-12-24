@@ -1,8 +1,37 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-24 19:52（Asia/Shanghai）
+最后更新：2026-12-24 21:15（Asia/Shanghai）
 
-## 最新基线（2026-12-24 19:52，v110，实机运行）
+## 最新：Ubuntu 26.10 + GNOME 51（2026-12-24 21:10 实机状态）
+
+- OS 已由 **Ubuntu 26.04.1 LTS** 升级到 **Ubuntu 26.10 (stonking)**；主要组件：
+  **GNOME Shell 51.0-2ubuntu3**、GDM 51.0-0ubuntu1.3、ubuntu-session 51.0、
+  gnome-control-center 51.0、gnome-settings-daemon 51.0，Wayland session。
+  只安装/重装了 `ubuntu-desktop-minimal` 最小栈，没有装完整 ubuntu-desktop。
+- **Phosh 已彻底移除**（含 pfs-common、phosh 用户、drop-in、用户状态）；新建
+  **river** 用户（uid1001，密码由用户指定，不写入仓库）。GDM 配置
+  `/etc/gdm3/custom.conf` 为 Wayland + `AutomaticLogin=river`；
+  `default.target=graphical.target`，`getty@tty1` disabled；gdm3 是 display-manager。
+- 重启验证：gdm3/graphical active；river 的 `gnome-session --session=ubuntu`、
+  **gnome-shell 51 (`--mode=ubuntu`)**、Xwayland 运行；WiFi ttslow5G 与有线均
+  connected，SSH 可用（有线曾同时有 .103/.109 两个 IPv4 不稳定；WiFi 转发入口
+  192.168.3.2:2211 已恢复可用）。
+- 升级中重要修复：`/`、`/etc`、`/usr`、`/usr/lib` 原为 `phosh:phosh 777` 且
+  /etc 里另有多项非 root 文件，新 systemd 261 的 safe path 校验导致大量 postinst
+  exit 73、37 个包未配置。**定向 chown root:root + 目录755/文件644** 后
+  `dpkg --audit` 清零，GNOME 最小栈重装 rc=0。`/etc/flash-kernel/machine` 设为
+  `linux,dummy-virt` 以绕过 flash-kernel 不支持 9R 平台。
+- **内核仍是自定义 v110**（7.3.10-lemonades-bringup）；Ubuntu 附带 generic 内核
+  7.3.0-23/7.0.0-48 未用于启动，可后置清理。v110 boot SHA
+  `1125ff04cab01374488df06284a542a7883897ad515230b6e38b57661eeb3cd4` 未变。
+- **GNOME 外接屏尚未结案**：一次插入时 tcpm 进入 DP altmode、gnome-shell 日志出现
+  `Primary screen is 1`；但尚未在稳定插着状态下读取 Mutter DisplayConfig 并确认
+  可视画面/4K60。之后 DP-1 又 disconnected（用户拔下/反复插拔）。
+  完整迁移记录见 [docs/upgrade-ubuntu-2610-gnome51.md](upgrade-ubuntu-2610-gnome51.md)。
+- 待办：稳定插着外接屏下验证 GNOME 4K60；之后恢复 9R 27W PD（见
+  [docs/y700-pd27w-research.md](y700-pd27w-research.md)）。
+
+## 历史基线（2026-12-24 19:52，v110，当时 Ubuntu 26.04.1 + Phosh）
 
 **v109 的 USB-C DisplayPort 4K60 已成功并固化为 v110 干净基线。** `/dev/sde11` 当前为
 `artifacts/bringup-v110/boot-v110.img`，SHA-256
