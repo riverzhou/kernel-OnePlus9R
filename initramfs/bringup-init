@@ -1,105 +1,44 @@
 #!/bin/busybox sh
-# OnePlus 9R first-stage diagnostic initramfs.
-# No hardware writes beyond mounting pseudo-filesystems and reading sysfs/procfs.
-# If the display stays alive, the marker below appears on the inherited fbcon.
+# OnePlus 9R first-stage boot: mount the Ubuntu arm64 rootfs on UFS userdata
+# and exec its systemd.  If anything is missing, stay in the diagnostic
+# initramfs (with the g_serial ttyGS0 console) instead of boot looping.
 
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin
 BB=/bin/busybox
 
 $BB mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
-$BB mkdir -p /dev/pts /proc /sys /sys/kernel/config /run /tmp
+$BB mkdir -p /dev/pts /proc /sys /sys/kernel/config /run /tmp /newroot
 $BB mount -t devpts devpts /dev/pts 2>/dev/null || true
 $BB mount -t proc proc /proc 2>/dev/null || true
 $BB mount -t sysfs sysfs /sys 2>/dev/null || true
-$BB mount -t configfs none /sys/kernel/config 2>/dev/null || true
 $BB --install -s /bin 2>/dev/null || true
 
 log() {
-    $BB echo "LEMONADES-BRINGUP: $*" > /dev/kmsg 2>/dev/null || true
-    $BB echo "LEMONADES-BRINGUP: $*" > /dev/tty0 2>/dev/null || true
+    # Level 6 (info): this is progress, not a warning.  The plain tty0 copy
+    # stays unprefixed so the human-readable console output is unchanged.
+    $BB echo "<6>LEMONADES-BOOT: $*" > /dev/kmsg 2>/dev/null || true
+    $BB echo "LEMONADES-BOOT: $*" > /dev/tty0 2>/dev/null || true
 }
 
-log "=================================================="
-log "OnePlus 9R mainline minimal diagnostic initramfs"
-log "=================================================="
-log "uname: $($BB uname -a 2>/dev/null)"
-log "cmdline: $($BB cat /proc/cmdline 2>/dev/null || echo unavailable)"
-log "model: $($BB tr '\0' ' ' < /proc/device-tree/model 2>/dev/null || echo unavailable)"
-log "compatible: $($BB tr '\0' ' ' < /proc/device-tree/compatible 2>/dev/null || echo unavailable)"
-log "fb devices: $($BB ls /sys/class/graphics 2>/dev/null | $BB tr '\n' ' ')"
-for fb in /sys/class/graphics/fb*; do
-    [ -d "$fb" ] || continue
-    log "$fb name=$($BB cat "$fb/name" 2>/dev/null) virtual_size=$($BB cat "$fb/virtual_size" 2>/dev/null) bpp=$($BB cat "$fb/bits_per_pixel" 2>/dev/null)"
+log "mounting Ubuntu rootfs from UFS /dev/sda14 (userdata)"
+n=0
+while [ ! -b /dev/sda14 ] && [ "$n" -lt 100 ]; do
+    $BB sleep 0.2
+    n=$((n + 1))
 done
-log "UFS hosts: $($BB ls /sys/devices/platform/soc/1d84000.ufshc 2>/dev/null | $BB tr '\n' ' ')"
-log "block devices: $($BB cat /proc/partitions 2>/dev/null | $BB tr '\n' '|')"
-log "DRM devices: $($BB ls /sys/class/drm 2>/dev/null | $BB tr '\n' ' ')"
-log "USB UDC: $($BB ls /sys/class/udc 2>/dev/null | $BB tr '\n' ' ')"
 
-# USB peripheral-only CDC-ACM diagnostics port.  This is a sink-only gadget:
-# no USB host role, no VBUS source/boost and no charger/PD access.
-G=/sys/kernel/config/usb_gadget/op9r
-if [ -c /dev/ttyGS0 ]; then
-    log "legacy g_serial already provides /dev/ttyGS0; skipping configfs gadget"
-elif $BB mkdir -p "$G" 2>/dev/null; then
-    $BB sh -c '
-        G=/sys/kernel/config/usb_gadget/op9r
-        cd "$G" || exit 1
-        echo 0x1d6b > idVendor
-        echo 0x0104 > idProduct
-        echo 0x0100 > bcdDevice
-        echo 0x0200 > bcdUSB
-        echo 0xEF > bDeviceClass
-        echo 0x02 > bDeviceSubClass
-        echo 0x01 > bDeviceProtocol
-        mkdir -p strings/0x409
-        echo lemonades-debug-01 > strings/0x409/serialnumber
-        echo OnePlus > strings/0x409/manufacturer
-        echo OnePlus9R-Linux-diag > strings/0x409/product
-        mkdir -p configs/c.1/strings/0x409
-        echo "CDC ACM serial diagnostics" > configs/c.1/strings/0x409/configuration
-        echo 250 > configs/c.1/MaxPower
-        mkdir -p functions/acm.usb0 || exit 1
-        ln -sf functions/acm.usb0 configs/c.1/acm.usb0
-        exit 0
-    ' 2>/dev/null
-    rc=$?
-    if [ "$rc" -eq 0 ]; then
-        log "USB gadget functions/acm.usb0 created"
-        n=0
-        while [ "$n" -lt 30 ]; do
-            UDC=$($BB ls /sys/class/udc 2>/dev/null | $BB head -n 1)
-            [ -n "$UDC" ] && break
-            $BB sleep 1
-            n=$((n + 1))
-        done
-        if [ -n "$UDC" ]; then
-            $BB echo "$UDC" > "$G/UDC" 2>/dev/null || true
-            log "USB gadget bound to UDC $UDC"
-        else
-            log "USB gadget ERROR: no UDC after 30s"
-        fi
-    else
-        log "USB gadget ERROR: configfs setup failed rc=$rc"
-    fi
-else
-    log "USB gadget ERROR: configfs usb_gadget directory unavailable"
+if ! $BB mount -t ext4 -o rw,noatime /dev/sda14 /newroot 2>/dev/null; then
+    log "ERROR: cannot mount /dev/sda14 as ext4; staying in initramfs"
+    while :; do $BB sleep 3600; done
 fi
 
-if [ -c /dev/ttyGS0 ]; then
-    log "DONE: userspace PID1 alive; ACM serial log/shell starting"
-    # Background only: do not let a host that is absent block PID1.
-    (
-        $BB sleep 1
-        $BB dmesg
-        $BB echo "===== LEMONADES-DEBUG-SHELL-READY ====="
-        exec $BB setsid -c $BB sh -i
-    ) </dev/ttyGS0 >/dev/ttyGS0 2>&1 &
-else
-    log "DONE: userspace PID1 alive; ttyGS0 not present"
-fi
-
-# Keep PID 1 alive without requiring a keyboard. No network or charger writes.
-while :; do
-    $BB sleep 3600
+log "rootfs mounted; switching to /newroot/sbin/init"
+for d in dev proc sys; do
+    $BB mkdir -p "/newroot/$d"
+    $BB mount --move "/$d" "/newroot/$d" 2>/dev/null || $BB mount --bind "/$d" "/newroot/$d" 2>/dev/null || true
 done
+
+exec $BB switch_root /newroot /sbin/init
+
+log "ERROR: switch_root returned"
+while :; do $BB sleep 3600; done

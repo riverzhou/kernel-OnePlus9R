@@ -30,6 +30,8 @@
 #include <dt-bindings/interrupt-controller/irq.h>
 #include <dt-bindings/regulator/qcom,rpmh-regulator.h>
 #include <dt-bindings/usb/pd.h>
+#include <dt-bindings/sound/qcom,q6dsp-lpass-ports.h>
+#include <dt-bindings/sound/qcom,q6asm.h>
 #include "sm8250.dtsi"
 #include "pm8150.dtsi"
 #include "pm8150b.dtsi"
@@ -677,8 +679,8 @@
 
 &usb_1_qmpphy {
 	status = "okay";
-	/* Register the QMP combo PHY Type-C mux so DP Alt Mode can switch lanes. */
 	mode-switch;
+	orientation-switch;
 	vdda-phy-supply = <&vreg_l18a_0p92>;
 	vdda-pll-supply = <&vreg_l9a_1p2>;
 };
@@ -689,7 +691,9 @@
  * pm8150b_typec TCPM switches the role based on CC.
  */
 &usb_1_dwc3 {
+	dr_mode = "otg";
 	usb-role-switch;
+	role-switch-default-mode = "host";
 	/*
 	 * Remaining exact-605 dwc3@a600000 properties with a mainline
 	 * equivalent.  HIRD threshold default is 12 in mainline; the 605
@@ -727,7 +731,7 @@
 		compatible = "usb-c-connector";
 		power-role = "dual";
 		data-role = "dual";
-		try-power-role = "sink";
+		try-power-role = "source";
 		self-powered;
 		/*
 		 * 605 has no equivalent property.  Its smallest default sink
@@ -754,12 +758,16 @@
 			       PDO_FIXED_SUSPEND |
 			       PDO_FIXED_USB_COMM |
 			       PDO_FIXED_DATA_SWAP)>;
+		/*
+		 * Baseline v109: 9R repeatedly sees VBUS drop after accepting
+		 * PDO2 12V/2.25A (tcpm log: 17x PDO2 request, 0 SNK_READY).
+		 * Advertise only the 5V/3A sink PDO that already worked, so TCPM
+		 * can reach SNK_READY, run VDM discovery and accept DR_SWAP.
+		 */
 		sink-pdos = <PDO_FIXED(5000, 3000,
 			     PDO_FIXED_DUAL_ROLE |
 			     PDO_FIXED_USB_COMM |
-			     PDO_FIXED_DATA_SWAP)>,
-			    <PDO_FIXED(9000, 3000, 0)>,
-			    <PDO_FIXED(12000, 2250, 0)>;
+			     PDO_FIXED_DATA_SWAP)>;
 
 		/*
 		 * DisplayPort Alt Mode declaration (direct child of the connector,
@@ -773,6 +781,7 @@
 				vdo = <0x00001c46>;
 			};
 		};
+
 
 		ports {
 			#address-cells = <1>;
@@ -799,6 +808,7 @@
 					remote-endpoint = <&fsa4480_sbu_mux>;
 				};
 			};
+
 		};
 	};
 };
@@ -1131,6 +1141,415 @@
 &i2c15 {
 	status = "okay";
 
+};
+
+
+
+/*
+ * Audio: exact-605 9R hardware is WCD938x (SoundWire codec) + 2x TFA98xx
+ * (TFA9874-class) on i2c15, speaker on TERTIARY_MI2S_RX / MI2S2 data1,
+ * microphone through WCD938x DMIC.  Values are from the 605 OTA/source:
+ * WCD reset GPIO32, micbias 1800/2700/1800/1800 mV, S4A 1.8V rails and BOB
+ * mic-bias; VA mic-bias is S4A 1.8V with 600 kHz DMIC clock (stock 605).
+ * TFA supply is S4A 1.8V; reset GPIOs 91/99; sound channels 0/1.
+ * No WSA881x speaker path is used (stock wsa-max-devs=0).
+ */
+/ {
+	wcd938x: audio-codec {
+		compatible = "qcom,wcd9385-codec";
+
+		pinctrl-0 = <&wcd_default>;
+		pinctrl-names = "default";
+
+		qcom,mbhc-buttons-vthreshold-microvolt = <75000 150000 237000 500000 500000 500000 500000 500000>;
+		qcom,mbhc-headset-vthreshold-microvolt = <2600000>;
+		qcom,mbhc-headphone-vthreshold-microvolt = <75000>;
+		qcom,micbias1-microvolt = <1800000>;
+		qcom,micbias2-microvolt = <2700000>;
+		qcom,micbias3-microvolt = <1800000>;
+		qcom,micbias4-microvolt = <1800000>;
+		qcom,rx-device = <&wcd_rx>;
+		qcom,tx-device = <&wcd_tx>;
+
+		reset-gpios = <&tlmm 32 GPIO_ACTIVE_LOW>;
+
+		vdd-buck-supply = <&vreg_s4a_1p8>;
+		vdd-rxtx-supply = <&vreg_s4a_1p8>;
+		vdd-io-supply = <&vreg_s4a_1p8>;
+		vdd-mic-bias-supply = <&vreg_bob>;
+
+		#sound-dai-cells = <1>;
+	};
+};
+
+&i2c15 {
+	top_spkr: tfa9874@34 {
+		compatible = "nxp,tfa9874";
+		reg = <0x34>;
+		reset-gpios = <&tlmm 91 GPIO_ACTIVE_HIGH>;
+		vddd-supply = <&vreg_s4a_1p8>;
+		sound-channel = <0>;
+		sound-name-prefix = "Top Speaker";
+		#sound-dai-cells = <0>;
+	};
+
+	bottom_spkr: tfa9874@35 {
+		compatible = "nxp,tfa9874";
+		reg = <0x35>;
+		reset-gpios = <&tlmm 99 GPIO_ACTIVE_HIGH>;
+		vddd-supply = <&vreg_s4a_1p8>;
+		sound-channel = <1>;
+		sound-name-prefix = "Bottom Speaker";
+		#sound-dai-cells = <0>;
+	};
+};
+
+&lpass_tlmm {
+	dmic23_active: dmic23-active-state {
+		clk-pins {
+			pins = "gpio8";
+			function = "dmic2_clk";
+			drive-strength = <8>;
+			output-high;
+		};
+
+		data-pins {
+			pins = "gpio9";
+			function = "dmic2_data";
+			drive-strength = <8>;
+			input-enable;
+		};
+	};
+
+	dmic23_sleep: dmic23-sleep-state {
+		clk-pins {
+			pins = "gpio8";
+			function = "dmic2_clk";
+			drive-strength = <2>;
+			bias-disable;
+			output-low;
+		};
+
+		data-pins {
+			pins = "gpio9";
+			function = "dmic2_data";
+			drive-strength = <2>;
+			bias-pull-down;
+			input-enable;
+		};
+	};
+};
+
+&swr1 {
+	status = "okay";
+
+	wcd_rx: codec@0,4 {
+		compatible = "sdw20217010d00";
+		reg = <0 4>;
+		qcom,rx-port-mapping = <1 2 3 4 5>;
+	};
+};
+
+&swr2 {
+	status = "okay";
+
+	wcd_tx: codec@0,3 {
+		compatible = "sdw20217010d00";
+		reg = <0 3>;
+		qcom,tx-port-mapping = <2 2 3 4>;
+		qcom,tx-channel-mapping = /bits/ 8 <0x01 0x02 0x01 0x02 0x01 0x02 0x04 0x04 0x08 0x01 0x02 0x04 0x08>;
+	};
+};
+
+&rxmacro {
+	status = "okay";
+};
+
+&txmacro {
+	status = "okay";
+};
+
+&vamacro {
+	pinctrl-0 = <&dmic01_active>, <&dmic23_active>;
+	pinctrl-1 = <&dmic01_sleep>, <&dmic23_sleep>;
+	pinctrl-names = "default", "sleep";
+	vdd-micb-supply = <&vreg_s4a_1p8>;
+	qcom,dmic-sample-rate = <2400000>;
+};
+
+&tert_mi2s_active {
+	data1-pins {
+		pins = "gpio137";
+		function = "mi2s2_data1";
+		drive-strength = <8>;
+		bias-disable;
+		output-high;
+	};
+};
+
+&tlmm {
+	wcd_default: wcd-default-state {
+		pins = "gpio32";
+		function = "gpio";
+		drive-strength = <16>;
+		output-low;
+	};
+};
+
+&q6afedai {
+	dai@20 {
+		reg = <TERTIARY_MI2S_RX>;
+		qcom,sd-lines = <1>;
+	};
+
+	dai@21 {
+		reg = <TERTIARY_MI2S_TX>;
+		qcom,sd-lines = <0>;
+	};
+
+	dai@104 {
+		reg = <DISPLAY_PORT_RX>;
+	};
+
+	dai@110 {
+		reg = <VA_CODEC_DMA_TX_0>;
+	};
+
+	dai@113 {
+		reg = <RX_CODEC_DMA_RX_0>;
+	};
+
+	dai@120 {
+		reg = <TX_CODEC_DMA_TX_3>;
+	};
+
+	dai@122 {
+		reg = <TX_CODEC_DMA_TX_4>;
+	};
+
+	dai@136 {
+		reg = <USB_RX>;
+	};
+};
+
+&q6asmdai {
+	dai@0 {
+		reg = <MSM_FRONTEND_DAI_MULTIMEDIA1>;
+	};
+
+	dai@1 {
+		reg = <MSM_FRONTEND_DAI_MULTIMEDIA2>;
+	};
+
+	dai@2 {
+		reg = <MSM_FRONTEND_DAI_MULTIMEDIA3>;
+	};
+
+	dai@3 {
+		reg = <MSM_FRONTEND_DAI_MULTIMEDIA4>;
+	};
+
+	dai@4 {
+		reg = <MSM_FRONTEND_DAI_MULTIMEDIA5>;
+	};
+
+	dai@5 {
+		reg = <MSM_FRONTEND_DAI_MULTIMEDIA6>;
+	};
+
+	dai@6 {
+		reg = <MSM_FRONTEND_DAI_MULTIMEDIA7>;
+	};
+
+	dai@7 {
+		reg = <MSM_FRONTEND_DAI_MULTIMEDIA8>;
+	};
+};
+
+&sound {
+	compatible = "qcom,sm8250-sndcard";
+	model = "SM8250-OnePlus-9R";
+	audio-routing =
+		"TX SWR_DMIC0", "DMIC1_OUTPUT";
+
+	pinctrl-0 = <&tert_mi2s_active>;
+	pinctrl-1 = <&tert_mi2s_suspend>;
+	pinctrl-names = "default", "sleep";
+
+	mm1-dai-link {
+		link-name = "MultiMedia1";
+
+		cpu {
+			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA1>;
+		};
+	};
+
+	mm2-dai-link {
+		link-name = "MultiMedia2";
+
+		cpu {
+			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA2>;
+		};
+	};
+
+	mm3-dai-link {
+		link-name = "MultiMedia3";
+
+		cpu {
+			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA3>;
+		};
+	};
+
+	mm4-dai-link {
+		link-name = "MultiMedia4";
+
+		cpu {
+			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA4>;
+		};
+	};
+
+	mm5-dai-link {
+		link-name = "MultiMedia5";
+
+		cpu {
+			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA5>;
+		};
+	};
+
+	mm6-dai-link {
+		link-name = "MultiMedia6";
+
+		cpu {
+			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA6>;
+		};
+	};
+
+	mm7-dai-link {
+		link-name = "MultiMedia7";
+
+		cpu {
+			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA7>;
+		};
+	};
+
+	mm8-dai-link {
+		link-name = "MultiMedia8";
+
+		cpu {
+			sound-dai = <&q6asmdai MSM_FRONTEND_DAI_MULTIMEDIA8>;
+		};
+	};
+
+
+	va-dai-link {
+		link-name = "VA Capture";
+
+		codec {
+			sound-dai = <&vamacro 0>;
+		};
+
+		cpu {
+			sound-dai = <&q6afedai VA_CODEC_DMA_TX_0>;
+		};
+
+		platform {
+			sound-dai = <&q6routing>;
+		};
+	};
+
+	speaker-dai-link {
+		link-name = "Speaker Playback";
+
+		codec {
+			sound-dai = <&top_spkr>, <&bottom_spkr>;
+		};
+
+		cpu {
+			sound-dai = <&q6afedai TERTIARY_MI2S_RX>;
+		};
+
+		platform {
+			sound-dai = <&q6routing>;
+		};
+	};
+
+	wcd-playback-dai-link {
+		link-name = "WCD Playback";
+
+		codec {
+			sound-dai = <&wcd938x 0>, <&swr1 0>, <&rxmacro 0>;
+		};
+
+		cpu {
+			sound-dai = <&q6afedai RX_CODEC_DMA_RX_0>;
+		};
+
+		platform {
+			sound-dai = <&q6routing>;
+		};
+	};
+
+	wcd-capture-dai-link {
+		link-name = "WCD Capture";
+
+		codec {
+			sound-dai = <&txmacro 0>;
+		};
+
+		cpu {
+			sound-dai = <&q6afedai TX_CODEC_DMA_TX_3>;
+		};
+
+		platform {
+			sound-dai = <&q6routing>;
+		};
+	};
+};
+
+&adsp {
+	firmware-name = "qcom/sm8250/adsp.mbn";
+	status = "okay";
+};
+
+&tlmm {
+	tert_mi2s_suspend: tert-mi2s-suspend-state {
+		sck-pins {
+			pins = "gpio133";
+			function = "mi2s2_sck";
+			drive-strength = <2>;
+			bias-pull-down;
+			input-enable;
+		};
+
+		data0-pins {
+			pins = "gpio134";
+			function = "mi2s2_data0";
+			drive-strength = <2>;
+			bias-pull-down;
+			input-enable;
+		};
+
+		data1-pins {
+			pins = "gpio137";
+			function = "mi2s2_data1";
+			drive-strength = <2>;
+			bias-pull-down;
+			input-enable;
+		};
+
+		ws-pins {
+			pins = "gpio135";
+			function = "mi2s2_ws";
+			drive-strength = <2>;
+			bias-pull-down;
+			input-enable;
+		};
+	};
+};
+
+&i2c15 {
+	status = "okay";
+
 	typec-mux@42 {
 		compatible = "fcs,fsa4480";
 		reg = <0x42>;
@@ -1150,8 +1569,7 @@
 };
 
 &mdss_dp_out {
-	/* SM8250 DP supports RBR/HBR/HBR2/HBR3; sink/cable negotiate down. */
-	link-frequencies = /bits/ 64 <1620000000 2700000000 5400000000 8100000000>;
+	link-frequencies = /bits/ 64 <1620000000 2700000000 5400000000>;
 	data-lanes = <0 1 2 3>;
 	remote-endpoint = <&usb_1_qmpphy_dp_in>;
 };

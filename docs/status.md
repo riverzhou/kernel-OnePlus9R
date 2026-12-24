@@ -1,8 +1,34 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-24 10:14（Asia/Shanghai）
+最后更新：2026-12-24 19:52（Asia/Shanghai）
 
-## 当前阶段（2026-12-24 10:14 实机状态）
+## 最新基线（2026-12-24 19:52，v110，实机运行）
+
+**v109 的 USB-C DisplayPort 4K60 已成功并固化为 v110 干净基线。** `/dev/sde11` 当前为
+`artifacts/bringup-v110/boot-v110.img`，SHA-256
+`1125ff04cab01374488df06284a542a7883897ad515230b6e38b57661eeb3cd4`（29,274,112 B）；
+Image SHA-256 `bbe6b47f74374121355b76799a6f63f180ee1f16c81ad3739b564b950cd6618e`，
+DTB `4a96abb80052af50f6d80f89624c4d66a8920e5614d9e1cc6269bd1ecf706368`；
+initramfs-v43。
+
+- 根因链：9R 每次接显示器请求 **PDO2 12V/2.25A**，Accept 后约 45ms 即 `VBUS off`
+  → `SNK_UNATTACHED` 循环（tcpm log 统计 17 次 PDO2、0 次 SNK_READY）。
+  根因不是 DR_SWAP 逻辑：它根本未到 SNK_READY。
+- 解决：`sink-pdos` 只广告 **5V/3A**（去掉 9V/12V）；其他保持 v104 DP 配置
+  （dual data-role、try-power-source、mdss_dp_out 4-lane、HBR2 max 540000MHz）。
+- 启动实测：uptime 12.9s 时 data_role=`[host] device`（当前 host）、power role=`source [sink]`
+  （当前 sink）、orientation=reverse；`card0-DP-1` connected/enabled；
+  dp_debug `rate=540000, num_lanes=4, refresh=60, pixel clock=533280, bpp=30,
+  active 3840x2160`。WiFi 5G 正常。`dmesg -l err,warn` 仅一条启动期
+  `typec_displayport ... error -71`（Y700 成功路径同样有，可恢复）。
+- 工作区清理：移除 v107 诊断用的 `CONFIG_DYNAMIC_DEBUG*`；connector endpoint 的无消费者
+  `data-lanes` 写回 4；保留 v98–v109 的 DP DTS 改动与 v56 之后的音频/WiFi/Phosh 修复。
+  完整调查/日志/经验见 [docs/dp-investigation-notes.md](dp-investigation-notes.md)。
+- 已知未完成：**显示器信号源显示 4K60 但屏幕黑**（内核 DP connected/enabled 已确认，
+  疑为 Phosh/Phoc 外接输出问题，正在调查）；**sink 9V/12V 27W 充电尚未恢复**，下一步
+  查 9R 12V VBUS 掉电原因并恢复。v109 仍保留在 artifacts；v104/v97/v68/v55 可回滚。
+
+## 历史阶段（2026-12-24 10:14 实机状态，v55）
 
 **状态：v55 已写入 boot 并运行；启动后与 s2idle resume 后的 `dmesg -l err,warn` 均为 0。** 当前 `/dev/sde11` 是 v55 boot，
 SHA-256 `56ec374d378ff0cf4ff4b9d94fd08d3ba1de184100ddd7175526898d95a39905`（21,291,008 B）。v55 Image

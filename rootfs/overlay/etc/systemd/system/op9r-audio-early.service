@@ -1,0 +1,13 @@
+[Unit]
+Description=OnePlus 9R early ALSA FE-BE routing before Phosh/WirePlumber
+After=local-fs.target
+Before=phosh.service
+ConditionPathExists=/proc/asound
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/op9r-audio-early.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=graphical.target
