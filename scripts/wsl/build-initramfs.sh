@@ -8,7 +8,9 @@ STAGE="${STAGE:-/home/river/op9r/initramfs-stage}"
 OUT="${OUT:-/home/river/op9r/out/initramfs.cpio.gz}"
 BUSYBOX="${BUSYBOX:-/home/river/k40s/rootfs-work/disk-initramfs-stage/bin/busybox}"
 EXTRA_MODULES="${EXTRA_MODULES:-/home/river/op9r/out/extra-modules}"
-EXTRA_FIRMWARE="${EXTRA_FIRMWARE:-}"
+# Keep the initramfs reproducible: the built-in TFA98xx codec probes before
+# switch_root and needs the stock 9R tfa98xx.cnt container from this directory.
+EXTRA_FIRMWARE="${EXTRA_FIRMWARE:-$REPO/rootfs/overlay/usr/lib/firmware}"
 INIT_SCRIPT="${INIT_SCRIPT:-$REPO/initramfs/bringup-init}"
 
 test -x "$BUSYBOX"

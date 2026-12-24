@@ -1,8 +1,57 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-24 23:40（Asia/Shanghai）
+最后更新：2026-12-25 01:30（Asia/Shanghai）
 
-## 最新（2026-12-24 深夜）：v120 —— 驱动层 DP-aware 动态 PD；显示器 5V/3A、纯 PD 充电器 9V/3A
+## 最新（2026-12-25 凌晨）：v135 音频——TFA9874 扬声器与 GNOME 声道测试通过；麦克风仍未解决
+
+- **当前 boot / 内核**：v135（`/dev/sde11`，SHA-256
+  `02094ccfded2fc0cda92831873f730c19f9deb8694f70a0f49276eaf31f34e53`，
+  29,282,304 B）；Image
+  `c6eb4eeef099a6f3fde1c7b24b15ca234511a5ba142e2281c1c02523eda1528e`，DTB
+  `b792a134c64bacac307f7831b87f62c231277a30887ecbe2eea282909b346544`（DTS 与 v120 相同）。
+  WSL `/home/river/op9r/linux` HEAD **`d859fe6bc`**，tag **`v135-audio-baseline`**，
+  35 commits from v7.3.10。只有一个新内核提交，未改 PD/显示/充电代码；回滚
+  `/root/boot-v120.img`。
+- **通过项（用户实测）**：PipeWire/GNOME 扬声器播放正常，**GNOME 声音设置声道测试也正常**。
+  横屏左 = 竖屏上 = Top（0x34），横屏右 = 竖屏下 = Bottom（0x35）；左右响度接近、
+  无破音。10/30/60/85/100% 音量档位逐级正常；5 次短 1kHz 脉冲起停“正常”，无爆音。
+  直接 ALSA `aplay -D hw:0,0` 也验证过。
+- **当前根因链**（详解与失败表见 [docs/audio-speaker-v135.md](audio-speaker-v135.md)）：
+  1. 旧自写 `tfa987x.c` 的 TFA9874 C0 寄存器/TDM 配置与原厂容器不符。换成 mainline
+     `tfa9865.c`（backport 上游 patch 14/15 TFA9873/9874）、
+     `CONFIG_SND_SOC_TFA9865=y`，使用 **本机 605 ODM 的 `firmware/tfa98xx.cnt`**
+     （SHA-256 `890afb2b2f269504de9c3b4903f14b25ea24163fd179204546c4bc18f80edc31`）。
+     内置驱动在 switch_root 之前 probe，故该文件必须同时在 rootfs 与 initramfs
+     （initramfs v44，`da51f02b…e19f`）；只放 rootfs 会 `-ENOENT` 导致无声卡。
+  2. Speaker BE 必须 **S24_LE** 且要**先清 format mask**（`snd_mask_set_format()` 只 OR
+     而不清，曾使 S24/S32 设置无效）；Tertiary MI2S BCLK 必须 **3.072MHz**
+     （48k×2×32，原厂 `get_mi2s_bits_per_sample(S24_LE)=32`）；1.536MHz 时 TFA 约 0.4s
+     后掉 AMPE，2.304MHz 被 Q6AFE 拒绝（-22）。数据线保持 **SD1**（SD0 时钟正常但无声）。
+  3. **Q6ASM 前端播放被 PipeWire 选为 S24_LE 时（TFA 状态完全健康）仍无声**；
+     把 `q6asm-dai.c` 的播放/捕获前端格式能力限制为 **S16_LE** 后，PipeWire 自动走
+     `FE S16_LE → BE S24_LE`，GNOME 声道测试/播放最终出声。BE S32_LE 会让 Q6ASM
+     `stream reg failed -22`；UCM `PlaybackFormat` 和 WirePlumber `audio.format=S16_LE`
+     对此 PipeWire 链路无效（已撤）。
+  4. v135 播放中 TFA 只读采样：`0x00=0x0018`（AMPE=1）、`0x10=0x0097`
+     （TDMERR=0；NOCLK 为上电期 sticky）、`0x11=0xe2c2`（PLLS/CLKS 锁定）、
+     `0x14=0x00c8`（MANSTATE=9）。调试用 `dev_info` 已从最终源码移除。
+- **补丁**：`patches/op9r-7.3.10-bringup-full.patch`（35 commits，SHA
+  `4ce985c1f8f8516cbbb85a293575e5056ec494c42b2408e8d2f645f21231e324`）、
+  display-series（33 commits，SHA
+  `e4d2bb58f9136facf80a2cfd3f4e68685d7a59d11f2045242cde547d4ae84318`）、
+  `patches/v135-audio-speaker.patch`（1 commit，SHA
+  `f77dd70f1155b1afe6656c150c4d462b004227f296f90dfb51719b77369cfff4`）。
+  在干净 v7.3.10 / 4f76d7114 / v120-baseline 上均 `git apply --check` 通过。
+  `rootfs/overlay/usr/lib/firmware/tfa98xx.cnt` 纳入仓库；`scripts/wsl/build-initramfs.sh`
+  默认 `EXTRA_FIRMWARE` 指向 `rootfs/overlay/usr/lib/firmware`，可复现 initramfs。
+- **仍未解决 / 不能宣称完成**：**麦克风捕获失败**。UCM 控件实际选中值、DAPM、VA
+  DMIC clock（`0x84=0x5`）、pinmux（gpio6/7=dmic1_clk/data）都已验证正常，
+  但 `arecord -D hw:0,1 -f S16_LE -c1` / PipeWire 录音只有约 0.8–1s 启动瞬态后全 0；
+  TX DMIC MUX0..7 扫描输出相同，VA capture 路径全 0；把 TX3 `active_channels_mask`
+  改 BIT(0) 会让 arecord I/O error，已恢复 BIT(2)。听筒/耳机/耳机麦 UCM 未实现/未测；
+  蓝牙音频、通话、长时间热/负载未测。后续从 Q6ASM/Q6AFE TX DMA 是否实际搬运数据查。
+
+## 上一基线（2026-12-24 深夜）：v120 —— 驱动层 DP-aware 动态 PD；显示器 5V/3A、纯 PD 充电器 9V/3A
 
 - **v120 是当前新基线**。WSL 源码 HEAD **`809e14fd2`**（tag `v120-baseline`），
   分支 `op9r-7.3.10`、工作树 clean，34 commits from v7.3.10。前两步为

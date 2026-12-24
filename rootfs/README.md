@@ -1,5 +1,13 @@
 # `rootfs/` — Ubuntu 26.04.1 ARM64 + Phosh 0.59.0 根文件系统配置
 
+> **v135 音频固件（2026-12-25）**：`overlay/usr/lib/firmware/tfa98xx.cnt`
+> 是本机 605 ODM 的 NXP TFA9874 容器（SHA-256
+> `890afb2b2f269504de9c3b4903f14b25ea24163fd179204546c4bc18f80edc31`）。
+> 内置 `tfa9865` 驱动在 rootfs 挂载前 probe，因此 `scripts/wsl/build-initramfs.sh`
+> 默认把 `overlay/usr/lib/firmware` 放入 initramfs；否则两片功放 `-ENOENT`、
+> 声卡没有 Speaker。不要只把该文件留在 rootfs。详见
+> [docs/audio-speaker-v135.md](../docs/audio-speaker-v135.md)。
+
 > **历史说明（2026-12-24 最终状态）**：本页下面的源构建流程是最初自编译
 > Phosh 0.59 的历史记录。实机 LE2100 已按要求删除 `/usr/local` 自编译栈，改用
 > Ubuntu archive **apt 官方 Phosh 0.54.0 / Phoc 0.54.0**、`ubuntu-desktop-minimal`、

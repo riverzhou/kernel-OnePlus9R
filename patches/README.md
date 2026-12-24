@@ -1,8 +1,27 @@
 # OnePlus 9R kernel patch series (Linux 7.3.10)
 
-> **v120 current baseline (2026-12-24)**:
+> **v135 current baseline (2026-12-25)**:
+> - WSL HEAD **`d859fe6bc`** (tag **`v135-audio-baseline`**), 35 commits from
+>   upstream v7.3.10 `ea5adf2e9e93`; previous v120 was `809e14fd2`
+>   (tag `v120-baseline`). Working tree clean.
+> - **`v135-audio-speaker.patch`** is the **v120→v135 incremental** (1 commit).
+>   It replaces custom `tfa987x.c` with the mainline TFA9865 driver plus
+>   TFA9873/TFA9874 backport, loads the stock 9R 605 `tfa98xx.cnt` (from
+>   rootfs and initramfs), forces Speaker BE S24_LE, sets tertiary MI2S BCLK
+>   to 3.072MHz, keeps SD1, and restricts Q6ASM playback/capture frontends
+>   to S16_LE (PipeWire otherwise picks S24_LE and gets silent output).
+>   Speaker + GNOME channel test/loudness/start-stop verified on v135;
+>   **microphone still fails** (see `docs/audio-speaker-v135.md`).
+> - v135 boot SHA-256 `02094ccfded2fc0cda92831873f730c19f9deb8694f70a0f49276eaf31f34e53`;
+>   Image `c6eb4eee…1528e`, DTB `b792a134…6544` (DTS unchanged from v120).
+>   Full patch (35 commits) SHA-256 `4ce985c1…1e324`; display-series
+>   (33 commits) `e4d2bb58…4318`; v135 incremental
+>   `f77dd70f…cfff4`; all `git apply --check` clean against v7.3.10,
+>   4f76d7114 and v120-baseline respectively.
+>
+> **previous v120 baseline (2026-12-24)**:
 > - WSL HEAD **`809e14fd2`** (tag **`v120-baseline`**), 34 commits from
->   upstream v7.3.10 `ea5adf2e9e93`.  Working tree clean.
+>   upstream v7.3.10 `ea5adf2e9e93`.
 > - **`v120-dp-altmode-dynamic-pd.patch`** is the **v116→v120 incremental**
 >   series (2 commits: `3241bdb1a` DTS selectable PD capability objects and
 >   `809e14fd2` TCPM DP-aware policy).  It adds no new charger voltage/current
@@ -94,17 +113,24 @@ The authoritative working tree is WSL `/home/river/op9r/linux`, branch
 | `ad765ca9d` | `arm64: dts: qcom: lemonades: enable USB-C DisplayPort alt mode` |
 | `a41c73733` | `sound: add SM8250 OnePlus 9R audio bring-up` |
 | `496778648` | `arm64: dts: qcom: lemonades: add v116 DP 4K60 and PD/charger baseline` |
+| `3241bdb1a` | `arm64: dts: qcom: lemonades: add selectable PD capability sets` |
+| `809e14fd2` | `usb: typec: tcpm: select sink PDOs by DisplayPort Alt Mode` |
+| `d859fe6bc` | `sound: fix OnePlus 9R TFA9874 speaker path and force Q6ASM S16 frontend` |
 
 Files:
 
-- `op9r-7.3.10-bringup-full.patch` — all 34 commits from upstream v7.3.10 to
-  `809e14fd2` (v120).
+- `op9r-7.3.10-bringup-full.patch` — all 35 commits from upstream v7.3.10 to
+  `d859fe6bc` (v135).
 - `op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch` — commits after
-  `4f76d7114` only (32 commits: display, touch, USB3, charging/PD policy,
+  `4f76d7114` only (33 commits: display, touch, USB3, charging/PD policy,
   WiFi/BT, power key, TCPM protocol fixes, Adreno GPU, CPU DVFS, power key DTS,
-  BT debug, v50 exact-605 PHY tuning, DP Alt Mode, audio, v116 and v120).
+  BT debug, v50 exact-605 PHY tuning, DP Alt Mode, audio, v116, v120 and v135).
 - `v120-dp-altmode-dynamic-pd.patch` — v116→v120 two-commit incremental
   (DTS caps-0/caps-1 + TCPM DP SVID policy).
+- `v135-audio-speaker.patch` — v120→v135 one-commit incremental: TFA9865 /
+  TFA9874 (stock container), Speaker BE S24_LE, tertiary MI2S 3.072MHz,
+  Q6ASM S16-only FE. Detail and unresolved microphone in
+  `docs/audio-speaker-v135.md`.
 
 ## Provenance and audit notes
 
