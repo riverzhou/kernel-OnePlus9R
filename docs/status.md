@@ -1,6 +1,21 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-25 07:35（Asia/Shanghai）
+最后更新：2026-12-25 07:42（Asia/Shanghai）
+
+## 需求更新（2026-12-25 07:42）：休眠节电系统 PWR-01–05（参考 Y700）
+
+- 用户要求参考 Y700 的休眠节电方案，并把 5 条写入需求文档：新增
+  [docs/requirements.md](requirements.md)（PWR-01–PWR-05）：180s 无输入关闭
+  显示系统（背光 + DPMS/connector/display-controller/DSI + GPU 显示链路；
+  不自动 s2idle）、电源键恢复/切换显示系统、GNOME 系统菜单“休眠”→ s2idle、
+  s2idle 下电源键唤醒、响应灵敏的量化验收目标（初始目标与记录表）。
+- 同步更新 README、AGENTS §1.3/§7、HANDOFF、[docs/driver-roadmap.md](driver-roadmap.md)
+  （#13/#15 的验收文本 & 新增“休眠节电需求”摘要）。需求文档记录 Y700 对照
+  （单一熄屏执行器、ScreenSaver→Mutter DPMS Off、背光关、evdev/短按电源键/
+  防重）与安全边界（不照抄背光节点/数值、不改 LAB/IBB/电压/时序、不用
+  DisplayConfig 自动移除内屏）。
+- **状态不变**：#13/#15 仍 🟡 待回归；v55 的 Phosh 证据不算 GNOME 51 验收。
+  **本轮只更新需求/文档，没有新实测**；S1 静态 C init 候选仍未刷机未验证。
 
 ## 文档修正（2026-12-25 07:35）：USB 串口只用于 bring-up，已退役、不回归
 

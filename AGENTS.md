@@ -166,12 +166,14 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   **未开始**（没有驱动/配置/验证）；光线传感器只做驱动读取，**不接自动背光**。
 - #13 电源键 / 3 分钟熄屏：v55 的“电源键亮/熄屏 + 180s idle”是在 **Phosh** 下
   验证的，GNOME 51 下 Phosh helper 已删，v147 未复测；当前 `bl_power`/DPMS、
-  idle 和电源键行为不要宣称完成。
+  idle 和电源键行为不要宣称完成。细化需求 PWR-01/02 见 §1.3 与
+  [docs/requirements.md](docs/requirements.md)。
 - #14 CPU 性能调度：`qcom-cpufreq-hw` DVFS 与 prime 3.1872GHz OPP 已可用，
   但没有 schedutil/uclamp/热约束的性能调优与基准。
 - #15 现代休眠：v55 的 s2idle（RTC + 物理电源键唤醒、success=1/fail=0）是旧
   基线；v147 + GNOME 51 未回归，GNOME 下手动“休眠”开关与不自动 suspend 的
-  设置也未重新确认。
+  设置也未重新确认。细化需求 PWR-03/04/05 见 §1.3 与
+  [docs/requirements.md](docs/requirements.md)。
 - #16–#18 相机/Modem/GPS 按 07:23 要求**后置，不在今天目标**，均未开始；
   应用能打开 ≠ 硬件可用。
 - 当前统计：#0–#15 中 7 项完成（0、1、3、4、5、6、9）、4 项部分/待回归（2、13、
@@ -207,6 +209,31 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   不能盲抄：9R 用 NetworkManager 管 WiFi/有线，ADSP（音频）与 PCIe（WiFi）必需，
   `clk_ignore_unused` 等已在 v48b 移除，`OSM_L3=y`/`LOGO=n` 早已完成。
 
+### 1.3 休眠节电需求（2026-12-25 07:42 更新）
+
+- **完整需求、验收标准、Y700 对照与验收记录表见
+  [docs/requirements.md](docs/requirements.md)（PWR-01–PWR-05）**，是 #13/#15 的细化。
+  当前状态仍为 🟡 待回归，v55 的 Phosh 证据不算 GNOME 51 验收。
+- **PWR-01**：无任何输入 **180s** → 关闭显示系统：背光 + DPMS/connector/
+  display-controller/DSI + GPU 显示链路；**不自动进入 s2idle**。
+  **PWR-02**：短按电源键唤醒并恢复显示系统；亮屏短按也可熄屏。
+  **PWR-03**：**GNOME 系统菜单有“休眠”选项** → 手动进入现代休眠（s2idle）；
+  不得自动 suspend。**PWR-04**：s2idle 下按电源键可唤醒。**PWR-05**：尽量灵敏
+  （初始目标：180s→背光灭≤1s；熄屏按键→显示亮≤1s、可交互≤2s；s2idle 按键→
+  suspend exit≤1s、可交互≤3s；实测不足要记录并继续优化）。
+- Y700 参考：`scripts/y700-screen-toggle.py` 单一熄屏执行器（读 evdev；180s 后
+  `org.gnome.ScreenSaver.SetActive(true)`，让 Mutter 真正 DPMS Off；同时关背光；
+  任何输入/短按电源键恢复；短按只切屏不 suspend；关闭 GNOME 自动 idle blank/
+  suspend，logind Handle*Key=ignore 除长按 poweroff；尊重 GNOME idle inhibitor；
+  resume 后强制亮屏并防重复按键）。GNOME 菜单“休眠”= `systemctl suspend` →
+  s2idle；Y700 已实机验证电源键唤醒。
+- **9R 不能照抄**：背光节点/取值不同（9R 用 `ae94000.dsi.0` 等）、旧 Phosh helper
+  已从设备删除（`rootfs/overlay/` 里的 `op9r-screen-toggle.*` 是历史残留，不要启用）；
+  不要禁用 panel LAB/IBB 或改电压/电流/时序/时钟（Y700 r4 花屏教训）；不要用
+  Mutter DisplayConfig 自动移除内屏（GNOME 51 卡死教训）。
+- 实现/验证前先读 `docs/requirements.md` 的“安全边界”和“验收记录”；未实测不得
+  写通过。当前没有新的 GNOME 51 熄屏/休眠实测。
+
 ## 2. 首先阅读
 
 1. [docs/safety.md](docs/safety.md) — 硬件安全最高原则与审计门槛。
@@ -232,6 +259,8 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 14. [docs/system-optimization.md](docs/system-optimization.md) — **系统优化 / 静态 C init**：
     Y700 方法对照、v148 候选、启动基线与回滚。
 15. [HANDOFF.md](HANDOFF.md) — **新会话交接**（当前基线、设备/代码状态、命令、坑、未完成项）。
+16. [docs/requirements.md](docs/requirements.md) — **需求文档**：休眠节电系统
+    PWR-01–05（3 分钟熄屏/电源键恢复/GNOME 休眠菜单/s2idle 唤醒/响应性）。
 
 ## 3. 参考工程与本地路径
 
@@ -401,3 +430,10 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
     **不要把它列为待回归/未完成，也不需要把 `console=ttyGS0` 加回 cmdline。**
     #0 的 boot 日志（`console=tty0`）已验证；v31 起 cmdline 无 `console=ttyGS0`
     是预期状态，不是缺口。
+21. **休眠节电参照 Y700 但不照抄**：Y700 用单一熄屏执行器读 evdev，
+    180s 后 `org.gnome.ScreenSaver.SetActive(true)` 让 Mutter DPMS Off +
+    背光关；短按电源键只切屏；GNOME 菜单“休眠”走 `systemctl suspend`（s2idle），
+    s2idle 下电源键唤醒已实测。9R 的背光节点/值不同，旧 Phosh helper 已删不能
+    启用；不要禁用 LAB/IBB/改电压时序（Y700 r4 花屏），也不要用 Mutter
+    DisplayConfig 自动移除内屏（GNOME 51 卡死）。PWR-01–05 的完整验收见
+    [docs/requirements.md](docs/requirements.md)；当前 #13/#15 仍 🟡 待回归。

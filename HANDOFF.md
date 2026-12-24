@@ -14,6 +14,10 @@
 > “今日执行队列”，系统优化见 [docs/system-optimization.md](docs/system-optimization.md)。
 > **07:33 用户确认**：USB 串口只用于最初内核 bring-up 调试，现在已有网络连接，
 > 完全不需要、不列为需求、不回归。
+> **07:42 需求更新**：休眠节电需求出现在
+> [docs/requirements.md](docs/requirements.md)（PWR-01–05，参考 Y700）：3 分钟
+> 无输入关背光+GPU 显示链路、电源键恢复、GNOME 菜单“休眠”进 s2idle、
+> s2idle 电源键唤醒、响应灵敏。#13/#15 仍 🟡 待回归；未新增实测。
 
 ## 1. 当前状态（设备 + 代码）
 
@@ -123,6 +127,12 @@
     只改 ramdisk。待授权后写 `/dev/sde11`，回滚 `/root/boot-v147.img`；详见
     [docs/system-optimization.md](docs/system-optimization.md)。启动基线（S2）与
     服务/资源裁剪（S3）需要设备后先测 `systemd-analyze`，不要盲抄 Y700。
+13. **休眠节电需求（2026-12-25 07:42）**：完整 5 条与验收口径/延迟目标见
+    [docs/requirements.md](docs/requirements.md)；摘要见 AGENTS §1.3。参考 Y700
+    `scripts/y700-screen-toggle.py` 的“单一熄屏执行器 + ScreenSaver→Mutter
+    DPMS Off + 电源键去抖”结构；9R 的背光节点/值不同，旧 Phosh helper 不能启用，
+    不要用 DisplayConfig 自动移除内屏/不要动 LAB/IBB 电源轨。当前 #13/#15 仍
+    🟡 待回归，尚未在 GNOME 51 实测。
 
 ## 4. 构建 / 刷写 / 回归命令与路径
 

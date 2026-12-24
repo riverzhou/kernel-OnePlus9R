@@ -48,9 +48,9 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 | 第三阶段 | 10 | 重力感应（自动旋转屏幕，对齐重力方向） | ⬜ 未开始 | 无加速度计驱动/传感器栈，无自动旋转 |
 | 第三阶段 | 11 | 陀螺仪 | ⬜ 未开始 | 无驱动/数据通路 |
 | 第三阶段 | 12 | 光线传感器（先实现驱动，但先不自动调整背光） | ⬜ 未开始 | 无 ALS 驱动；也未接自动背光逻辑 |
-| 第三阶段 | 13 | 电源键功能（关闭/打开背光和 GPU 显示；无输入 3 分钟自动关闭 GPU 显示和背光） | 🟡 待回归 | 内核 `pm8941_pwrkey`（KEY_POWER）已启用；v55（Phosh 时代）验证过短按亮/熄屏与 180s idle；GNOME 51 下 Phosh helper 已删，当前背光/DPMS、3 分钟自动熄屏、电源键切换未在 v147 重测 |
+| 第三阶段 | 13 | 电源键功能（无输入 3 分钟关闭显示系统：背光 + GPU 显示链路；按电源键恢复；亮屏短按亦可熄屏） | 🟡 待回归 | 内核 `pm8941_pwrkey`（KEY_POWER）已启用；v55（Phosh 时代）验证过短按亮/熄屏与 180s idle；GNOME 51 下 Phosh helper 已删，当前背光/DPMS、3 分钟自动熄屏、电源键切换未在 v147 重测。**新需求 PWR-01/02 见 [docs/requirements.md](requirements.md)** |
 | 第三阶段 | 14 | CPU 性能调度优化（充分利用 CPU 性能；可正常现代休眠） | 🟡 部分 | `qcom-cpufreq-hw` policy0/4/7 DVFS 已启用，prime 3.1872GHz OPP 已补；尚无 schedutil/uclamp/热约束的专项调优与基准；现代休眠见 #15 |
-| 第三阶段 | 15 | 现代休眠（电源键可恢复；加软件开关手动打开，不自动休眠） | 🟡 待回归 | v55 内核 s2idle 已验证：RTC 唤醒、用户物理电源键唤醒、`success=1 fail=0`、面板电源轨保留；v147 + GNOME 51 未回归；GNOME 下手动“休眠”开关与 `sleep-inactive-*=nothing` 需重新确认 |
+| 第三阶段 | 15 | 现代休眠（GNOME 系统菜单“休眠”进入 s2idle；电源键可唤醒；手动触发不自动休眠；响应灵敏） | 🟡 待回归 | v55 内核 s2idle 已验证：RTC 唤醒、用户物理电源键唤醒、`success=1 fail=0`、面板电源轨保留；v147 + GNOME 51 未回归；GNOME 系统菜单“休眠”入口、`sleep-inactive-*=nothing` 与响应延迟需重新验收。**新需求 PWR-03/04/05 见 [docs/requirements.md](requirements.md)** |
 | 第四阶段 | 16 | 相机（前后拍照、视频） | ⬜ 未开始（后置） | 无 camera sensor/ISP 驱动；应用能打开但不能取景或录像。**按 07:23 要求后置，不在今天目标** |
 | 第五阶段 | 17 | modem | ⬜ 未开始（后置） | 无基带/Modem 驱动；ModemManager/Calls 不能蜂窝通话/短信。**按 07:23 要求后置，不在今天目标** |
 | 第五阶段 | 18 | GPS | ⬜ 未开始（后置） | 无 GNSS 驱动/数据通路。**按 07:23 要求后置，不在今天目标** |
@@ -81,6 +81,25 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 因此不在队列中。此表是“全部做完”的执行拆解；截至本次提交，只有 S1 的本地构建完成，
 其余需要设备入口或新的驱动工作，不能把计划当成已完成。
 
+## 休眠节电需求（#13/#15，2026-12-25 07:42 更新）
+
+用户要求参考 Y700 的休眠节电方案；完整需求、Y700 对照、验收记录表和安全边界见
+**[docs/requirements.md](requirements.md)**。摘要（PWR-01–05）：
+
+1. **PWR-01**：无任何输入 **3 分钟** → 关闭显示系统，包括背光、DPMS/显示控制器/
+   DSI 与 GPU 显示链路；**不自动进入 s2idle**。
+2. **PWR-02**：短按电源键可唤醒被关闭的显示系统，恢复 GPU 显示链路与背光；
+   亮屏短按也可熄屏（原 #13 要求）。
+3. **PWR-03**：**GNOME 系统菜单**有“休眠”选项 → 手动进入现代休眠（s2idle）。
+4. **PWR-04**：现代休眠下按电源键可唤醒。
+5. **PWR-05**：显示系统的关闭/恢复、现代休眠唤醒尽可能灵敏；需求文档给出
+   初始延迟目标（背光/显示、`PM: suspend exit`、可交互）并要求记录实测值。
+
+**状态不变：#13/#15 仍为 🟡 待回归**；v55 的 Phosh 证据不算 GNOME 51 验收。
+Y700 可参考“单一熄屏执行器 + GNOME ScreenSaver 使 Mutter 进入 DPMS Off +
+电源键去抖/恢复防重”的结构；9R 的背光节点/值、电源轨和其它硬件参数不能照抄。
+旧 Phosh helper 已从设备删除，不要启用。
+
 ## 今日目标范围内的缺口与下一轮验收
 
 ### #2 USBHUB（USB 有线网卡、USB3）— 待回归
@@ -97,6 +116,8 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 
 ### #13 电源键 / 3 分钟熄屏 — GNOME 51 待回归
 
+- **完整需求：PWR-01/02，见 [docs/requirements.md](requirements.md)**（含 3 分钟
+  关背光+DPMS+GPU 显示链路、电源键恢复/切换、不自动 s2idle、响应延迟目标）。
 - 内核侧：`pm8941_pwrkey` 输入设备（KEY_POWER）已启用，v55 的 DPU/DWC3/面板
   保留电源轨等内核修复在当前补丁链内。
 - 历史证据：v55 在 **Phosh** 下验证过短按电源键亮/熄屏、180s 无输入后
@@ -111,6 +132,8 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 
 ### #15 现代休眠（s2idle）— GNOME 51 待回归
 
+- **完整需求：PWR-03/04/05，见 [docs/requirements.md](requirements.md)**（GNOME
+  系统菜单“休眠”入口、s2idle 电源键唤醒、手动开关不自动休眠、响应延迟目标）。
 - 历史证据（v55）：`systemctl suspend` → `PM: suspend entry (s2idle)` →
   RTC 20s 或用户物理电源键唤醒 → `PM: suspend exit`；`suspend_stats success=1
   fail=0`；resume 后保留面板电源轨正常。
