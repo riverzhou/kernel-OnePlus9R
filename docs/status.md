@@ -1,13 +1,17 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-24 08:05（Asia/Shanghai）
+最后更新：2026-12-24 08:22（Asia/Shanghai）
 
 ## 当前阶段（2026-12-24 最终实机状态）
 
-**状态：核心目标已实机达成。** 当前 boot 为 **v49**（padded SHA-256
+**状态：核心目标已实机达成；v50 是尚未刷入的源码/离线构建。** 实机当前 boot 仍为 **v49**（padded SHA-256
 `443f10022ffb95e40dbb97469b370504ec617584c327be2baa7bb73c204d227a`，96 MiB；Image `f4087ba6…`、DTB `cf1fe3f5…`），Linux
 7.3.10-lemonades-bringup；WSL 独立树提交到 **`58637f296`**（`bd2eb6d90` → `4f76d7114`
-→ `5b00df775` → `7d04ceb16` → `d86f072ff` → `acdf040e1` → `3a6b6fe91` → `03481605e` → `400889e73` → `962e1c78b` → `2e3289891` → `fa5ca531f` → `3a346ecf6` → `8ef553fbd` → `acf4d7083` → `de181606e` → `e11b44d4d` → `037134e1c` → `45fe7f037` → `d20fb0096` → `81d461d10` → `58637f296`）。dtbo 仍全零，vbmeta 仍禁用验证；Bootloader 未重锁。
+→ `5b00df775` → `7d04ceb16` → `d86f072ff` → `acdf040e1` → `3a6b6fe91` → `03481605e` → `400889e73` → `962e1c78b` → `2e3289891` → `fa5ca531f` → `3a346ecf6` → `8ef553fbd` → `acf4d7083` → `de181606e` → `e11b44d4d` → `037134e1c` → `45fe7f037` → `d20fb0096` → `81d461d10` → `58637f296`；v50 源码提交为 **`6f9e05cb5`**，仅构建、尚未刷入）。dtbo 仍全零，vbmeta 仍禁用验证；Bootloader 未重锁。
+
+**v50（未刷入）**：按 exact-605 USB2/USB3/PCIe QMP 表补齐 PHY 调谐，新增 DWC3 HIRD/`tx-fifo-resize`/LPM-erratum/sysdev 属性，并补 `ramoops devinfo-size`、修正旧 DTS 注释。详见
+`docs/param-audit-round2-605.md`。boot 镜像在 `artifacts/bringup-v50/boot-v50.img`，SHA-256
+`fbe73558817a17a39c05aa74dfa80b996156d562b23eb3dcc7b42be42a8f931e`。尚未获得本轮真机刷写授权、手机当前也不在 LAN/ADB/fastboot 上，因此 v49 仍是已验证的实机状态。
 
 
 ### 2026-12-24 01:30 追加：NetworkManager、WiFi 自动连接和关机卡顿（v35，无新内核）
@@ -126,6 +130,19 @@
 - **去掉 ignore flags（v48b）**：保持同一 Image 仅重新打包 cmdline（去掉 `clk_ignore_unused pd_ignore_unused`），重启后 `/proc/cmdline` 确认；系统/显示/WiFi/BT/触摸/充电正常，`clk: Not disabling unused clocks` 和 genpd 提示消失。
 - **WiFi MAC 固定（v49, 58637f296）**：QCA6390 固件经 WMI ready event 每次 boot 给随机 `00:03:7F:12:xx:xx`（WMI ready 的 mac_addr → ar->mac_addr；`addr_assign_type=0`, ethtool -P 同值）。NM cloned-mac-address 只改 netdev，和在固件 WMI vdev-up 使用的 MAC 可能不一致 → v47 时出现关联成功但 WPA `CONN_FAILED`；之前 `4C:4C` 能用只是当次 firmware MAC 恰巧相同。v49 在 wifi@0 加 DT `local-mac-address`（factory WiFi MAC，_BT local-bd-address 为 LAA 形式）；`ath11k_mac_register` 的 `device_get_mac_address()` 优先用 DT；实测连续两次重启 MAC 一致，WiFi 自动连接；NM profile 的 cloned-mac-address 可为空。
 - **最终 v49 实测**：boot id 两次变化 (06ce…→b73f…) 而 MAC 不变；`dmesg -l err,warn` **0**；system 和 user failed units **0**；GPU fault 0；Vulkan Phoc Turnip active；`systemd-analyze`: kernel 1.771s + userspace 3.805s = **5.576s**（v44 4.432s best, 变量来自 boot）；`/proc/iomem Kernel code a0200000`；120Hz `panel on: computed vrefresh=120`；L2C 1280mV / L11C 3104mV / L18 912mV；WiFi 连 ttslow5G；wired SSH 同样。剩余 user journal 噪音：callaudiod 无 audio card、phosh OSK sm.puri.OSK0 名称、phoc 早期 atomic commit failed、gsd-sharing/webdav-unit、gsd-keyboard、gvc mixer no audio、SensorProxy、Stevia libpinyin no language、ubuntu-insights 非 root firewall warning；无内核 err/warn。
+
+### 2026-12-24 08:20 v50 第二轮复核：exact-605 PHY 调谐收口 + Y700 r4 教训
+
+- **触发**：用户要求再次复核 K40S/Y700 经验与 OnePlus 官方 605 原版内核源码，把剩余硬件参数一次性对齐。
+- **复核结论**：第一轮 R1–R14 已完成；R10 仍无本机 605 证据，保持 HOLD。真正还缺的是当前已启用 USB PHY 的厂商调谐：
+  - 605 `hsphy@88e3000` 的 `qcom,param-override-seq`/`-host` 都是 `<0x66 0x6c 0x2d 0x70 0x1c 0x74 0x00 0x78>`；主线的 typed `qcom,*` 属性未设置。已按主线 `phy-qcom-snps-femto-v2.c` 的 mapping table 逐位无损译成 9 个属性（如 hs-disconnect-bp=1743、hs-amplitude-bp=2220、pre-emphasis-amplitude-bp=40000、hs-output-impedance-micro-ohms=2600000 等），写入 `&usb_1_hsphy`，DTB 读回数值正确。
+  - 605 DWC3 `dwc3@a600000` 的 HIRD threshold 是 `0x10`，主线默认 12；另有 `tx-fifo-resize`、`snps,has-lpm-erratum`、`linux,sysdev_is_parent` 是主线支持但原 DTS 未写。已补 4 项。`snps,usb3-u1u2-disable` 由主线继承的 dis-u1/u2-entry quirks 等效；`snps,disable-clk-gating` 主线无 binder，不写。
+  - 605 USB3-DP QMP `qmp-phy-init-seq` 144 写；主线 sm8250 表原只有 140 写且 14 个 offset 不同（lane1/2 的 TX_LANE_MODE_2、UCDR_FO_GAIN、UCDR_SO_GAIN、SB2_THRESH1/GAIN1/GAIN2，以及 lane2 的 RX_MODE_00_HIGH2=0x3f/HIGH4=0xa6）。v50 改为 exact-605 值，比较器结果 144/144、0 diff。仅改 PHY tuning table，不改任何调节器/电压/电流。
+  - 605 PCIe Gen3x1 `qcom,phy-sequence` 99 写，主线表格 96 写原本除 `0x574 RX_MODE_00_HIGH=0x3f` 外全等（0x800/0x840/0x844 是主线 generic `qphy_clrbits/setbits`；值 0x00/0x03/0x03）。已补 `0x574 = 0x3f`，比较器 0 real diff。
+  - 补 `ramoops devinfo-size = <0x1000>`（605 的唯一省略 ramoops 属性，非电气）；关闭 R14 剩余 stale 注释（header/charger/GPU/MP2650）。
+- **K40S/Y700**：K40S 无新提交。Y700 2026-12-24 r4 在 s2idle 试验中删掉 NT36523 `lab`/`ibb` supply 并禁 `pm8150l/labibb`，导致重启后花屏，已撤回并回到 r3/#58；未提交的 `0064` keep-rails 实验也不采纳。9R 不复制该做法，也不做新的电源轨/电压/电流实验。Y700 的 GTK4 `GSK_RENDERER=vulkan` 是可选用户态优化，本轮未应用到 9R。
+- **构建**：WSL 提交 `6f9e05cb5`；GCC 13.3 构建成功；Image SHA-256 `bac86ae2…48b2e`，DTB `3fcf0cb6…e7bd4`，gzip 后 Image `b3004125…7bf8`。v50 boot 为 21,291,008 B，SHA-256 `fbe73558817a17a39c05aa74dfa80b996156d562b23eb3dcc7b42be42a8f931e`，cmdline/initramfs 与 v49 相同（v40 initramfs `2aea248f…`）。
+- **设备状态**：v50 未刷入、未在真机验证；v49 仍运行，仍是回滚镜像。手机当轮未在 LAN 上出现（无 SSH/ADB/fastboot 设备）。等待设备接回和用户明确授权只刷 `boot` 后再验证 `uname -a`、`dmesg -l err,warn`=0、USB2/3、WiFi/显示/充电回归。详细证据与新参数表见 `docs/param-audit-round2-605.md`。
 
 ### 已达成的实机结果
 

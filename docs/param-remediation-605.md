@@ -109,3 +109,19 @@ boot (2 consecutive boots) MAC stable; factory WiFi MAC via DT `local-mac-addres
 (section v49 in docs/status.md). `R10` stays HOLD. The minimum recommended
 recheck is `dmesg -l err,warn` after each boot; a rare transient DPU no-encoder
 message seen on some boots is a separate observation (see status).
+
+## Round 2 closure — v50 (2026-12-24 08:20, source/built, not flashed)
+
+The second pass completed the exact-605 PHY tuning that the first report left
+as "vendor PHY tuning not replicated": USB2 HS PHY `param-override-seq` (9
+typed properties, lossless mapping), DWC3 HIRD=0x10 + `tx-fifo-resize` /
+`snps,has-lpm-erratum` / `linux,sysdev_is_parent`, the 14 USB3-DP QMP PHY
+register differences (now 144/144 writes), the single PCIe Gen3x1 PHY
+register `0x574=0x3f` (96/96 table writes plus 3 generic writes) and
+`ramoops devinfo-size`. R14 is now fully closed (stale DTS comments fixed).
+No regulator voltage/current/mode or panel rail was changed. R10 remains
+HOLD. Build v50 is WSL commit `6f9e05cb5`; boot image
+`artifacts/bringup-v50/boot-v50.img`, SHA-256
+`fbe73558817a17a39c05aa74dfa80b996156d562b23eb3dcc7b42be42a8f931e`. The phone
+still runs v49; v50 has not been flashed or booted. Full details:
+[param-audit-round2-605.md](param-audit-round2-605.md).

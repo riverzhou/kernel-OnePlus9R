@@ -28,15 +28,25 @@ The authoritative working tree is WSL `/home/river/op9r/linux`, branch
 | `d20fb0096` | `revert: drop unsafe optional vddpe change (NULL regulator_enable crash)` |
 | `81d461d10` | `fix: optional vddpe supply without NULL bulk enable (safe retry)` |
 | `58637f296` | `fix: pin QCA6390 WiFi MAC to factory mail from DT local-mac-address` |
+| `6f9e05cb5` | `fix: align remaining exact-605 USB2/3 and PCIe PHY tuning` |
 
 Files:
 
-- `op9r-7.3.10-bringup-full.patch` — all twenty-two commits from upstream v7.3.10.
+- `op9r-7.3.10-bringup-full.patch` — all twenty-three commits from upstream v7.3.10.
 - `op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch` — commits after
   `4f76d7114` only (display, touch, USB3, charging/PD policy, WiFi/BT, power key,
-  TCPM protocol fixes, Adreno GPU, CPU DVFS, power key DTS, BT debug).
+  TCPM protocol fixes, Adreno GPU, CPU DVFS, power key DTS, BT debug, v50
+  exact-605 PHY tuning).
 
 ## Provenance and audit notes
+
+- **v50 exact-605 PHY tuning (2026-12-24)** — `param-audit-round2-605.md`.
+  USB2 HS PHY typed overrides decoded from the 605
+  `qcom,param-override-seq`; DWC3 HIRD=0x10 and
+  `tx-fifo-resize`/`has-lpm-erratum`/`sysdev_is_parent`; USB3-DP QMP table
+  aligned to all 144 stock writes and PCIe Gen3x1 `0x574=0x3f`; `ramoops
+  devinfo-size`; stale comments. Built (v50, WSL `6f9e05cb5`) but **not
+  flashed/device-tested**; v49 remains the running/rollback boot.
 
 - **Display / DSI / DPU / optional GPU regulators** — adapted from
   `minhtritt1996/lemonades-linux` patches 0002 (panel-samsung-amb655x),

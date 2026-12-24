@@ -23,6 +23,15 @@ Wi‑Fi 6（ath11k `wlp1s0`）与蓝牙（`hci0`，本地管理地址由本机 W
 内核企鹅 logo 已关闭（`# CONFIG_LOGO is not set` + `logo.nologo`）。
 
 
+**v50 第二轮 exact-605 复核（2026-12-24 08:20，已离线构建、未刷入）**：源码与构建补了
+USB2 HS PHY 的 9 个 `qcom,param-override-seq` 字段、DWC3 HIRD/`tx-fifo-resize`/LPM-erratum/sysdev 属性、
+USB3-DP QMP 144 写中剩余的 14 个差异、PCIe Gen3x1 PHY 的 `0x574=0x3f` 1 个差异，以及
+`ramoops devinfo-size`。PHY 表已由对比器逐寄存器核到与 605 完全一致；**没有改任何电压/电流/
+调节器模式/面板电源轨**。同时记入 Y700 r4“删面板 LAB/IBB 导轨导致花屏”的撤回教训。
+实机仍运行 v49；v50 boot 镜像为 `artifacts/bringup-v50/boot-v50.img`，SHA-256
+`fbe73558817a17a39c05aa74dfa80b996156d562b23eb3dcc7b42be42a8f931e`，待设备接回并获本轮刷写授权。
+详见 [docs/param-audit-round2-605.md](docs/param-audit-round2-605.md)。
+
 **网络与冷启动（2026-12-24 追加验证）**：NetworkManager 统一管理有线与 WiFi；`systemd-networkd` 与旧 usb0 networkd 规则已禁用/移除（`networkctl` 全部 unmanaged，只有 NM 在管理）。WiFi profile 已清除 MAC 绑定并用 `wifi.cloned-mac-address` 固定 MAC，解决 QCA6390 固件 MAC 每次启动变化导致 NM 拒绝连接；**物理拔掉有线网卡后冷启动**实测 39.5 秒回到 WiFi SSH，自动进入 `graphical.target`/Phosh 并自动连接 WiFi，无需手动 `nmcli up`。关机时会因 `gnome-session-init-worker` 残留 session scope 等 90s；已在 `/etc/systemd/system.conf.d/90-op9r-shutdown-timeout.conf` 将 `DefaultTimeoutStopSec` 设为 15s，实测正常完成关机/重启，无手动强制。K40S/Y700 的旧问题按用户更正为有线由 networkd 管而非 NM，**不是** ttyGS0；我们的 initramfs 没有 ttyGS0/ACM 等待。
 
 **充电器/PD 追加测试（2026-12-24 01:40）**：通用两头 C 口充电器插上后系统未检测到 partner/VBUS/CC（tcpm 全 0、MP2650 online=0、BQ 放电），所以不是 PD 协商卡死；接 PC 后立即识别为 5V/3A（非 PD）、正常充电，并在插着 PC 充电时成功完成重启（15s stop timeout 生效，日志仍显示 session scope 强杀 gnome-session-init-worker 后到 reboot.target）。标准 PD 9V/3A 随后于 01:45 用 Y700 同款 PD 头实测成功（见下）。
@@ -50,8 +59,8 @@ CHG_EN，USB host 的 NIC 模式自动禁止；默认 95% start / 100% end，100
 | --- | --- |
 | Bootloader | 已解锁，保持解锁；未重锁，未改引导关键分区 |
 | 官方源码证据 | OnePlusOSS op9r exact-605 公开提交 `98d452c`（内核）/`9f7e396`（DT）已核对 |
-| 主线源码 | WSL 独立 clone，基底 Linux 7.3.10 `ea5adf2e9e93`；本工程 22 个提交，见 `patches/` |
-| 当前 boot | **v49**，SHA-256 `443f10022ffb95e40dbb97469b370504ec617584c327be2baa7bb73c204d227a`；全零 dtbo + 禁用验证 vbmeta |
+| 主线源码 | WSL 独立 clone，基底 Linux 7.3.10 `ea5adf2e9e93`；本工程 23 个提交，见 `patches/` |
+| 当前 boot | **v49**，SHA-256 `443f10022ffb95e40dbb97469b370504ec617584c327be2baa7bb73c204d227a`；全零 dtbo + 禁用验证 vbmeta。v50 已离线构建（`6f9e05cb5`），boot SHA-256 `fbe73558…931e`，**未刷入** |
 | 显示 / 触摸 | **可用**：MSM DRM + DSI AMB655X（`msmdrmfb`，`card0-DSI-1 connected/enabled`），S3908 `event0` 触摸，真实 Phosh 画面已确认 |
 | USB / 网络 | **可用**：USB3 SuperSpeed host，AX88179A `cdc_ncm` 1000Mbps；`root` SSH。当前用户还配置了 Wi‑Fi 静态入口，见 status |
 | Wi‑Fi / 蓝牙 | **可用**：ath11k QCA6390 `wlp1s0` 扫描成功并已连接至用户的 WiFi；蓝牙 hci0 `UP RUNNING`，扫描发现设备 |

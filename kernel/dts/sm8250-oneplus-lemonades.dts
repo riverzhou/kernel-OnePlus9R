@@ -8,16 +8,18 @@
  *     See docs/device-evidence.md and artifacts/stock-14.0.0.605/dtb/.
  *   - OnePlusOSS SM8250 u14/op9r source, devicetree project 20828.
  *
- * This initial tree is intentionally minimal and conservative:
- *   - Only UFS, UART, volume keys and inherited-bootloader simple framebuffer
- *     are enabled. The framebuffer uses the official cont_splash memory range
- *     and only keeps already-running bootloader clocks/power enabled (no rate,
- *     PLL, voltage, panel reset or panel register writes).
- *   - No charger/fuel-gauge/regulator voltage-write path, no panel/DSI driver,
- *     no touch, audio amplifier, camera, modem, Wi-Fi/BT or GPU bring-up yet.
- *   - Regulator bounds, not "initial voltage/mode" writes, are copied from the
- *     exact OTA DTS. Do not add regulator-initial-* or max-current properties
- *     without reading docs/safety.md and recording an official-source audit.
+ * Current enabled hardware (v50): UFS, UART console, PM8150 PMIC/PON, the
+ * AMB655X DSI panel, S3908 touch, USB2/USB3 + PM8150B Type-C/PD, the MP2650
+ * charger and BQ27541 fuel gauge (role-gated; no float-voltage writes),
+ * QCA6390 Wi-Fi/Bluetooth, Adreno 650 GPU and CPU DVFS.  Audio, camera and
+ * modem are still intentionally not enabled.
+ *
+ * All board-specific numeric values come from the exact 605 OTA DTB or the
+ * exact-605 OnePlusOSS kernel/devicetree sources, and every added parameter
+ * is recorded in docs/param-audit-605.md, docs/param-remediation-605.md and
+ * docs/param-audit-round2-605.md.  Regulator bounds, not
+ * "regulator-initial-*" writes, are used; see docs/safety.md before adding
+ * any voltage, current, mode or sequencing property.
  */
 
 /dts-v1/;
@@ -219,6 +221,7 @@
 			console-size = <0x40000>;
 			ftrace-size = <0x40000>;
 			pmsg-size = <0x200000>;
+			devinfo-size = <0x1000>;
 			ecc-size = <0>;
 		};
 	};
@@ -613,7 +616,8 @@
  *           limit MICRO_3PA (3 A); the mainline regulator supports 500 mA
  *           ..3 A.  PD source/sink PDOs follow the official 605 caps
  *           (5/9 V 3 A, 12 V 2.25 A on sink).  Charger/fuel-gauge paths stay
- *           disabled; only Type-C role/PD and the VBUS regulator are used.
+ *           disabled here; the charger path is the separate MP2650 on i2c5
+ *           (role-gated, policy-constrained; see its comment below).
  */
 &usb_1 {
 	status = "okay";
@@ -624,6 +628,28 @@
 	vdda-pll-supply = <&vreg_l5a_0p88>;
 	vdda18-supply = <&vreg_l12a_1p8>;
 	vdda33-supply = <&vreg_l2a_3p072>;
+
+	/*
+	 * Exact-605 hsphy@88e3000:
+	 *   qcom,param-override-seq       = <0x66 0x6c 0x2d 0x70 0x1c 0x74 0x00 0x78>;
+	 *   qcom,param-override-seq-host  = <0x66 0x6c 0x2d 0x70 0x1c 0x74 0x00 0x78>;
+	 *
+	 * The vendor sequence writes value/offset pairs; mainline
+	 * phy-qcom-snps-femto-v2 instead exposes the same override fields through
+	 * the typed properties below.  Decoding the 605 bytes (proven in
+	 * docs/param-audit-round2-605.md) gives the exact values below.  They set
+	 * HS disconnect, squelch, amplitude, pre-emphasis, rise/fall, crossover,
+	 * output impedance and LS/FS impedance for both host and device roles.
+	 */
+	qcom,hs-disconnect-bp = <1743>;
+	qcom,squelch-detector-bp = <0>;
+	qcom,hs-amplitude-bp = <2220>;
+	qcom,pre-emphasis-duration-bp = <10000>;
+	qcom,pre-emphasis-amplitude-bp = <40000>;
+	qcom,hs-rise-fall-time-bp = <5430>;
+	qcom,hs-crossover-voltage-microvolt = <0>;
+	qcom,hs-output-impedance-micro-ohms = <2600000>;
+	qcom,ls-fs-output-impedance-bp = <1310>;
 };
 
 &usb_1_qmpphy {
@@ -639,6 +665,20 @@
  */
 &usb_1_dwc3 {
 	usb-role-switch;
+	/*
+	 * Remaining exact-605 dwc3@a600000 properties with a mainline
+	 * equivalent.  HIRD threshold default is 12 in mainline; the 605
+	 * value is 0x10 (16).  tx-fifo-resize, has-lpm-erratum and
+	 * sysdev_is_parent are the official boolean quirk choices.
+	 * snps,usb3-u1u2-disable is not a mainline binding; the inherited
+	 * dis-u1/u2-entry and suspend quirks provide the equivalent behaviour.
+	 * snps,disable-clk-gating has no mainline DT binding and is not
+	 * guessed here.
+	 */
+	snps,hird-threshold = /bits/ 8 <0x10>;
+	tx-fifo-resize;
+	snps,has-lpm-erratum;
+	linux,sysdev_is_parent;
 };
 
 &usb_1_dwc3_hs_out {
@@ -721,9 +761,8 @@
 
 /*
  * MSM DRM display path: MDSS -> DSI0 -> Samsung AMB655X 1080x2400 panel.
- * This replaces the inherited simple-framebuffer entirely.  GPU/Adreno
- * (gmu/gpu nodes) stays disabled until the exact A650/zap firmware is
- * available; the display controller and DRM fbdev work without it.
+ * This replaces the inherited simple-framebuffer entirely.  The Adreno 650
+ * (gmu/gpu nodes) is enabled below with the 9R-signed a650 zap firmware.
  *
  * Exact-605 OTA values:
  *   mdss_dsi0 vdda = PM8150 L9 1.2 V
@@ -802,9 +841,11 @@
  * Charging / fuel gauge, both on exact-605 hardware:
  *   QUP wrapper 0 -> i2c5  -> MPS MP2650 charger @ 0x5c
  *   QUP wrapper 2 -> i2c16 -> TI BQ27541 fuel gauge @ 0x55
- * The community MP2650 driver only gates CHG_EN (default 75% start / 80%
- * end) and does not modify voltage/current registers.  bq27xxx exposes the
- * gauge capacity/voltage/temperature as power_supply "bq27541-0".
+ * The MP2650 driver gates CHG_EN on USB_ROLE_DEVICE, uses 95%/100% start/end
+ * thresholds, and applies the exact-605 PD-only ICL/FCC values (REG00/0F
+ * and REG02, 3000 mA, 16..45 C) with the low-contract clamp; it never writes
+ * the float-voltage register or calibration.  bq27xxx exposes the gauge
+ * capacity/voltage/temperature as power_supply "bq27541-0".
  */
 &qupv3_id_0 {
 	status = "okay";

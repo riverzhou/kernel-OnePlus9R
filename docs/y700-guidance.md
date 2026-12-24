@@ -781,3 +781,20 @@ Y700 canonical 与 resolved 的差别是 `olddefconfig` 自动补/改的（LTO �
 | USB-C DP altmode（DSI/PHY/dependencies 是否齐全） | **尚未采用**；9R DP 拓扑是 fsa4480+usb_qmp_dp_phy，非 Y700 NB7；须按 605 audit 后单独做，当前无 DP connector |
 | Y700 QCOM_WDT=y、52-bit VA、SHMBRIDGE/OCMEM 等 | **明确不照搬**（9R 保持 48-bit、WDT=y、generic 等） |
 | 9R 参数整改 v44–v46 | MP2650 clamp、PCIe vddpe L11 删除、PD source PDO/op-sink、BT_EN/UART6/ I2C5/touch reset、120Hz timing/connector/backlight、L2C vout/面板三路顺序、L18=912mV+supply swap 已实机验证；详见 `docs/param-remediation-605.md` |
+
+---
+
+# 附录二：2026-12-24 第二轮复核（v50，仅源码/离线构建）
+
+- **Y700 r4 已撤回**：为绕过 s2idle resume 的 `ibb: Enabled check timed out`，Y700 曾删除
+  NT36523 面板的 `lab`/`ibb` supply 并禁用 `pm8150l/labibb`；结果重启后花屏，刷回 r3/#58
+  后恢复。**结论：面板 LAB/IBB 等偏置/电源轨是正常显示必需，不能以删/禁导轨来让告警消失；
+  必须实机目视验证画面。** 该撤回记录的未提交 `0064`“跨 unprepare 保留导轨”实验同样只是
+  未验证草案，9R 未采用。9R 当前不启用 s2idle，任何 suspend 试验都须另行做 9R 本机证据审计。
+- **Y700 用户态 GSK Vulkan env**（`GSK_RENDERER=vulkan` + Turnip ICD）是可复用但非硬件参数
+  的用户态优化；本轮未加到 9R rootfs，留给独立的 9R 显示/app 验证。
+- 其余 P0 项（RTC_DRV_PM8XXX、UCLAMP、UHID/INPUT_UINPUT、BT LE/RFCOMM/BNEP/HIDP、
+  UFS/psci/bq27 日志等级、aligned Image、DWC3/PD 协议修复）已在 v40–v49 采用，见
+  `docs/status.md`。K40S HEAD（`92eedfb`）无新提交。
+- 9R v50 的 exact-605 USB2/USB3/PCIe PHY 调谐来自本机 OTA DTB/官方源码，不是 Y700 数值；
+  详见 `docs/param-audit-round2-605.md`。
