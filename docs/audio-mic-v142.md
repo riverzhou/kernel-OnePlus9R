@@ -87,8 +87,11 @@ v135 的麦克风捕获链路 / Q6AFE 参数 / DAPM 看起来都正常，但录�
    （旧垃圾录音开头部分），目前未定位/未消除。可能来自 DAPM 上电/PGA 解 mute
    的短瞬态；需要在 TX macro/WCD938x 电源时序或上层录音开头静音处理。
    **不要把这个说成“所有 pop 已彻底解决”**；播放路径的起爆/停播 pop 已在 v135 验证正常。
-2. **听筒、耳机/耳机麦、USB-C 外接音频**：v142 UCM 仍只有 Speaker 与 Mic，没有
-   earpiece/headset 的 SectionDevice/UCM 路由与验证。
+2. **听筒与耳机**：用户确认 9R 的听筒就是上方 TFA9874 扬声器（不是独立 WCD EAR
+   receiver）；它在左声道 440Hz 测试中已发声。UCM 没有单独的“Earpiece”SectionDevice，
+   上方扬声器同时作为立体声左声道使用。用户确认手头**没有** USB-C 耳机或 USB-C
+   转 3.5mm 转接头，因此耳机/外接设备音频按“无可用硬件”未测（不是失败）；v142 UCM
+   也没有 Headphone/Headset SectionDevice。
 3. 没有做蓝牙音频、通话/Modem、长时间高负载/热、全部应用的回归。
 4. GNOME 的“声道测试正常”来自 v135 的用户确认；v142 只改 DTS routing/VA
    channel fixup，扬声器路径代码未变，但未重新要求用户跑一次完整的 GNOME 声道测试。

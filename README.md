@@ -40,7 +40,7 @@
 | **电量计 / 充电** | BQ27541 + MP2650；`CHG_EN` 只在 TCPM 报告电源 sink（`ONLINE`）时允许，DP 的 host+sink 可充电，OTG host+source 仍禁止；不写 float 电压 |
 | **PD（v120）** | 内核 TCPM 按对端动态选 capability：显示器（有 DP SVID `0xff01`）只 **5V/3A=15W**；纯 PD 充电器（无 DP）自动 **9V/3A=27W**。4K60 显示器固定 15W 已实测稳定；v116 在显示器上选 9V/3A 会充放摆动，不得再恢复成显示器 27W |
 | **非 PD 5V** | **已实插 PC 非 PD 5V/3A 口验证**：按原厂 605 normal 值 **输入 2A / 电池快充 1.1A**，按 TCPM 的 `CURRENT_MAX` 钳制；BQ 持续正向 |
-| 音频（v142） | **扬声器 + 麦克风已通过**：v135 的 TFA9865/原厂容器/BCLK 3.072MHz/S24 BE/S16 FE 配法保持；v142 按官方 605 补 `TX DMIC1 → MIC BIAS1` 等 `audio-routing`，捕获时 MIC BIAS1 On，PipeWire 录 1kHz 回环 RMS≈1000，12s 人声用户确认“清楚”。**剩余**：录音开头约 6–8ms 短促满幅瞬态（首个 1.8ms 为零，峰值 32767 持续约 4ms，之后立即回到底噪）；听筒/耳机 UCM 未实现。详见 [扬声器专项](docs/audio-speaker-v135.md)、[麦克风专项](docs/audio-mic-v142.md) |
+| 音频（v142） | **扬声器/听筒 + 麦克风已通过**：v135 的 TFA9865/原厂容器/BCLK 3.072MHz/S24 BE/S16 FE 配法保持；v142 补官方 `audio-routing`（`TX DMIC1 → MIC BIAS1` 等），MIC BIAS1 On，PipeWire 录 1kHz 回环 RMS≈1000，12s 人声回放“清楚”。用户确认 9R 听筒就是上方扬声器（左声道 440Hz 已验证）。**剩余**：录音开头约 6–8ms 短促满幅瞬态；用户无 USB-C 耳机/转接头，耳机/外接音频无硬件可测（UCM 未导出）。详见 [扬声器专项](docs/audio-speaker-v135.md)、[麦克风专项](docs/audio-mic-v142.md) |
 
 ### 12V/2.25A 的结论（重要）
 
