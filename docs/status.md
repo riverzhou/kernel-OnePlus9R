@@ -1,8 +1,36 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-25 06:45（Asia/Shanghai）
+最后更新：2026-12-25 07:05（Asia/Shanghai）
 
-## 最新（2026-12-25 06:25）：v146 全链路 24-bit 播放与录音通过
+## 最新（2026-12-25 07:05）：v147 回归基线（审计后 clean rebuild + 刷写回归）
+
+- **当前 boot**：v147 `/dev/sde11` SHA-256
+  `cda67f0ed1b77f083365f60bdafa0912fff94b207e96f81a2e7101c5ad71526f`
+  （29,286,400 B），设备回读一致。Image
+  `8c61a11a54f197c96280e473e52aee9b9e17ee01fbd939bf713e94defc2bc8c8`，DTB
+  `014c0d179c0aadde7e585651e21abf8d37cee0f185814fbb4e37597c6a401f91`。
+  设备副本 `/root/boot-v147.img`；回滚 `/root/boot-v146.img`（旧同功能构建）、
+  `/root/boot-v142.img`（16-bit 回滚）、`/root/boot-v135.img`、`/root/boot-v120.img`。
+- **重建**：WSL `bd3d3ba74`（42 commits）→ `make clean` →
+  `scripts/wsl/build-kernel-bringup.sh`（`-j16` 首次 link 阶段瞬时 SIGSEGV；
+  `-j4` 重跑34s成功，非源码错误）。`.config` 仍12099行、SHA
+  `8322772a…7db6e03b`，与审计前一致。新 Image hash 因 clean rebuild 的 compile
+  timestamp 改变；DTB同 v146。新 boot tag为 `v147-audio24-regression-baseline`。
+- **回归（v147）**：
+  - GDM直连：`aplay S24_3LE` RC0，FE S24_3LE 2ch；`arecord -f S24_3LE` RC0，
+    3s 1k RMS0.109/峰值0.176；S16 `aplay/arecord` RC0（回退正常）。
+  - 登录 PipeWire：`pw-play` 与 `pw-record --format s24` 双向同时：
+    FE/ASOC 均 S24_3LE（speaker 2ch/capture1ch）→ BE 均 S24_LE；24bit WAV
+    432044B/3-byte，1k主峰；没有重启。
+  - 5×150ms 24bit短音，用户确认 **“一切正常”**（含 GNOME 声道测试）。
+  - 回归文档 [docs/v147-regression-baseline.md](v147-regression-baseline.md)。
+- **审计基线（同日）**：kernel HEAD `bd3d3ba74` 也同时是审计tag
+  `v146-audit-20261225`；修复了 stale config/DTS快照、config注释/重复 symbol、
+  Windows autocrlf 破坏 patch、hash/apply说法、status隐私IP端口；完整见
+  [docs/kernel-audit-2026-12-25.md](kernel-audit-2026-12-25.md)。full/display
+  用 `git am --keep-cr` 实测：42/40 commits→diff0；v116→HEAD 10 commits→diff0。
+
+## 上一基线（2026-12-25 06:25）：v146 全链路 24-bit 播放与录音通过
 
 - **当前 boot / 内核**：v146，`/dev/sde11` SHA-256
   `816fb78cc2f99a9cf83071980704eebd60b7cf5015cfd6be916f22916a684219`（29,286,400 B）；

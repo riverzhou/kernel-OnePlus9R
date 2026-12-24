@@ -1,0 +1,180 @@
+# OnePlus 9R 新会话交接（2026-12-25 07:05，v147 回归基线）
+
+新会话请**先读本文件**，再按需读 `AGENTS.md`、`docs/status.md` 顶部、
+`docs/kernel-audit-2026-12-25.md`、`docs/v147-regression-baseline.md`。
+中文沟通；硬件安全红线见 `AGENTS.md §0` / `docs/safety.md`：**只允许写经本次明确
+授权且 hash 核对的 boot 分区 `/dev/sde11`，不得写其它分区/重锁 bootloader**。
+
+## 1. 当前状态（设备 + 代码）
+
+- 设备：OnePlus 9R `lemonades` LE2100 SM8250-AC。Ubuntu 26.10 + GNOME 51/GDM
+  Wayland；**GDM 自动登录关闭**，每次重启需用户手动登录 `river`（SSH root 可
+  在 GDM 未登录时测试 ALSA）。系统/SSH 入口由用户环境提供，**仓库不写 IP、端口、
+  密码、序列号**。
+- 当前设备 boot：**v147** `/dev/sde11` SHA-256
+  `cda67f0ed1b77f083365f60bdafa0912fff94b207e96f81a2e7101c5ad71526f`
+  （29,286,400 B）。设备副本 `/root/boot-v147.img`。
+- v147 Image `8c61a11a54f197c96280e473e52aee9b9e17ee01fbd939bf713e94defc2bc8c8`；
+  DTB `014c0d179c0aadde7e585651e21abf8d37cee0f185814fbb4e37597c6a401f91`；
+  `.config` `8322772a1e9c1ff2214b411f8cae87ce1a32b31b2cb1f40a59331a8d7db6e03b`
+  （12099 行）。
+- 代码在 **WSL `/home/river/op9r/linux`**（独立 git，分支 `op9r-7.3.10`，上游基底
+  v7.3.10 `ea5adf2e9e93`），**HEAD `bd3d3ba74`，42 commits**，工作树干净。
+  标签（都指向同一 commit `bd3d3ba74`）：
+  - **`v147-audio24-regression-baseline`**（当前回归基线）
+  - `v146-audit-20261225`（内核审计 tag）
+  - 前序功能 tag `v146-audio-24bit-baseline` = `8c63ea721`（41 commits）
+  - 再前序 `v142-audio-mic-baseline`=`2656d271c`、`v135-audio-baseline`=`d859fe6bc`、
+    `v120-baseline`=`809e14fd2`。
+- Windows 文档/补丁仓库 = `D:\GitHub\OnePlus9R`（Git Bash `/d/GitHub/OnePlus9R`），
+  分支 master；远端 **origin** = GitLab `http://gitlab.riverzhou.cn/river/OnePlus9R.git`，
+  **github** = `https://github.com/riverzhou/kernel-OnePlus9R.git`。v147 文档/
+  回归提交已推双远端（提交 hash 看 `git log -1`；tag `v147-audio24-regression-baseline`）。
+  WSL 的 git `origin` 是 kernel.org 上游，**不要 push 到它**；只推 Windows 双远端。
+- 回滚镜像（设备 `/root/`）：`boot-v146.img`（旧同功能 v146 构建，SHA `816fb78c…`）、
+  `boot-v142.img`（16-bit 音频回滚，SHA `8cf3c82b…`）、`boot-v135.img`（扬声器）、
+  `boot-v120.img`。当前 boot 88 回滚用 `/root/boot-v146.img` 或 `/boot-v142.img`。
+- 上次回归证据（ignored `artifacts/`）：
+  `artifacts/bringup-v147/{boot-v147.img,Image-v147,lemonades-v147.resolved.config,DTB}`；
+  `artifacts/audio-tests/mic24-v147-direct.wav`、`mic16-v147-fallback.wav`、
+  `mic24-v147-pw24.wav` 等（artifacts 不进 git）。
+
+## 2. 已实测通过（v147 回归，2026-12-25）
+
+- **全链路 24-bit（v146 修复、v147 复验）**：
+  - 正常 PipeWire/UCM 播放：FE **S24_3LE 2ch/48k** → Speaker BE **S24_LE** →
+    MI2S SD1/3.072MHz → TFA9874。
+  - 正常 PipeWire/UCM 录音：MultiMedia2 Capture FE **S24_3LE 1ch/48k** →
+    WCD Capture BE **S24_LE** → Q6AFE CDC DMA TX3 ← TX DMIC1。
+  - Q6ASM **V4**（ADSP API0；V5 仅api_version≥2）bps24/word24、MEDIA_FMT/
+    enc_cfg ret=0；双向同时流稳定。
+  - `pw-record --format s24` 写真正 24-bit packed WAV（432,044 B / 3-byte /
+    144000 samples @48k），1kHz 回环成功。`pw-record` 默认 client format 是
+    s16（硬件仍 S24_3LE）；要24bit文件必须加 `--format s24`。
+  - GDM 直连 `aplay -D hw:0,0 S24_3LE` / `arecord -D hw:0,1 -f S24_3LE` 均
+    RC0；S16 直连回退 `aplay/arecord` 也 RC0。
+  - 5×150ms 24-bit短音（音量1.0）用户确认“一切正常”；**GNOME 声道测试正常**。
+- **播放/扬声器**（v135 起）：左声道=上方扬声器/听筒，右=下方；440/660Hz
+  声道正确；音量10–100%逐级正常，短音起停无pop/破音（用户多次确认）。
+  TFA9874 C0 用 `tfa9865` 驱动读原厂605 `tfa98xx.cnt`（**rootfs与initramfs都
+  要有**），AMPGAIN190、BE S24_LE、MI2S BCLK3.072MHz、SD1。
+- **麦克风**（v142 起）：官方 `audio-routing`（`TX DMIC1→MIC BIAS1` 等）使
+  MIC BIAS1 On；12s 人声回放用户确认“清楚”；回环1kHz RMS~1000（0.35
+  音量）；本版仍正常。
+- **听筒**：用户确认就是上方 TFA9874 扬声器（同一颗），左声道已验证；无独立
+  Earpiece UCM。**耳机/外接**：用户明确没有 USB-C 耳机/转接头，按无硬件未测。
+- 音频代码要点（别回退）：q6asm V4/V5 + MI2S BE 24/32 + capture BE fixup
+  （WCD/VA Capture FE S24_3LE时 CDC DMA BE强制S24_LE）+ **从FE playback去掉
+  S32_LE** 使PipeWire选 S24_3LE（v145）。v146 增量 patch 仍为 5 commits。
+- 2026-12-25 的 `gir1.2-mutter-51` APT broken 已修：本地
+  `/root/mutter-src/gir1.2-mutter-51_51.0-1ubuntu3+op9r1_arm64.deb` 已装；
+  `apt-get check` RC0，`dpkg --audit` 空，顶栏“安装包损坏”提示消失。
+  本地 `libmutter-51-0` 与 `gir1.2-mutter-51` 必须**同版本**（都 +op9r1）。
+  mutter 补丁是用户态，不在内核 tag 中。
+
+## 3. 已知遗留 / 不要夸大的结论
+
+1. **麦克风开头约 6–8ms 满幅启动瞬态仍在**（v142 起，实测 sample 级；不是
+   0.3s，也不是播放 pop）。未修；原因是上电/PGA时序类，未定论。
+2. **24-bit 只测 48k**：TFA DAI rates只有48k；没有96k/hi-res声音结论。
+   正常 PipeWire路径当前**不广告 S32_LE**（为让 PW选24）；S32在v144直连曾可用。
+3. 10% 音量在声学回环法下低于底噪（v135 原16-bit梯度10%通过；控制路径未改）。
+   不要用“10%录音测不到”说成静音。
+4. 蓝牙音频、通话/Modem、长时高负载/热、完整蓝牙耳机等未测。
+5. USB-C OTG/host NIC（v120 try-power-role=sink 后未复测）；12V硬件错误位
+   精确阈值未验证（**绝不要重新公告12V**，见docs/pd27w）。
+6. **v143 一次自动重启**：S24_3LE 首次测试出声后自动重启；同脚本末尾执行过
+   `cat /sys/kernel/debug/regmap/*/registers` 且卡到20s timeout（无panic记录）。
+   之后 v144–v147 多次 24-bit 播放/录音/双向同时流未再重启，因果未证实。
+   **不要通配读取 regmap debugfs**；读单设备并 timeout。
+7. 构建日志里可能看到已知启动早期 `q6afe AFE failed to vote (3)`/pm_clk -110
+   （约3.8s，登录/音频测试之前；后续播放/录音正常），未看作24bit回归。
+8. 历史 plain diff `patches/v111-dp4k60-pd27w-gate.patch`,
+   `patches/v116-dp4k60-pd15-27w-nonpd-stock.patch` 是 v110/v111时代旧patch，
+   **不属于当前链**、基底不在WSL历史，不要拿去重建 v146/v147。
+9. current `v146-audio-24bit-baseline` tag 仍指 `8c63ea721`，`v147` tag指
+   `bd3d3ba74` 同 commit，源码只是 config 注释/去重；v147 boot Image不同只因
+   clean rebuild 的 compile timestamp，不是功能变更。
+
+## 4. 构建 / 刷写 / 回归命令与路径
+
+### WSL 构建与配置
+- 源码 `/home/river/op9r/linux`；`O=/home/river/op9r/build-bringup-clean`；
+  out `/home/river/op9r/out`；Windows repo `/mnt/d/GitHub/OnePlus9R`。
+- 配置快照 `kernel/configs/lemonades-bringup.config` 与 WSL
+  `arch/arm64/configs/lemonades-bringup.config` 必须**同字节**（LF）。构建：
+  `ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-` → `make defconfig` →
+  `scripts/kconfig/merge_config.sh -m -O $OUT $OUT/.config <fragment>` →
+  `make olddefconfig` → `make ... Image qcom/sm8250-oneplus-lemonades.dtb`。
+  审计已验证该流程重建 `.config` 与当前12099行逐字节一致（`CONFIG_EXACT_MATCH`）。
+- `scripts/wsl/sync-kernel-sources.sh` 会把 Windows `kernel/dts/...dts` 与
+  `kernel/configs/...config` 复制到 WSL；**改WSL最终DTS/config后要先把最终
+  字节回写 Windows 快照**，否则下次sync会把旧内容带回来（审计时遇过）。
+- **clean build 注意**：v147 clean build 首次 `-j16` 在 `vmlinux.unstripped`
+  链接阶段瞬时 SIGSEGV；不重新 clean，用 `-j4` 重跑成功（34s）。资源不是OOM。
+  若发生同类 SIGSEGV，先 `make ... -j4 Image dtb` 重试再判断源码问题。
+- 打包 boot：`scripts/wrap_image.py Image out/Image-wrapped` → `gzip -9` →
+  `python -m scripts.pack_boot_v2 --stock-boot downloads/le2100_14.0.0.605/boot.img
+  --kernel artifacts/bringup-vNNN/Image-wrapped-*.gz --ramdisk
+  artifacts/bringup-v121/initramfs-v44.cpio.gz --dtb ... --out ... --cmdline '...'`
+  完整 cmdline 见 scripts/statuss; 不要改 initramfs（含 tfa98xx.cnt）。
+- 刷机（**每次先告知用户、核对当前 boot hash、保留回滚**）：
+  `pscp` 上传到 `/root/boot-vNNN.img` → `sha256sum` 验证 → `dd if=... of=/dev/sde11
+  bs=4096 conv=fsync status=none` → `head -c <size> /dev/sde11 | sha256sum` 回读
+  一致 → `sync; reboot`。当前 v147 rollback `/root/boot-v146.img`。
+
+### 回归测试（v147 用过的）
+- GDM 直连（不登录、无 PipeWire占设备）：
+  - Speaker：`amixer -c0 cset name='TERT_MI2S_RX Audio Mixer MultiMedia1' 1`;
+    `aplay -D hw:0,0 /tmp/tone24-1k.wav`（用24bit packed WAV）。
+    `/proc/asound/card0/pcm0p/sub0/hw_params` 看 `format: S24_3LE`。
+  - Mic：UCM控件 `TX DMIC MUX2=DMIC1`、`TX DEC2 MUX=MSM_DMIC`、
+    `TX_AIF1_CAP Mixer DEC2=1`、`TX_DEC2 Volume=100`、
+    `MultiMedia2 Mixer TX_CODEC_DMA_TX_3=1`；`arecord -D hw:0,1 -f S24_3LE -c1
+    -r48000 -d3`。S16 fallback 同命令改 `-f S16_LE`。
+- 登录后正常路径：
+  - sink/source 通常 wpctl id50/51；`wpctl set-volume 50 0.35`；
+  - `pw-play --target=50 /tmp/tone24-1k.wav`；
+  - `pw-record --target=51 --rate=48000 --channels=1 --format s24 -n 144000 /tmp/mic24.wav`
+    （`-n` 写出完整文件后可能返回1，旧v146/v147均如此；看文件长度/格式/数据）。
+  - 检查 `/proc/asound/card0/pcm0p/sub0/hw_params`、`pcm1c`，以及
+    `/sys/kernel/debug/asoc/SM8250-OnePlus-9R/MultiMedia1/state` /
+    `MultiMedia2/state`（FE S24_3LE → Speaker/WCD Capture BE S24_LE）。
+  - 回归完成后把 sink 恢复到 0.88。
+- 测试文件（ignored）：`artifacts/audio-tests/tone24-1k.wav`、`tone24-1s.wav`、
+  `bursts24-1k-5.wav`、`tone-1000.wav`（16bit）、`mic24-v147-*`、`mic16-v147-*`。
+  新会话 `/tmp` 会清空，需要 `pscp` 重新上传。
+- **绝不**再执行 `cat /sys/kernel/debug/regmap/*/registers`（v143重启疑点）。
+
+### 补丁/提交规则（重要）
+- Windows repo `.gitattributes` 已设置 `*.patch -text` 与 kernel config/DTS
+  `eol=lf`，**不要删除**。
+- 当前补丁是 `git format-patch` mailbox，**验证必须 `git am --keep-cr`**；
+  `git apply` 整包会残留“先创建后删除”的 `tfa987x.c`，不能用来证明最终树。
+  实测：full 42 commits/diff0；display 40/diff0；从 v116 起增量 10 commits/diff0。
+  - full/display 从 v7.3.10 / 4f76d7114 起；增量 v120(2)+v135+v142+v146(5)+
+    v147(1) 从 v116-baseline 起。v135 必须 `--keep-cr`（tfa987x.c 是 CRLF）。
+- 改内核后：WSL commit → 打新tag → `git format-patch v7.3.10..HEAD --stdout`
+  重写 `patches/op9r-7.3.10-bringup-full.patch`、4f76..HEAD display、并导出新的
+  增量补丁；更新所有文档 hash/commit/tag；Windows commit → tag → push
+  **origin 和 github** 两端 master+tag；最后 `ls-remote` 核对。
+- 当前权威补丁 hash：full `a2c105a6…dbfe8b6`；display
+  `05b4ba29…b50d17c13`；v120 `f75fde75…f794f07f`；v135
+  `f77dd70f…69cfff4`；v142 `5f78c33c…17ebc53`；v146 `1fc6e161…d7146e9e`；
+  v147 audit `bfc79e8c…9629657b`。
+- 当前 Windows tag/commit：`v147-audio24-regression-baseline`（提交见 `git log`）。
+  双远端已推送并可 `git ls-remote github|origin refs/heads/master
+  refs/tags/v147-audio24-regression-baseline` 验证。
+- 文档当前主入口：`docs/v147-regression-baseline.md`、`docs/kernel-audit-2026-12-25.md`、
+  `docs/audio-24bit-v146.md`、`docs/audio-mic-v142.md`、`docs/audio-speaker-v135.md`。
+  `docs/status.md` 顶部是最新时间线；历史段可能仍是旧数值，以最新段/文首审计注记为准。
+- 隐私：不把设备IP、SSH端口、密码、序列号写入仓库；本次 CHANGED 已移除。
+
+## 5. 开新会话时首先做什么
+
+1. 读 `AGENTS.md`（尤其安全红线）、`docs/status.md` 顶部、`docs/v147-regression-baseline.md`。
+2. 查 WSL `git -C /home/river/op9r/linux status` / `git describe --tags --exact-match HEAD`，
+   Windows `git status` / `git log -1` / `git ls-remote`，设备 `/dev/sde11` hash。
+3. 不要在未知/未经告知的情况下刷机；需要操作设备时先核对授权与回滚镜像。
+4. 若只是继续功能开发（如 hi-res、启动瞬态等），从 v147 基线建分支/提交，
+   保持音频回归（直连S24_3LE/S16 + 登录PipeWire双向 + 听感）后再定新tag。

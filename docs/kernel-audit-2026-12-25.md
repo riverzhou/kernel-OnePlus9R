@@ -128,3 +128,11 @@ TFA987X 旧配置或缺少 audio-routing 的旧 DTS 带回来。审计后 `cmp` 
   `/root/boot-v120.img`；设备当前 v146 boot hash
   `816fb78cc2f99a9cf83071980704eebd60b7cf5015cfd6be916f22916a684219`（审计后
   重建结果同一 Image，无需重新刷）。
+
+> **后续 v147 回归（2026-12-25 07:05）**：在 `bd3d3ba74` 上做 `make clean` +
+> clean build 并重新刷机；Image 因 compile timestamp 变为
+> `8c61a11a…c2bc8c8`，DTB 不变；新 boot
+> `cda67f0ed1b77f083365f60bdafa0912fff94b207e96f81a2e7101c5ad71526f`。
+> 直连/PipeWire 24-bit、S16 回退、5×起停、GNOME 声道测试通过，用户确认
+> “一切正常”。新 tag `v147-audio24-regression-baseline` 与审计 tag 同一
+> commit；详见 [v147-regression-baseline.md](v147-regression-baseline.md)。

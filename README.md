@@ -8,22 +8,24 @@
 > 不得从其它 SM8250 机型照抄。未核对清楚就保持 disabled / bootloader 原态。
 > 详见 [docs/safety.md](docs/safety.md) 与 [AGENTS.md](AGENTS.md)。
 
-## 当前状态（v146，2026-12-25）
+## 当前状态（v147 回归基线，2026-12-25）
 
 实机为 **Ubuntu 26.10 (stonking) + GNOME Shell 51 / GDM Wayland**（Phosh 包/用户/会话/
 遗留 unit 与脚本均已清理）。GDM **自动登录已关闭**
 （`/etc/gdm3/custom.conf` 的 `AutomaticLoginEnable=false`），需要
 手动登录；这既让 Chrome 能解锁 keyring，也避免自动登录路径的冷启动显示问题。
 
-- **内核**：Linux `7.3.10-lemonades-bringup`，**v146**（v120 DP-aware 动态 PD 不变；v135 TFA9874 扬声器 + v142 DMIC 供电/麦克风 + v146 Q6ASM V4/V5 全链路 24-bit 播放/录音）。
-- **v146 boot**：SHA-256 `816fb78cc2f99a9cf83071980704eebd60b7cf5015cfd6be916f22916a684219`
+- **内核**：Linux `7.3.10-lemonades-bringup`，**v147 回归基线**（审计后 `bd3d3ba74` 的干净重建；v120 DP-aware 动态 PD 不变；v135 TFA9874 扬声器 + v142 DMIC 供电/麦克风 + v146 Q6ASM V4/V5 全链路 24-bit；v147 仅 clean rebuild/回归）。
+- **v147 boot**：SHA-256 `cda67f0ed1b77f083365f60bdafa0912fff94b207e96f81a2e7101c5ad71526f`
   （29,286,400 B），写在 `/dev/sde11` 并回读验证；Image
-  `0cbb7593fa9bc28007809c15a4e734c9e6f2173be743b7f7c97668da6bb1c2c1`，DTB
+  `8c61a11a54f197c96280e473e52aee9b9e17ee01fbd939bf713e94defc2bc8c8`，DTB
   `014c0d179c0aadde7e585651e21abf8d37cee0f185814fbb4e37597c6a401f91`。
-  回滚镜像 `/root/boot-v142.img`（16-bit 扬声器+麦克风基线）、`/root/boot-v135.img` 与 `/root/boot-v120.img`。
+  回滚镜像 `/root/boot-v146.img`（旧同功能构建）/`/root/boot-v142.img`
+  （16-bit 扬声器+麦克风基线）、`/root/boot-v135.img` 与 `/root/boot-v120.img`。
 - **内核源码**：独立 WSL 树 `/home/river/op9r/linux`，分支 `op9r-7.3.10`，基底
   Linux v7.3.10 `ea5adf2e9e93`，**审计后 42 个提交，HEAD `bd3d3ba74`**，标签
-  **`v146-audit-20261225`**；v146 功能验证点 `8c63ea721` 标签
+  **`v147-audio24-regression-baseline`**（`bd3d3ba74`；同 commit 的审计 tag
+  `v146-audit-20261225`）；v146 功能验证点 `8c63ea721` 标签
   **`v146-audio-24bit-baseline`**（41 提交），工作树已清理。完整补丁见
   [patches/op9r-7.3.10-bringup-full.patch](patches/op9r-7.3.10-bringup-full.patch)；
   v135 扬声器见 [patches/v135-audio-speaker.patch](patches/v135-audio-speaker.patch)，
@@ -102,6 +104,8 @@
 - [docs/audio-24bit-plan.md](docs/audio-24bit-plan.md) — 24-bit 根因调研（上游 V4/V5 修复）、实施计划与验收/回滚步骤。
 - [docs/audio-24bit-v146.md](docs/audio-24bit-v146.md) — **v146 全链路 24-bit**：根因、5个提交、实测格式/证据、重启事件与残余项。
 - [docs/kernel-audit-2026-12-25.md](docs/kernel-audit-2026-12-25.md) — **内核补丁/配置全面审计**：发现与修正、`git am --keep-cr` 证据、当前 hash、tag/回滚。
+- [docs/v147-regression-baseline.md](docs/v147-regression-baseline.md) — **v147 回归基线**：审计后 clean rebuild、新 boot hash、直连/PipeWire/回退/听感结果。
+- [HANDOFF.md](HANDOFF.md) — **新会话交接**：当前状态、路径、构建/刷写/测试命令、已踩坑、剩余项。
 - [docs/gnome-coldboot-plane-ownership.md](docs/gnome-coldboot-plane-ownership.md) — GNOME 冷启动修复与回滚。
 - [docs/gnome-auto-internal-off-failure.md](docs/gnome-auto-internal-off-failure.md) — 自动关内屏失败教训。
 - [docs/upgrade-ubuntu-2610-gnome51.md](docs/upgrade-ubuntu-2610-gnome51.md) — Ubuntu 26.10/GNOME 51 迁移。

@@ -35,7 +35,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 7. 真机刷写/启动必须让用户明确知道**目标分区、镜像 SHA-256、风险和回滚镜像**，并取得
    当次授权。没有授权只在本地构建/静态检查/文档工作。详细规则见 §5。
 
-## 1. 当前状态（2026-12-25，v146 音频/24-bit 基线）
+## 1. 当前状态（2026-12-25，v147 回归基线）
 
 - **设备**：OnePlus 9R / `lemonades` / LE2100 / SM8250-AC，8GB；Bootloader 解锁，保持解锁。
   精确 605 OTA、官方 605 源码、参数审计、全部失败历史见 [docs/status.md](docs/status.md)。
@@ -43,12 +43,13 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   `51.0-2ubuntu3`、GDM `51.0-0ubuntu1.3`、Wayland；新用户 `river`。Phosh 与自编译栈已移除。
   **GDM 自动登录已关闭**（`/etc/gdm3/custom.conf` 中 `AutomaticLoginEnable=false`）：
   用户要求手动登录以解锁 keyring，自动登录也会触发 Mutter 冷启动显示问题。**不要重新打开**。
-- **内核**：`7.3.10-lemonades-bringup`，**v146**。来源是独立 WSL 树
+- **内核**：`7.3.10-lemonades-bringup`，**v147 回归基线**。来源是独立 WSL 树
   `/home/river/op9r/linux`（自有 `.git`，分支 `op9r-7.3.10`，基底 v7.3.10
-  `ea5adf2e9e93`），**审计后 42 个提交，HEAD `bd3d3ba74`**，标签
-  **`v146-audit-20261225`**；v146 功能点 `8c63ea721`（tag
-  `v146-audio-24bit-baseline`，41 提交）。审计只改 config 注释/去重，重建
-  Image/DTB 与 v146 字节相同。工作树干净。详见
+  `ea5adf2e9e93`），**审计后 42 个提交，HEAD `bd3d3ba74`**，当前回归标签
+  **`v147-audio24-regression-baseline`**（同 commit 的审计 tag `v146-audit-20261225`）；v146 功能点 `8c63ea721`（tag
+  `v146-audio-24bit-baseline`，41 提交）。审计只改 config 注释/去重；v147
+  按审计 HEAD clean rebuild 后 Image 为 `8c61a11a…`（compile timestamp 改变），
+  DTB 与 v146 相同。工作树干净。详见
   [docs/kernel-audit-2026-12-25.md](docs/kernel-audit-2026-12-25.md)。
   补丁导出在 `patches/`：`op9r-7.3.10-bringup-full.patch`（42 提交，SHA
   `a2c105a6…dbfe8b6`）、`op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch`（40 提交，SHA `05b4ba29…b50d17c13`）、
@@ -60,11 +61,11 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   的1提交 config 注释/去重）；`v120-dp-altmode-dynamic-pd.patch` 仍保留。
   full/display 验证用 **`git am --keep-cr`**（42/40 提交→HEAD diff0），增量链
   v116→HEAD 用 `git am --keep-cr`（10提交→diff0）；**不要用 git apply 验证 mailbox**。
-- **当前 boot**：v146 `/dev/sde11`，SHA-256
-  `816fb78cc2f99a9cf83071980704eebd60b7cf5015cfd6be916f22916a684219`（29,286,400 B）；
-  Image `0cbb7593fa9bc28007809c15a4e734c9e6f2173be743b7f7c97668da6bb1c2c1`，DTB
+- **当前 boot**：v147 `/dev/sde11`，SHA-256
+  `cda67f0ed1b77f083365f60bdafa0912fff94b207e96f81a2e7101c5ad71526f`（29,286,400 B）；
+  Image `8c61a11a54f197c96280e473e52aee9b9e17ee01fbd939bf713e94defc2bc8c8`，DTB
   `014c0d179c0aadde7e585651e21abf8d37cee0f185814fbb4e37597c6a401f91`。设备副本
-  `/root/boot-v146.img`；**回滚** `/root/boot-v142.img`（16-bit 音频+麦克风基线）、`/root/boot-v135.img`（扬声器）、`/root/boot-v120.img`（动态 PD/DP 基线）、`/root/boot-v119.img`、`/root/boot-v118.img`、
+  `/root/boot-v147.img`；**回滚** `/root/boot-v146.img`（旧同功能构建）、`/root/boot-v142.img`（16-bit 音频+麦克风基线）、`/root/boot-v135.img`（扬声器）、`/root/boot-v120.img`（动态 PD/DP 基线）、`/root/boot-v119.img`、`/root/boot-v118.img`、
   `/root/boot-v116.img`、`/root/boot-v111.img`、`/root/boot-v110-fallback.img`。
 - **显示/GPU**：MSM DRM + DSI AMB655X 1080x2400 120Hz，S3908 触摸；Adreno 650
   Turnip Vulkan。USB‑C DP Alt Mode 外接 ViewSonic VG2781-4K **4K60**（HBR2
@@ -150,15 +151,18 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 11. [docs/audio-24bit-v146.md](docs/audio-24bit-v146.md) — **v146 全链路 24-bit**：
     Q6ASM V4/V5 根因、5个提交、实测 FE/BE 格式、24-bit WAV/回环、音量与听感。
 12. [docs/kernel-audit-2026-12-25.md](docs/kernel-audit-2026-12-25.md) — **内核补丁/配置审计**：
-    修正 stale config/DTS 快照、config 注释/重复 symbol、Windows CRLF 破坏 patch、hash；
-    `git am --keep-cr` 复现证据与边界。
+   修正 stale config/DTS 快照、config 注释/重复 symbol、Windows CRLF 破坏 patch、hash；
+   `git am --keep-cr` 复现证据与边界。
+13. [docs/v147-regression-baseline.md](docs/v147-regression-baseline.md) — **v147 回归基线**：
+   clean rebuild、boot `cda67f0e…`、直连/PipeWire/S16回退/听感回归结果。
+14. [HANDOFF.md](HANDOFF.md) — **新会话交接**（当前基线、设备/代码状态、命令、坑、未完成项）。
 
 ## 3. 参考工程与本地路径
 
 - 工作区：`D:\GitHub\OnePlus9R`（Windows NTFS；Git Bash 下 `/d/GitHub/OnePlus9R`）。
 - 正式 9R 内核：WSL `/home/river/op9r/linux`（独立 `.git`，不是 Y700 worktree）。
   构建输出：`/home/river/op9r/build-bringup-clean`；out：`/home/river/op9r/out`；
-  当前产物备份 `artifacts/bringup-v146/`（`boot-v146.img` 等，artifacts 被 ignore）；
+  当前产物备份 `artifacts/bringup-v147/`（`boot-v147.img` 等，artifacts 被 ignore）；
   回滚镜像 `artifacts/bringup-v142/`、`artifacts/bringup-v135/`、`artifacts/bringup-v120/` 仍在。
 - `D:\GitHub\linux-7.3` 是上游 v7.3.10 参考，但当前检出 **Y700 分支且有工作树改动**；
   不要在其上开发 9R，也不要清理/重置它的分支或改动。
@@ -187,7 +191,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   （cmdline 见历史构建记录/`docs/status.md`）。
 - 所有镜像/固件/rootfs/日志放 ignored `artifacts/`（或未跟踪目录），**不提交大二进制**。
   `artifacts/` 可能含设备序列号，绝不直接 `git add -f`。
-- 内核修改后在 WSL 树提交（只 `git add` 自己的文件），打 tag（当前 `v146-audit-20261225`；v146 功能 tag `v146-audio-24bit-baseline`），并用
+- 内核修改后在 WSL 树提交（只 `git add` 自己的文件），打 tag（当前 `v147-audio24-regression-baseline`；审计 tag `v146-audit-20261225`，v146 功能 tag `v146-audio-24bit-baseline`），并用
   `git format-patch v7.3.10..HEAD --stdout` 更新 `patches/...full.patch`；在
   `patches/README.md` 记录来源/证据/是否构建实机运行。保持 Windows 仓库的 README/AGENTS/
   `docs/status.md` 与源码基线一致。
@@ -198,7 +202,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   modem/persist 等分区。只允许写经当次授权、已核对 hash 的 **boot 分区 `/dev/sde11`**。
 - 真机试验前必须告诉用户：目标分区、镜像 SHA-256、将改的变量、风险、回滚镜像，并取得当次授权。
   用户说“可以直接刷机”也只覆盖当时告知的试验序列；新变量/新镜像仍应再说明。
-- 写入前读回当前 boot hash 验证，写入后回读验证；保留 `/root/boot-v146.img`（当前）、`/root/boot-v142.img`（16-bit回滚）、`/root/boot-v135.img` 和 `/root/boot-v120.img`（回滚）、
+- 写入前读回当前 boot hash 验证，写入后回读验证；保留 `/root/boot-v147.img`（当前）、`/root/boot-v146.img`（旧同功能）、`/root/boot-v142.img`（16-bit回滚）、`/root/boot-v135.img` 和 `/root/boot-v120.img`（回滚）、
   `/root/boot-v119.img`、`/root/boot-v118.img`、`/root/boot-v116.img`、
   `/root/boot-v111.img`、`/root/boot-v110-fallback.img`。不要在未知分区或用户未确认时刷写。
 - 用 `fastboot devices` 确认设备；若进入 fastboot，`fastboot reboot` 回系统即可，**不要**顺手刷写。
@@ -224,7 +228,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   隐私数据误入；参考仓库许可证/来源保留。提交说明写清版本 hash、变量、证据和回滚。
 - 当前工作区（Windows 仓库）的重要提交：`c46797a`（v111 文档/补丁/Mutter）、
   `298a59c`（v116 非 PD + 12V 根因）、`d34c118`（Phosh 清理/失败教训）。
-- WSL 内核基线：HEAD `bd3d3ba74`（tag `v146-audit-20261225`），功能点 `8c63ea721`（v146-audio-24bit-baseline），前序 `2656d271c`（v142）、`d859fe6bc`（v135）、`809e14fd2`（v120 动态 PD）、`3241bdb1a`（v119
+- WSL 内核基线：HEAD `bd3d3ba74`（tag `v147-audio24-regression-baseline` / `v146-audit-20261225`），功能点 `8c63ea721`（v146-audio-24bit-baseline），前序 `2656d271c`（v142）、`d859fe6bc`（v135）、`809e14fd2`（v120 动态 PD）、`3241bdb1a`（v119
   两组 capability DTS）、`496778648`（v116 最终 DTS/MP2650，旧 tag）。
 
 ## 7. 已踩过的坑（新会话最易重复）
