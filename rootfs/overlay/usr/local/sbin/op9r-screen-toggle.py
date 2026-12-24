@@ -70,14 +70,36 @@ def screensaver_call(method, *args):
         return None
 
 
+def presence_set_active():
+    """Tell gnome-session the user is active, resetting its idle timeout.
+
+    Phosh's ScreenSaver.SetActive(false) only turns the monitors back on.  The
+    touch which unblanks is filtered by the screen saver and does not restart
+    gnome-session's idle counting by itself; without this explicit status the
+    screen went off again 132 s later instead of getting a fresh 180 s.  This
+    is the same Active state gnome-session itself sets on real input.
+    """
+    cmd = session_prefix() + [
+        GDBUS, "call", "--session",
+        "--dest", "org.gnome.SessionManager",
+        "--object-path", "/org/gnome/SessionManager/Presence",
+        "--method", "org.gnome.SessionManager.Presence.SetStatus", "0",
+    ]
+    try:
+        subprocess.run(cmd, capture_output=True, text=True, timeout=1.5)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
 def wake_if_screensaver_active():
     result = screensaver_call("GetActive")
     if result is None or result.returncode != 0:
         return
     if "(true,)" not in result.stdout:
         return
+    presence_set_active()
     screensaver_call("SetActive", "false")
-    log("touch wake: ScreenSaver.SetActive(false)")
+    log("touch wake: Presence.SetStatus(0) + ScreenSaver.SetActive(false)")
 
 
 def main():

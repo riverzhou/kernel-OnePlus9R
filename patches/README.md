@@ -33,10 +33,12 @@ The authoritative working tree is WSL `/home/river/op9r/linux`, branch
 | `af2693ca2` | `drm: panel-samsung-amb655x: retain initialized power rails across unprepare` |
 | `394e45a01` | `power: supply: mp2650: skip charger policy I/O while suspended` |
 | `c1606a869` | `arm64: dts: qcom: lemonades: drop sysdev_is_parent from DWC3` |
+| `2af252a6f` | `usb: dwc3: qcom: check HS-PHY L2 only for wakeup-capable host` |
+| `597f944c2` | `drm/msm/dpu: demote inactive-CRTC no-encoder query to debug` |
 
 Files:
 
-- `op9r-7.3.10-bringup-full.patch` — all twenty-seven commits from upstream v7.3.10.
+- `op9r-7.3.10-bringup-full.patch` — all twenty-nine commits from upstream v7.3.10.
 - `op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch` — commits after
   `4f76d7114` only (display, touch, USB3, charging/PD policy, WiFi/BT, power key,
   TCPM protocol fixes, Adreno GPU, CPU DVFS, power key DTS, BT debug, v50
@@ -75,6 +77,24 @@ Files:
   `f121da81…4bcd6` flashed; RTC s2idle success=1 fail=0; user manually woke
   v52 s2idle with the physical power key. Remaining: one DWC3 HS-PHY not-in-L2
   warning after resume; real-hardware touch idle-timer reset still to hand-test.
+
+- **v54 DWC3 L2 check** — `docs/power-suspend-y700-align.md` §1.4.
+  Upstream proposal by Fabricio Akio (2026-09-28, msg-id
+  `20260928-dwc3-qcom-l2-check-v1-1-43c5c6e97922@gmail.com`; Thinh Nguyen ack):
+  in peripheral mode DWC3 disconnects and powers the PHY off before glue
+  suspend, so L2 is never entered; only a wakeup-capable host relies on it.
+  Restrict the check to `dwc3_qcom_is_host(qcom) && wakeup` in both glue
+  drivers. On 9R `dwc3-qcom-legacy` this removes the false "HS-PHY not in L2"
+  on every s2idle (v54, `2af252a6f`).
+- **v55 DPU no-encoder log** — `597f944c2`: during Phoc connector-off/suspend,
+  an inactive CRTC can briefly have no encoder and the vblank/scanout query
+  paths already return safely; change those two DRM_ERROR calls to
+  DRM_DEBUG_KMS only. On v55 s2idle+RTC gives `dmesg -l err,warn`=0; no
+  SMMU fault, no HS-PHY or DPU errors. v55 boot `56ec374d…39905` flashed;
+  the final userland helper in `rootfs/overlay` adds
+  `org.gnome.SessionManager.Presence.SetStatus(0)` before
+  `ScreenSaver.SetActive(false)` so a wake-by-touch restarts the 180 s idle
+  timer (15 s shortened e2e verified).
 
 - **Display / DSI / DPU / optional GPU regulators** — adapted from
   `minhtritt1996/lemonades-linux` patches 0002 (panel-samsung-amb655x),

@@ -10,8 +10,8 @@
 
 ## 当前状态
 
-**当前实机状态（2026-12-24 09:48，v53，Linux 7.3.10-lemonades-bringup #36）**：OnePlus 9R LE2100 运行自建
-主线 Linux 7.3.10（WSL 树提交 `bd2eb6d90` → `4f76d7114` → `5b00df775` → `7d04ceb16` → `d86f072ff` → `acdf040e1` → `3a6b6fe91` → `03481605e` → `400889e73` → `962e1c78b` → `2e3289891` → `fa5ca531f` → `3a346ecf6` → `8ef553fbd` → `acf4d7083` → `de181606e` → `e11b44d4d` → `037134e1c` → `45fe7f037` → `d20fb0096` → `81d461d10` → `58637f296` → `6f9e05cb5` → `525c71a93` → `af2693ca2` → `394e45a01` → `c1606a869`）
+**当前实机状态（2026-12-24 10:14，v55，Linux 7.3.10-lemonades-bringup #38）**：OnePlus 9R LE2100 运行自建
+主线 Linux 7.3.10（WSL 树提交 `bd2eb6d90` → `4f76d7114` → `5b00df775` → `7d04ceb16` → `d86f072ff` → `acdf040e1` → `3a6b6fe91` → `03481605e` → `400889e73` → `962e1c78b` → `2e3289891` → `fa5ca531f` → `3a346ecf6` → `8ef553fbd` → `acf4d7083` → `de181606e` → `e11b44d4d` → `037134e1c` → `45fe7f037` → `d20fb0096` → `81d461d10` → `58637f296` → `6f9e05cb5` → `525c71a93` → `af2693ca2` → `394e45a01` → `c1606a869` → `2af252a6f` → `597f944c2`）
 与 Ubuntu 26.04.1 LTS arm64 rootfs（userdata 219G）。图形栈已从自编译 Phosh 0.59 切回
 **Ubuntu archive apt 官方 `phosh 0.54.0` / `phoc 0.54.0` / `phosh-osk-stevia 0.53.0` /
 `phosh-mobile-settings 0.53.0`**；自编译的 /usr/local 栈已彻底删除。`ubuntu-desktop-minimal`
@@ -23,11 +23,9 @@ Wi‑Fi 6（ath11k `wlp1s0`）与蓝牙（`hci0`，本地管理地址由本机 W
 内核企鹅 logo 已关闭（`# CONFIG_LOGO is not set` + `logo.nologo`）。
 
 
-**v50–v53（2026-12-24，当前运行 v53）**：v50 用 exact-605 补齐 USB2/USB3/PCIe QMP 调谐、DWC3 HIRD/`tx-fifo-resize`/LPM-erratum、ramoops devinfo-size；v51 按用户“官方没有的可采用社区共识”加入 R10 四条父链并设 BOB min 3312000 µV；v52 采用 Y700 r5 的两项结构经验（AMB655X 首次 prepare 成功后保留三轨、MP2650 poll 在 suspend 跳过 I2C）。**v52 实机发现 v50 误加的 `linux,sysdev_is_parent` 会让 DWC3 使用没有 IOMMU 映射的 qcom parent：启动/恢复时出现 arm-smmu context fault，并让 `systemctl suspend` 因 DWC3 `-EAGAIN` 失败。v53 的 `c1606a869` 删除该属性，保留其它 605 DWC3 设置**；v53 启动 dmesg 无 SMMU fault，**无 sleep hook 的 `systemctl suspend` + RTC 20s 成功（success=1 fail=0）**，resume 由 `rails_kept` 正常重初始化面板。用户已实测从 s2idle 按物理电源键唤醒。
-最终电源策略是 **Phosh 原生 ScreenSaver**：`idle-delay=180`、不锁屏、不自动 suspend；短按电源键由 Phosh 直接亮/熄屏；`op9r-screen-toggle.service` 已改成只读触摸并在 ScreenSaver active 时调用 `org.gnome.ScreenSaver.SetActive(false)` 的触摸唤醒 helper（不写 bl_power/DRM/regulator）；桌面“休眠/Sleep” launcher 执行 `systemctl suspend`。残留：resume 后有一条 `dwc3-qcom-legacy ... HS-PHY not in L2` warning；真实硬件触摸后 180s idle 计时和 helper 对 uinput 的 idle 重置尚待手测。完整证据见
-[docs/power-suspend-y700-align.md](docs/power-suspend-y700-align.md)、[docs/r10-parent-supply-research.md](docs/r10-parent-supply-research.md)、
-[docs/param-audit-round2-605.md](docs/param-audit-round2-605.md)。
-**当前 boot：v53，SHA-256 `f121da81e9835068a09da4b7f2e0981bc94723fc22150bf5c3073e1c8524bcd6`**（Image 同 v52 `95c1793c…379838`，DTB `64c8c435…c5202d`）；v49 回滚镜像仍保留（`443f1002…d227a`）。
+**v50–v55（2026-12-24，当前运行 v55）**：v50 用 exact-605 补齐 USB2/USB3/PCIe QMP 调谐、DWC3 HIRD/`tx-fifo-resize`/LPM-erratum、ramoops devinfo-size；v51 按用户“官方没有的可采用社区共识”加入 R10 四条父链并设 BOB min 3312000 µV；v52 采用 Y700 r5 的两项结构经验（AMB655X 首次 prepare 成功后保留三轨、MP2650 poll 在 suspend 跳过 I2C）。**v52 实机发现 v50 误加的 `linux,sysdev_is_parent` 会让 DWC3 使用没有 IOMMU 映射的 qcom parent：启动/恢复时出现 arm-smmu fault，并让 suspend 因 DWC3 `-EAGAIN` 失败。v53 `c1606a869` 删除该属性**，保留其它 605 DWC3 设置；v53 的 s2idle 已成功，且用户手动按电源键从 s2idle 唤醒。**v54 `2af252a6f` 采用上游已评审方案，只在 wakeup-capable host 检查 HS-PHY L2，消除 peripheral 模式每次 suspend 的 “HS-PHY not in L2” 假报错；v55 `597f944c2` 把 DPU inactive-CRTC no-encoder 日志从 DRM_ERROR 降为 DRM_DEBUG_KMS（原函数已安全 return 0/false，无功能/硬件写）。v55 从亮屏 systemctl suspend + RTC 20s：success=1 fail=0，resume 后 `dmesg -l err,warn`=0，SMMU=0，无 HS-PHY/DPU 错误。**
+最终电源策略是 **Phosh 原生 ScreenSaver**：`idle-delay=180`、`lock-enabled=false`、`idle-dim=false`、不自动 suspend；短按电源键由 Phosh 直接亮/熄屏；`op9r-screen-toggle.service` 是只读触摸 helper：ScreenSaver active 时先 `org.gnome.SessionManager.Presence.SetStatus(0)` 再 `ScreenSaver.SetActive(false)`（让唤醒触摸也重置 gnome-session idle；15s 缩时 e2e 验证通过；不写 bl_power/DRM/regulator）；桌面“休眠 / Sleep” launcher（`Name=休眠`，`Name[en]=Sleep`）执行 `systemctl suspend`。解锁后“图标不见了”不是丢失：Phosh 回到 app grid 收起的 wallpaper home，从屏幕底边上滑一下即显示全部图标（已用 uinput 手势+grim 截图确认）。详见 [docs/power-suspend-y700-align.md](docs/power-suspend-y700-align.md)。
+**当前 boot：v55，SHA-256 `56ec374d378ff0cf4ff4b9d94fd08d3ba1de184100ddd7175526898d95a39905`**（Image `37c28fc4…3b0351` #38，DTB `64c8c435…c5202d`）；v49 回滚镜像仍保留（`443f1002…d227a`）。
 
 **网络与冷启动（2026-12-24 追加验证）**：NetworkManager 统一管理有线与 WiFi；`systemd-networkd` 与旧 usb0 networkd 规则已禁用/移除（`networkctl` 全部 unmanaged，只有 NM 在管理）。WiFi profile 已清除 MAC 绑定并用 `wifi.cloned-mac-address` 固定 MAC，解决 QCA6390 固件 MAC 每次启动变化导致 NM 拒绝连接；**物理拔掉有线网卡后冷启动**实测 39.5 秒回到 WiFi SSH，自动进入 `graphical.target`/Phosh 并自动连接 WiFi，无需手动 `nmcli up`。关机时会因 `gnome-session-init-worker` 残留 session scope 等 90s；已在 `/etc/systemd/system.conf.d/90-op9r-shutdown-timeout.conf` 将 `DefaultTimeoutStopSec` 设为 15s，实测正常完成关机/重启，无手动强制。K40S/Y700 的旧问题按用户更正为有线由 networkd 管而非 NM，**不是** ttyGS0；我们的 initramfs 没有 ttyGS0/ACM 等待。
 
@@ -56,8 +54,8 @@ CHG_EN，USB host 的 NIC 模式自动禁止；默认 95% start / 100% end，100
 | --- | --- |
 | Bootloader | 已解锁，保持解锁；未重锁，未改引导关键分区 |
 | 官方源码证据 | OnePlusOSS op9r exact-605 公开提交 `98d452c`（内核）/`9f7e396`（DT）已核对 |
-| 主线源码 | WSL 独立 clone，基底 Linux 7.3.10 `ea5adf2e9e93`；本工程 27 个提交，见 `patches/` |
-| 当前 boot | **v53**，SHA-256 `f121da81e9835068a09da4b7f2e0981bc94723fc22150bf5c3073e1c8524bcd6`；v53 Image 与 v52 同 `95c1793c…`（#36），DTB `64c8c435…`。v49 回滚镜像 `443f1002…` 保留；dtbo 仍全零、vbmeta 仍禁用验证 |
+| 主线源码 | WSL 独立 clone，基底 Linux 7.3.10 `ea5adf2e9e93`；本工程 29 个提交，见 `patches/` |
+| 当前 boot | **v55**，SHA-256 `56ec374d378ff0cf4ff4b9d94fd08d3ba1de184100ddd7175526898d95a39905`；Image `37c28fc4…`（#38），DTB `64c8c435…`。v49 回滚镜像 `443f1002…` 保留；dtbo 仍全零、vbmeta 仍禁用验证 |
 | 显示 / 触摸 | **可用**：MSM DRM + DSI AMB655X（`msmdrmfb`，`card0-DSI-1 connected/enabled`），S3908 `event0` 触摸，真实 Phosh 画面已确认 |
 | USB / 网络 | **可用**：USB3 SuperSpeed host，AX88179A `cdc_ncm` 1000Mbps；`root` SSH。当前用户还配置了 Wi‑Fi 静态入口，见 status |
 | Wi‑Fi / 蓝牙 | **可用**：ath11k QCA6390 `wlp1s0` 扫描成功并已连接至用户的 WiFi；蓝牙 hci0 `UP RUNNING`，扫描发现设备 |

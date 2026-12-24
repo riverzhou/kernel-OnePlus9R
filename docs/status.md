@@ -1,28 +1,35 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-24 09:48（Asia/Shanghai）
+最后更新：2026-12-24 10:14（Asia/Shanghai）
 
-## 当前阶段（2026-12-24 09:48 实机状态）
+## 当前阶段（2026-12-24 10:14 实机状态）
 
-**状态：v53 已写入 boot 并运行；Y700 对齐的电源/休眠策略已实机生效。** 当前 boot 分区 `/dev/sde11` 是 v53 boot，SHA-256
-`f121da81e9835068a09da4b7f2e0981bc94723fc22150bf5c3073e1c8524bcd6`（21,291,008 B）。其 Image 与 v52 相同（`95c1793c…379838`，#36，
-Linux 7.3.10-lemonades-bringup），v53 只更新 DTB 为 `64c8c435e82ef8ae28fb28041705602593367223ab1d8950445948fa655c202d`。WSL 独立树
-HEAD **`c1606a869`**（`bd2eb6d90` → … → `6f9e05cb5`（v50）→ `525c71a93`（v51）→ `af2693ca2` → `394e45a01`（v52）→ `c1606a869`（v53））。
-v49 回滚镜像仍保存在 `artifacts/bringup-v49/boot-v49-mac.img` 和设备 `/root/boot-v49-fallback.img`（SHA `443f1002…d227a`）；v53 之前的
-v50–v52 boot 在 `artifacts/bringup-v5*/`。dtbo 仍全零，vbmeta 仍禁用验证，Bootloader 未重锁。
+**状态：v55 已写入 boot 并运行；启动后与 s2idle resume 后的 `dmesg -l err,warn` 均为 0。** 当前 `/dev/sde11` 是 v55 boot，
+SHA-256 `56ec374d378ff0cf4ff4b9d94fd08d3ba1de184100ddd7175526898d95a39905`（21,291,008 B）。v55 Image
+`37c28fc4…3b0351`，内核 `7.3.10-lemonades-bringup #38`（Thu Dec 24 10:08:36 CST 2026），DTB 仍 `64c8c435…c5202d`。
+WSL 独立树 HEAD **`597f944c2`**（…→ `c1606a869`（v53）→ `2af252a6f`（v54 DWC3 L2）→ `597f944c2`（v55 DPU 日志））。
+v49 回滚镜像仍在 `artifacts/bringup-v49/boot-v49-mac.img` 与设备 `/root/boot-v49-fallback.img`；v50–v54 boot 保留在
+`artifacts/bringup-v5*/`。dtbo 全零、vbmeta 禁用验证，Bootloader 未重锁。
 
-**v53 实机结果**：启动 15s 时 `dmesg -l err,warn`=0，v52 的 ARM SMMU context fault 与 DWC3 suspend `-EAGAIN` 在删除 v50 误加的
-`linux,sysdev_is_parent` 后全部消失（SMMU 计数 0）；**不使用任何 sleep hook** 的 `systemctl suspend` + RTC 20s 成功，当前 boot
-`suspend_stats/success=1, fail=0`，resume 日志 `reusing retained panel power rails across unprepare` → `panel on`。用户已手动按物理电源键
-从 v52 s2idle 唤醒（并反馈“我手动按电源键唤醒了机器”）；v52/v53 的触屏唤醒、电源键亮/熄屏也由 uinput 与日志验证。最终用户态是
-**Phosh 原生 ScreenSaver**（`idle-delay=180`、`lock-enabled=false`、`idle-dim=false`、`sleep-inactive-*=nothing`、`power-button-action=nothing`）；
-`op9r-screen-toggle.service` 只作为触摸唤醒 helper：在 ScreenSaver active 时调 `org.gnome.ScreenSaver.SetActive(false)`，不写 bl_power/DRM/regulator。
-“休眠 / Sleep” launcher 仍 `Exec=systemctl suspend`（仅桌面手动入口）。详见 `docs/power-suspend-y700-align.md`。
+**最终验证（v55）**：从亮屏执行 Phosh “休眠” launcher（`systemctl suspend`）→ RTC 20s 唤醒：
+`PM: suspend entry (s2idle)` 10:10:15 → `PM: suspend exit` 10:10:34，`suspend_stats success=1 fail=0`；resume 有
+`reusing retained panel power rails across unprepare` + `panel on`。**`dmesg -l err,warn` = 0、SMMU fault=0、无
+HS-PHY not in L2 warning、无 DPU no-encoder ERROR**。v54 用上游已评审修法（2026-09-28 Fabricio Akio；
+Thinh Nguyen ack）把 DWC3 L2 检查限定在 wakeup-capable host，解决 peripheral 模式每次 suspend 的假报错；
+v55 把 DPU 在 inactive CRTC 上查询 vblank/scanout 的 no-encoder 日志从 DRM_ERROR 降为 DRM_DEBUG_KMS（无功能变化）。
 
-**仍待复核**：v53 每次 s2idle 恢复有一条 `dwc3-qcom-legacy ... port-1 HS-PHY not in L2` dmesg warning（不阻断本次唤醒）；mainline DPU
-在 connector off/on 时可能打印 `no encoder found for crtc 0`（不是 panel rails 改动引起，v53 未修）。用 uinput 触摸唤醒后，
-gnome-session 的 idle 计时未重置（09:46:58 仍按 resume+180s 熄屏）；真实硬件触摸是否重置需用户手测（helper 的 D-Bus SetActive(false)
-本身不重置 gnome-session idle timer）。这些是当前观察，不可当作没有残留问题。
+**用户态最终状态**：Phosh 原生 ScreenSaver，`idle-delay=180`、`lock-enabled=false`、`idle-dim=false`、
+`sleep-inactive-*=nothing`、`power-button-action=nothing`；短按电源键由 Phosh 经 Phoc 处理。触摸 helper
+`op9r-screen-toggle.service` 在 `GetActive=true` 时按顺序调用 `org.gnome.SessionManager.Presence.SetStatus(0)`
+和 `org.gnome.ScreenSaver.SetActive(false)`；不写 bl_power/DRM/regulator。**v55 e2e：idle 临时 15s，10:11:44
+uinput touch → helper 日志 `touch wake: Presence.SetStatus(0) + ScreenSaver.SetActive(false)` → bl=0/
+active=false/presence=active；10:11:58（约14s）再次 Turning off**，说明唤醒触摸也重新获得了完整 idle 周期；
+随后已把 `idle-delay` 设回 180。屏幕上 “图标不见了” 是 Phosh 解锁后 app grid 收起、停在空白 wallpaper home：
+v54 实测从底边向上滑（uinput y=2395→750）打开 app grid，grim 截图确认电话/消息/地图/计算器/控制台/设置/
+时钟/天气/文件/相机等全部图标都在；不是 suspend 导致丢失。桌面项 `op9r-suspend.desktop` 为 `Name=休眠`、
+`Name[en]=Sleep`、`Exec=systemctl suspend`。
+
+未做（非已知失败）：整夜功耗、多轮反复 suspend/充电中 suspend、hibernate；详见 `docs/power-suspend-y700-align.md`。
 
 ### 2026-12-24 01:30 追加：NetworkManager、WiFi 自动连接和关机卡顿（v35，无新内核）
 
@@ -181,6 +188,12 @@ gnome-session 的 idle 计时未重置（09:46:58 仍按 resume+180s 熄屏）�
 - **v53 s2idle**：**无任何 sleep hook / 不手动 disconnect**，`systemctl suspend` + RTC 20s：09:43:38 `PM: suspend entry (s2idle)` → 09:43:58 `PM: suspend exit`，`success=1 fail=0`；期间日志无 Power key pressed（RTC 唤醒）。resume 后 `reusing retained panel power rails across unprepare` + `panel on: computed vrefresh=120 Hz`。当前仅残留 `dwc3-qcom-legacy a6f8800.usb: port-1 HS-PHY not in L2` 一条；SMMU fault=0、无 DWC3 -EAGAIN。
 - **v53 用户态验证**：临时 `idle-delay=15`，设回 180；无输入 15s 后 ScreenSaver active true + `bl_power=4` + phoc Turning off；uinput 触摸 → helper 日志 `touch wake: ScreenSaver.SetActive(false)`，active false/bl_power=0/phoc Modesetting；uinput KEY_POWER 两次 → active true/bl_power=4 再 active false/bl_power=0（Phosh 原生），均由日志确认。v53 上 idle 后触摸也再次成功（before bl=4 active true → after bl=0 active false）。**注意**：uinput 触摸未重置 gnome-session idle timer，09:46:58（09:43:58 resume+180s）又 Turning off；真实触摸是否重置未手测。
 - **当前设备**：v53 运行中；rootfs 已部署最终 helper/unit/policy/logind/launcher，`op9r-screen-toggle` active/enabled；`idle=180` 等 GSettings 读回正确；v49 fallback 镜像存在。`suspend_stats` 为成功 1/失败 0。未完成：多轮 suspend/wake 压力、真实触摸唤醒后的 180s idling 手测、充电中 suspend、功耗；这些都是待办，不是已测结论。
+
+- **10:06 v54：DWC3 L2 误报修正**：v53 的每次 s2idle 都留 `dwc3-qcom-legacy a6f8800.usb: port-1 HS-PHY not in L2`。读取上游 2026-09-28 [PATCH] “usb: dwc3: qcom: Check for L2 only when suspending a host with wakeup”（Fabricio Akio；Thinh Nguyen ack）：peripheral 模式下 core 会先 disconnect 并下电 PHY，L2 本来就不会进入，仅 wakeup-capable host 才应检查。WSL `2af252a6f` 在 `dwc3-qcom-legacy.c` 与 `dwc3-qcom.c` 把检查放入 `if (dwc3_qcom_is_host(qcom) && wakeup)`。v54 boot `853ed617…c66a`、Image `0f13aea3…b0fb`、uname #37；s2idle+RTC success=1 fail=0，HS-PHY 消失，但亮屏直接 suspend 后出现一条 DPU no-encoder DRM_ERROR。
+- **10:09 v55：DPU 预期日志降级**：`597f944c2` 把 `dpu_crtc.c` 的两处 inactive-CRTC no-encoder `DRM_ERROR` 改为 `DRM_DEBUG_KMS`（原函数已安全 return 0/false，未改寄存器/时钟/电源/modeset）。v55 boot `56ec374d…39905`、Image `37c28fc4…3b0351`、uname #38。**v55 从亮屏 systemctl suspend + RTC 20s：success=1 fail=0，`dmesg -l err,warn`=0，SMMU=0，无 HS-PHY/DPU 错误**；resume 的 retained rails+panel on 日志正常。
+- **10:11–10:12 helper idle 修正与 e2e**：v53 中“解 screen saver 的那一次触摸”可能不刷新 gnome-session idle deadline（09:44:46 点亮 → 09:46:58 又灭）；v54 用 D-Bus 验证 `Presence.SetStatus(0)` + `ScreenSaver.SetActive(false)` 后从 10:01:50 点亮至 10:04:40 Turning off（约170s，计时重开）。helper 已加入 `Presence.SetStatus(0)`（先）再 `SetActive(false)`。v55 idle 临时 15s 的 e2e：10:11:44 touch → helper 日志 `touch wake: Presence.SetStatus(0) + ScreenSaver.SetActive(false)` → bl0/active false/presence 0；10:11:58 Turning off；随后 `idle-delay` 设回 180；全过程 `dmesg -l err,warn`=0。
+- **图标/APP 名**：用户报告“按电源登录后图标都不见了”经检查不是图标丢失：Phosh 解锁后回到 app grid 收起的空白 wallpaper home；uinput 底边上滑（09:58:08）打开 app grid，`grim` 确认全部图标都在（`artifacts/shot-after-swipe2.png`）。`/usr/share/applications/op9r-suspend.desktop` 是 `Name=休眠`、`Name[en]=Sleep`、`Exec=systemctl suspend`；设备 LANG=zh_CN.UTF-8。没有删任何 app/favorites。
+- **当前设备状态（10:12）**：v55 #38；`idle-delay=180`；`op9r-screen-toggle` active；`suspend_stats success=1 fail=0`；`dmesg -l err,warn`=0（不过随后屏幕 idle 熄屏状态，bl_power=4/active true）。这些是已验证结果；整夜功耗/多轮压力/充电中 suspend 仍待测。
 
 ### 已达成的实机结果
 

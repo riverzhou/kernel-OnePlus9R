@@ -1,8 +1,8 @@
-# 9R 休眠/背光电源策略对齐 Y700 r5（v52/v53，已实机）
+# 9R 休眠/背光电源策略对齐 Y700 r5（v52→v55，已实机）
 
-最后更新：2026-12-24 09:45（Asia/Shanghai）。
+最后更新：2026-12-24 10:14（Asia/Shanghai）。
 
-**状态：v53 已刷入并运行；`systemctl suspend` 的 s2idle 已成功（RTC 唤醒），用户已用物理电源键从 v52 s2idle 唤醒成功；触屏点亮/电源键亮熄屏均已实机验证。** 根文件系统电源策略也已部署到当前设备，并写入 `rootfs/overlay/`。
+**状态：v55 已刷入并运行。** `systemctl suspend`（Phosh 的“休眠”launcher）的 s2idle 已成功（RTC 唤醒），用户已用物理电源键从 v52 s2idle 唤醒成功；触屏点亮/电源键亮熄屏均已实机验证。v55 的启动与 s2idle resume 之后均为 **`dmesg -l err,warn`=0**；触摸唤醒后 gnome-session idle 计时也能被正确重置（用 15s 缩时复测）。根文件系统电源策略已部署到当前设备并写入 `rootfs/overlay/`。
 
 ## 0. Y700 资料与 9R 的最终做法
 
@@ -83,7 +83,40 @@ v52 曾因该 DWC3 `-EAGAIN` 使用过临时 `/usr/lib/systemd/system-sleep/op9r
 （pre disconnect、post reconnect），并验证过它能让 suspend 成功；v53 修复 `sysdev` 后
 该 hook 已从设备和仓库删除，不再使用。
 
-### 1.4 没有引入的 Y700 项
+### 1.4 v54：删除 DWC3 “HS-PHY not in L2” 的 peripheral 误报（采用上游评审方案）
+
+WSL commit **`2af252a6f`**，修改 `drivers/usb/dwc3/dwc3-qcom-legacy.c` 和 `dwc3-qcom.c`。
+
+- v53 每次 `systemctl suspend` 后都有一条：
+  `dwc3-qcom-legacy a6f8800.usb: port-1 HS-PHY not in L2`。代码在
+  `dwc3_qcom_suspend()` 里无条件检查 `PWR_EVNT_LPM_IN_L2_MASK` 并 `dev_err`。
+- 根因（由上游 Fabricio Akio 2026-09-28 的提案、Thinh Nguyen ack / 多人 test 明确）：
+  **peripheral 模式**下 DWC3 core 会在 glue suspend 前 disconnect 并把 PHY 下电，链路本来就不会
+  进入 L2；只有 **host + wakeup enables** 的路径依赖 PHY 在 L2 中保留。因此原检查在 peripheral
+  下是假报错，不是电源故障。9R 当前是 g_serial peripheral，故每次 suspend 都命中。
+- 采用其上游提议的修法：仅在 `dwc3_qcom_is_host(qcom) && wakeup` 时做 L2 检查；其它情况不再
+  打印错误。没有改寄存器/时钟/电源时序；host+wakeup 路径仍保留原检查。
+- 上游邮件线程：`20260928-dwc3-qcom-l2-check-v1-1-43c5c6e97922@gmail.com`，Thinh Nguyen
+  ACK；同一线程里有 Moto X4（dwc3-qcom-legacy peripheral）与 Lenovo SM8850（host）实测。
+- v54 实测：s2idle + RTC 唤醒 success=1 fail=0，**“HS-PHY not in L2” 消失**。随后仍出现一个
+  不同的 DPU no-encoder ERROR（见下）。
+
+### 1.5 v55：DPU inactive-CRTC 的 no-encoder 日志降为 debug（非硬件故障）
+
+WSL commit **`597f944c2`**，修改 `drivers/gpu/drm/msm/disp/dpu1/dpu_crtc.c` 两处 `DRM_ERROR`。
+
+- v54 从亮屏（app grid 可见）直接 `systemctl suspend` 时，Phoc 按正常流程把 connector
+  DSI-1 Turning off，随后出现：
+  `[drm:dpu_crtc_get_scanout_position] *ERROR* no encoder found for crtc 0`
+  （以及有时 `dpu_crtc_get_vblank_counter`）。这是 wlroots 在 connector 关闭/挂起过渡期间
+  查询 vblank/scanout position 的竞态路径；两个函数本来就对 `get_encoder_from_crtc()==NULL`
+  安全返回 `0`/`false`，只是错误地用了 DRM_ERROR。
+- 将这两处日志改成 `DRM_DEBUG_KMS`（默认不打印）；不改变任何返回值、寄存器、时钟、电源、
+  modeset 顺序。此前 v45/旧 boot 也偶见过同一条 DPU 日志，不是 `rails_kept` 引入。
+- v55 实测：从亮屏状态 s2idle + RTC 唤醒、以及随后触屏唤醒→idle 熄屏，**`dmesg -l err,warn` 始终为 0**。
+
+### 1.6 没有引入的 Y700 项
+
 
 - 没有 NT36523 的 LAB/IBB 四轨或 touch firmware 重新下载代码；9R 是 AMB655X 的
   vddio/vout/vdd，S3908 touch 驱动没有 resume `request_firmware()` 路径。
@@ -134,7 +167,13 @@ org.gnome.settings-daemon.plugins.media-keys power-static = ['XF86PowerOff']  (�
 
 - 以 root 非独占读取 `/dev/input/event*`；遇到任何非 `KEY_POWER` 的 key/rel/abs/sw 事件，
   节流 0.25s，通过 `setpriv` 降到 `phosh` uid 运行 `gdbus`，先 `org.gnome.ScreenSaver.GetActive`；
-  若返回 `(true,)`，调用 `org.gnome.ScreenSaver.SetActive(false)`。
+  若返回 `(true,)`，先 `org.gnome.SessionManager.Presence.SetStatus(0)`，再调用
+  `org.gnome.ScreenSaver.SetActive(false)`。
+- **为什么还要 Presence.SetStatus(0)**：v53 的观察显示“用作唤醒的那一次触摸”被 screen saver
+  吞掉后，gnome-session idle deadline 没被刷新——如果 screen saver 已被 helper 解除，原来的
+  剩余 idle 時間照旧计时（09:44:46 点亮后仍于 09:46:58 熄屏）。v54上单独用 D-Bus 调用
+  `Presence.SetStatus(0)` + `SetActive(false)` 验证：10:01:50 唤醒后 10:04:40 Turning off，
+  计时从唤醒重新开始（约180s）。helper 现已实现这一顺序，正式 e2e 复测见 §3.3。
 - **忽略 KEY_POWER**（留给 Phosh 自己）；不写 bl_power/brightness/regulator/DRM。
 - 因为 `lock-enabled=false` 时 Phosh 没有 lockscreen widget 来处理 touch wake，这个 helper
   是必要的补充；它不改变 Phosh 的 power-key 路径。
@@ -170,6 +209,14 @@ GSettings 读回：`idle-delay uint32 180`、`idle-dim false`、
 - v53 boot `f121da81…4bcd6` 写入 boot；写后 `dd | sha256sum` 读回一致并重启。v53 的
   Image 未变（`95c1793c…379838`），DTB `64c8c435…c5202d`，boot SHA
   `f121da81e9835068a09da4b7f2e0981bc94723fc22150bf5c3073e1c8524bcd6`。
+- v54：WSL `2af252a6f`；Image `0f13aea3…bcb0fb`，DTB 同 v53 `64c8c435…c5202d`，boot
+  `artifacts/bringup-v54/boot-v54.img` SHA-256
+  `853ed61738d8a604e409fd5e59c55182f0d57ec609ab190f7e766f06b20ec66a`；写后读回一致并
+  reboot，uname `#37`。这次只解决 HS-PHY warning；s2idle后仍见 DPU no-encoder ERROR（见 §1.5）。
+- v55（最终）：WSL `597f944c2`；Image `37c28fc473d0eb86f30ebc5d3bfbeb517c52eaab7db3dd35b3b3cecde23b0351`，
+  DTB 同 v53/v54 `64c8c435…c5202d`，boot `artifacts/bringup-v55/boot-v55.img` SHA-256
+  **`56ec374d378ff0cf4ff4b9d94fd08d3ba1de184100ddd7175526898d95a39905`**；写后读回一致并
+  reboot，uname `#38`（`Thu Dec 24 10:08:36 CST 2026`）。
 
 ### 3.2 s2idle 与电源键
 
@@ -184,7 +231,14 @@ GSettings 读回：`idle-delay uint32 180`、`idle-dim false`、
   当前 boot `suspend_stats/success=1, fail=0`；这次区间无 `Power key pressed`，即 RTC
   唤醒成功。resume 日志：
   `reusing retained panel power rails across unprepare` → `panel on: computed vrefresh=120 Hz`。
-  当前 boot 的 SMMU `Unhandled context fault` 计数为 0；dmesg err/warn 残留 1 条见下。
+  当前 boot 的 SMMU `Unhandled context fault` 计数为 0；dmesg err/warn 曾残留 1 条 HS-PHY
+  warning（v54 起已解决，见 §1.4/§1.5）。
+- **v54（含 1.4 的 L2 检查修复）**：s2idle + RTC 20s 成功，success=1 fail=0；HS-PHY warning
+  消失。但从亮屏挂起时出现一条 DPU no-encoder `DRM_ERROR`（§1.5）。
+- **v55（最终，含 DPU 日志降级）**：从亮屏 `systemctl suspend` + RTC 20s：10:10:15
+  `PM: suspend entry (s2idle)` → 10:10:34 `PM: suspend exit`，`success=1 fail=0`，resume 有
+  `reusing retained panel power rails across unprepare` + `panel on`；**dmesg err/warn=0，
+  SMMU fault=0，无 HS-PHY warning，无 DPU no-encoder ERROR**（RTC 唤醒期间无 Power key log）。
 
 ### 3.3 180s / 电源键 / 触摸
 
@@ -197,39 +251,45 @@ GSettings 读回：`idle-delay uint32 180`、`idle-dim false`、
   bl_power=0`，phoc Modesetting；**Phosh 原生** USB 电源键 toggle 成功。
 - v53 启动后再次验证：idle blank 后 `bl_power=4, active=true` → uinput touch →
   `bl_power=0, active=false`，日志 `touch wake: ScreenSaver.SetActive(false)`。
-- 最终 `idle-delay` 已设回 **uint32 180**。v53 实测 idle 计时：RTC resume 于
-  09:43:58，随后 uinput touch 让 helper 于 09:44:46 `SetActive(false)` 点亮；但
-  gnome-session 仍在 **09:46:58（resume+180s）** 再次 Turning off（bl_power=4）。
-  即 helper 的 D-Bus unblank **不会重置** gnome-session 的 idle 计时，而本次 uinput
-  虚拟触摸也没有让 gnome-session 计为用户活动。真实硬件触摸（Phoc 正常收到输入）是否
-  会重置到完整 180s 尚未用实体手指验证；这是本轮留下的待手测项。
+- **v54 触摸验证**：uinput 手势 `swipe up` 从底边滑动可打开 Phosh app grid（ID_INPUT_TOUCHSCREEN
+  生效）；09:58:08 最后触摸后 10:01:06 Turning off（约178s，`idle-delay=180`），证明屏幕已亮时
+  的普通触摸会正常刷新 idle。**v53 的残留问题只发生在“用触摸解除 screen saver 的那一次”**：
+  09:44:46 通过 helper `SetActive(false)` 点亮后，gnome-session idle deadline 没有刷新，仍于
+  09:46:58（resume+180s）再次熄灭。
+- **v54 修正验证**：10:01:50（当时 bl=4/active=true/presence=3）调用
+  `Presence.SetStatus(0)` + `ScreenSaver.SetActive(false)` 点亮；10:04:40 Turning off
+  （约170s，计时重新开始），presence 恢复为 3；之后把这一调用加入 helper。
+- **v55 最终 e2e（idle 临时 15s）**：10:11:44 由 uinput touch 触发 helper（日志
+  `touch wake: Presence.SetStatus(0) + ScreenSaver.SetActive(false)`），1s 后
+  bl=0/active=false/presence=0；10:11:58 Turning off（约 **14s 后重新闲**），10:12:07 读到
+  bl=4/active=true/presence=3。证明唤醒那次触摸现在也会得到新的完整 idle 周期；已把
+  `idle-delay` 设回 **uint32 180**。当时 `dmesg -l err,warn` 仍为 **0**。
 
-## 4. 残留告警 / 未解决项
+## 4. 当前结论 / 边界
 
-- **dwc3-qcom-legacy resume warning**：v53 每次 s2idle 唤醒会有一条
-  `dwc3-qcom-legacy a6f8800.usb: port-1 HS-PHY not in L2`（dmesg warn/error；不影响当前
-  已测的 suspend/resume/wake；Y700 文档未列此条）。未在 v53 修改 DWC3 PHY 驱动，仅记录。
-- **DPU 无 encoder ERROR**：在 v52 的电源键/屏幕 saver blank/unblank 过程中曾见
-  `[drm:dpu_crtc_get_scanout_position] *ERROR* no encoder found for crtc 0` 和
-  `[drm:dpu_crtc_get_vblank_counter] *ERROR* no encoder found for crtc 0`；发生在
-  connector off/on 的 DPU vblank 查询路径。触屏/电源键唤醒和显示均正常，但 dmesg
-  `err,warn` 计数不保证为 0。这是 mainline DPU/Phoc 的 blank 路径问题，不是 panel rails
-  保留导致（保持的只是三轨），v53 未修。
-- **s2idle fail 计数**：v52 首次未修 DWC3 的两次 attempt 使当时 boot 的 fail=2；v53
-  当前 boot 为 success=1 fail=0（boot 后统计清零）。后续如再测请以新 boot 统计为准。
-- **触摸后的 idle 计时未确认**：如上，helper D-Bus unblank 不重置 gnome-session idle；
-  真实硬件触摸可能与 uinput 不同，需实际触摸后等 180s 确认。
-- 未做：长时间熄屏/多轮 suspend 压力、夜间功耗测量、带充电器/PD 的 suspend、hibernate。
-- 注意不要照搬 Y700 的 LAB/IBB 禁用；9R 且没有那些轨。`rails_kept` 设计使
-  `unprepare` 不再关面板三轨，屏幕重新初始化后常亮，无电压/时序数值变化。
-
+- **v55 当前已刷入并可运行**：启动后与 s2idle+RTC、触屏唤醒→15s 缩时 idle 再熄屏之后，
+  `dmesg -l err,warn` 均为 **0**；SMMU fault=0。v53 的 HS-PHY warning 已被 v54 的上游
+  L2 检查修正解决，DPU no-encoder ERROR 已被 v55 降为 DRM_DEBUG_KMS（预期的 inactive-CRTC
+  查询），没有新增硬件写。
+- **用户报告的“登录后桌面图标消失”不是图标丢失**：解锁后 Phosh 处于“app grid 收起”的
+  空白 wallpaper home；在 v54 上用 uinput 从屏幕底边向上滑（y=2395→750）成功打开 app grid，
+  `grim` 截图显示电话/消息/地图/计算器/控制台/设置/时钟/天气/文件/相机等完整图标都在。
+  从底部上滑一次即可；这不是 suspend/恢复破坏了 app 列表。
+- **应用名字**：`/usr/share/applications/op9r-suspend.desktop` 定义 `Name=休眠`、
+  `Name[en]=Sleep`，`Exec=systemctl suspend`；设备 `LANG=zh_CN.UTF-8`，一般显示“休眠”，
+  英文 locale 会显示“Sleep”。若看到 Sleep，就是同一个入口。
+- **仍建议验收**：真实物理触摸从 idle 熄屏唤醒后应得到新的 180s（我们用 uinput 触摸+15s
+  缩时验证了同样的 helper 路径），可再等 3 分钟确认；另建议多轮 suspend/恢复、充电中
+  suspend 和夜间功耗尚待长时间测试。这些都非已知功能失败。
+- **没有修改**：未动 LAB/IBB 或电压/电流；`rails_kept` 不改变 exact-605 voltage/order。
+  v51 的 R10 父链/BOB 仍在 v55 中；本轮新增的只是 DWC3 检查、DPU log level 与用户态
+  helper 的 Presence 调用。
 ## 5. 相关源码/构建
 
-- kernel WSL HEAD **`c1606a869`**；前序 v52 `394e45a01`、`af2693ca2`；v51 `525c71a93`。
-- 仓库补丁：`patches/op9r-7.3.10-bringup-full.patch` 27 个提交，
-  `…display-touch-usb-charge-wifi-bt.patch` 25 个提交（从 `4f76d7114` 起）。
-- 构建日志：`artifacts/build-v52.log`、`artifacts/build-v53.log`；`BUILD_RC=0`。
-- v53 boot：`artifacts/bringup-v53/boot-v53.img`（SHA `f121da81…4bcd6`，21,291,008 B），
-  DTB `64c8c435…c5202d`，Image-v53 `95c1793c…379838`（与 v52 相同）。
-- 完整 Y700 来源与旧错误方案回顾：本文 §0/§2.1；旧 v52 boot
-  `artifacts/bringup-v52/boot-v52.img`（`f193…`）已被 v53 取代。
+- kernel WSL HEAD **`597f944c2`**；前序 v54 `2af252a6f`、v53 `c1606a869`、v52 `394e45a01`/`af2693ca2`、v51 `525c71a93`。
+- 仓库补丁：`patches/op9r-7.3.10-bringup-full.patch` **29** 个提交，
+  `…display-touch-usb-charge-wifi-bt.patch` **27** 个提交（从 `4f76d7114` 起）。
+- 构建日志：`artifacts/build-v54.log`、`artifacts/build-v55.log`；`BUILD_RC=0`。
+- v55 boot：`artifacts/bringup-v55/boot-v55.img`（SHA `56ec374d…39905`，21,291,008 B），
+  DTB `64c8c435…c5202d`，Image-v55 `37c28fc4…3b0351`；v54 与 v53 保留为回滚/历史。
+- 全部 Y700 来源、v53→v54→v55 的问题与验证记录见本文；最终运行状态见 `docs/status.md`。
