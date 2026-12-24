@@ -29,10 +29,11 @@ The authoritative working tree is WSL `/home/river/op9r/linux`, branch
 | `81d461d10` | `fix: optional vddpe supply without NULL bulk enable (safe retry)` |
 | `58637f296` | `fix: pin QCA6390 WiFi MAC to factory mail from DT local-mac-address` |
 | `6f9e05cb5` | `fix: align remaining exact-605 USB2/3 and PCIe PHY tuning` |
+| `525c71a93` | `arm64: dts: qcom: lemonades: complete R10 parent supplies` |
 
 Files:
 
-- `op9r-7.3.10-bringup-full.patch` — all twenty-three commits from upstream v7.3.10.
+- `op9r-7.3.10-bringup-full.patch` — all twenty-four commits from upstream v7.3.10.
 - `op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch` — commits after
   `4f76d7114` only (display, touch, USB3, charging/PD policy, WiFi/BT, power key,
   TCPM protocol fixes, Adreno GPU, CPU DVFS, power key DTS, BT debug, v50
@@ -47,6 +48,12 @@ Files:
   aligned to all 144 stock writes and PCIe Gen3x1 `0x574=0x3f`; `ramoops
   devinfo-size`; stale comments. Built (v50, WSL `6f9e05cb5`) but **not
   flashed/device-tested**; v49 remains the running/rollback boot.
+- **v51 R10 parent supplies (2026-12-24)** — after user accepted community
+  consensus for values absent from 605, DTS adds four mainline/community
+  parent links (`vdd-l2-l10`, `vdd-l1-l8`, `vdd-l2-l3`, `vdd-l7-l11`) and sets
+  `vreg_bob` min to the exact-605 `qcom,init-voltage` 3312000 µV (mainline min
+  constraint). Built (WSL `525c71a93`) but not flashed. This is
+  community-inferred topology, not a 605 claim: `docs/r10-parent-supply-research.md`.
 
 - **Display / DSI / DPU / optional GPU regulators** — adapted from
   `minhtritt1996/lemonades-linux` patches 0002 (panel-samsung-amb655x),

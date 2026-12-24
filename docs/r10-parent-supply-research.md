@@ -1,6 +1,6 @@
 # R10 父供电关系复核：官方 605 源码、社区方案与固件逆向
 
-日期：2026-12-24（Asia/Shanghai）。状态：**研究记录，未改 v50 源码/镜像**。
+日期：2026-12-24（Asia/Shanghai）。状态：**研究完成；v51 已按用户“官方没有的可以采用社区共识”授权采纳**。
 范围：只讨论 605 官方资料没有明确给出的硬件参数，重点是 R10 的 regulator
 `*-supply` 父供电关系；不改动已由 605 证实的电压/电流表。
 
@@ -15,7 +15,7 @@
    不是 LDO 的 BOB/S4/S8 输入。
 2. **之前的 R10 还漏了一条。** v44 新加入面板 `vout`（PM8150L L2C）后，R10 应为
    **4 条**，不是 3 条；新漏的是 `vdd-l2-l3-supply`，值为 `<&vreg_s8c>` 的候选。
-   目前这 4 条都没有写进 DTS。
+   v50 时这 4 条都没有写进 DTS；**v51 已按用户授权写入**（见第 4 节）。
 3. **社区完整方案全部给出同一组候选值**（见下表），但基本是同一源流（Nura
    postmarketOS 的 8T common，minhtritt/divyam 明确继承，muling 6.12 注释明确
    “based on Nura”，后来 omnipha/上游 common 也沿用）。因此“社区一致”不等于
@@ -25,13 +25,13 @@
    这个关系是板级走线，不是固件可配置参数。逆向可以得到“上电时哪些 regulator
    有 vote / 电压是多少”，不能证明 PM8150L 的 VDD_L7_L11 在 PCB 上到底接 BOB
    还是 VPH_PWR。要本机证明，仍应看原理图/boardview 或做经过授权的硬件测量。
-5. **如果按社区候选推进，建议不要只加 4 条 link：** 605 的 BOB `qcom,init-voltage`
-   是 **3312000 µV**，而我们当前 mainline 的 `vreg_bob` 在 v43 的只读 summary 里是
+5. **不能只加 4 条 link：** 605 的 BOB `qcom,init-voltage`
+   是 **3312000 µV**，而 v50 及以前 mainline 的 `vreg_bob` 在 v43 的只读 summary 里是
    **3032 mV**（`regulator-min-microvolt=3008000` 未被强制到 3312）。L2A=3072 mV、
    L11C=3104 mV 都高于 3032 mV。主线对 RPMh LDO 没有 `min_dropout_uV`，所以加
-   `vdd-l2-l10`/`vdd-l7-l11` 父链**不会自动把 BOB 抬到 3312 mV**。若要采纳 BOB
-   为父链，合理的一体化候选还应把 BOB 最小电压约束设为官方的 3312000 µV（或明确
-   选择继续 HOLD）；这会改电压，须单列审计并由用户明确授权后才可实机测试。
+   `vdd-l2-l10`/`vdd-l7-l11` 父链**不会自动把 BOB 抬到 3312 mV**。v51 因此同时把 BOB
+   最小电压约束改为官方 3312000 µV（见第 4 节）；这是通用 regulator min 约束，
+   不改其它电压/电流。
 
 ## 1. 官方 605 源码的检索结果（可复现）
 
@@ -124,17 +124,32 @@ SM8250 MTP/RB5 的参考板映射一致。**合理、最有根据的候选就是
   付费/自动生成的通用模板（甚至写 PCH/EC 等笔记本术语），不足以作为证据，
   未能取得可信的免费原厂原理图。
 
-## 4. 建议的下一步（未执行）
+## 4. v51 执行结果（2026-12-24 08:57）
 
-- **保留 HOLD 的保守现状**：v50 未写入 4 条父链，v49 仍运行；没有新增电压
-  写入。若只求安全稳定，现状已经是实机验证过的。
-- 若用户决定按社区候选做 v51 候选，建议一次性提交一份明确标注“社区推断、
-  非 605”的 DTS 变更：4 条父链 +（若把 BOB 当父链）把 `vreg_bob` 的最小
-  约束改为官方 605 `qcom,init-voltage` 3312000 µV，随后只重建/构建，真机
-  刷写仍须另获当次授权并做 `regulator_summary` 读回、USB/显示/充电回归。
-  不应把这 4 条写成“605 官方对齐”。
-- 也可先只做不刷机的静态验证（DTB 中父链出现；`regulator_summary` 逻辑）；
-  但这只能说明 Linux 建模生效，**不证明实际电气 parent 正确**。
+- 用户 08:52 明确允许“没有的参数可以采用社区共识”。v51（WSL `525c71a93`，
+  `arm64: dts: qcom: lemonades: complete R10 parent supplies`）在
+  `kernel/dts/sm8250-oneplus-lemonades.dts` 的 `&apps_rsc` 写入四条父链：
+  `vdd-l2-l10-supply = <&vreg_bob>`（`regulators-0`）；
+  `vdd-l1-l8-supply = <&vreg_s4a_1p8>`、
+  `vdd-l2-l3-supply = <&vreg_s8c>`、
+  `vdd-l7-l11-supply = <&vreg_bob>`（`regulators-1`）。
+  DTS 注释明确写“community consensus; 605 does not model these LDO parents”。
+- 同时将 `vreg_bob` 的 `regulator-min-microvolt` 从 3008000 改为 **3312000**，即
+  官方 605 `qcom,init-voltage` 值（范围仍 3008–3960 mV）；用主线 regulator 的
+  min constraint / `apply_uV` 在注册时把 3032 mV 抬到 3312 mV，为 L2A（3072 mV）
+  和 L11C（3104 mV）留裕量。没有改其它电压/电流/模式。
+- 构建：GCC 13.3，`BUILD_RC=0`。Image 与 v50 相同（`bac86ae2…48b2e`）；DTB
+  **`a9a3c9a4c2ee58b5427abf4f0e911184373f61b2620ae6654136ee8d3801d9ae`**；boot
+  `artifacts/bringup-v51/boot-v51.img`，21,291,008 B，SHA-256
+  **`87edb92b041f5ef95b68773cf1d18ac320c16b656bb8d9bad3a66980a3f88e78`**，
+  cmdline/initramfs 与 v49 相同。用 `fdtget`/dtc 读回：四条 supply phandle 分别
+  指向 vreg_bob、vreg_s4a_1p8、vreg_s8c、vreg_bob；vreg_bob min = 0x328980
+  = 3312000 µV。
+- **未刷入**：v51 未经真机验证（手机未接入，且本轮未给刷写授权）。v49 仍运行。
+  授权只刷 `boot` 后应验证：`regulator_summary` 中 BOB=3312 mV、parent 链接出现、
+  `dmesg -l err,warn`=0、USB/显示/充电/WiFi 回归；异常则以 v49 回滚。
+- 注意：这只说明 Linux 软件父链与 DTS 已写入；**不证明实际电气 parent 正确**。
+  如果 BOB/S4/S8 网络判断错误，仍可能只是多保持/依赖一条轨，但无电源电气保证。
 
 ## 5. 相关文件
 

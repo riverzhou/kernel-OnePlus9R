@@ -6,6 +6,15 @@ Date: 2026-12-24. Baseline: v49 (`58637f296`). This is a follow-up to
 the first pass deliberately postponed as "driver-model differences" or "PHY
 tuning gaps", and for anything left in the current enabled hardware paths.
 
+**v51 follow-up (2026-12-24 08:57):** the R10 item below is now closed at
+source level. After the user accepted community consensus for values absent
+from 605, v51 (`525c71a93`) added the four parent links
+(`vdd-l2-l10`, `vdd-l1-l8`, `vdd-l2-l3`, `vdd-l7-l11`) and set `vreg_bob`
+min to the official init value 3312000 µV. They are community-inferred, not
+605 official; see [r10-parent-supply-research.md](r10-parent-supply-research.md).
+v51 has not been flashed.
+
+
 ## Sources
 
 - **Exact OTA 605 DTB** — `artifacts/stock-14.0.0.605/dtb/merged-15-17.dts`
@@ -132,11 +141,13 @@ one missing entry, the 96 table writes are **96/96** exact.
 
 ## 6. Checked and intentionally not changed
 
-1. **R10 regulator parent links** — still HOLD. The 605 source has no
-   `vin-supply` for L2A/L1C/L2C/L11C; no schematic-level confirmation was found.
-   A follow-up found **four** links (L2C added v44; its `vdd-l2-l3-supply` group
-   was missed), not three; see docs/r10-parent-supply-research.md. Do not treat
-   other phones' parent-supply links as official 605 values.
+1. **R10 regulator parent links** — HOLD in v50; **applied in v51 by community
+   consensus** (user accepted community consensus for values absent from 605).
+   The 605 source has no `vin-supply` for L2A/L1C/L2C/L11C; the four candidate
+   links (L2C added v44; its `vdd-l2-l3-supply` group was missed) were evaluated
+   in docs/r10-parent-supply-research.md. They are community-inferred, not 605
+   official values; v51 also sets the official 605 BOB init value 3312000 µV as
+   the mainline min constraint. Not yet device-tested.
 2. **Vendor-only USB/UFS PHY properties with no mainline parser**:
    `qcom,vbus-valid-override`, `qcom,vdd-max-load-uA`, UFS
    `vcc-voltage-level`/`*-max-microamp`/`qcom,vccq-parent-supply`/

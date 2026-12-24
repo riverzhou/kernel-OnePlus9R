@@ -1,17 +1,15 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-24 08:22（Asia/Shanghai）
+最后更新：2026-12-24 08:57（Asia/Shanghai）
 
 ## 当前阶段（2026-12-24 最终实机状态）
 
-**状态：核心目标已实机达成；v50 是尚未刷入的源码/离线构建。** 实机当前 boot 仍为 **v49**（padded SHA-256
+**状态：核心目标已实机达成；v51 是最新的未刷入源码/离线构建。** 实机当前 boot 仍为 **v49**（padded SHA-256
 `443f10022ffb95e40dbb97469b370504ec617584c327be2baa7bb73c204d227a`，96 MiB；Image `f4087ba6…`、DTB `cf1fe3f5…`），Linux
-7.3.10-lemonades-bringup；WSL 独立树提交到 **`58637f296`**（`bd2eb6d90` → `4f76d7114`
-→ `5b00df775` → `7d04ceb16` → `d86f072ff` → `acdf040e1` → `3a6b6fe91` → `03481605e` → `400889e73` → `962e1c78b` → `2e3289891` → `fa5ca531f` → `3a346ecf6` → `8ef553fbd` → `acf4d7083` → `de181606e` → `e11b44d4d` → `037134e1c` → `45fe7f037` → `d20fb0096` → `81d461d10` → `58637f296`；v50 源码提交为 **`6f9e05cb5`**，仅构建、尚未刷入）。dtbo 仍全零，vbmeta 仍禁用验证；Bootloader 未重锁。
+7.3.10-lemonades-bringup；WSL 独立树提交已到 **`525c71a93`**（`bd2eb6d90` → … → `58637f296` → `6f9e05cb5`（v50 PHY）→ `525c71a93`（v51 R10））。v50/v51 都只是离线构建；dtbo 仍全零，vbmeta 仍禁用验证，Bootloader 未重锁。
 
-**v50（未刷入）**：按 exact-605 USB2/USB3/PCIe QMP 表补齐 PHY 调谐，新增 DWC3 HIRD/`tx-fifo-resize`/LPM-erratum/sysdev 属性，并补 `ramoops devinfo-size`、修正旧 DTS 注释。详见
-`docs/param-audit-round2-605.md`。boot 镜像在 `artifacts/bringup-v50/boot-v50.img`，SHA-256
-`fbe73558817a17a39c05aa74dfa80b996156d562b23eb3dcc7b42be42a8f931e`。尚未获得本轮真机刷写授权、手机当前也不在 LAN/ADB/fastboot 上，因此 v49 仍是已验证的实机状态。
+**v51（最新，未刷入）**：在 v50 的 exact-605 USB2/USB3/PCIe PHY 调谐（详见 `docs/param-audit-round2-605.md`）之上，按用户 2026-12-24 08:52 “没有的参数可以采用社区共识”的授权，补 R10 的 4 条社区共识父供电链：`vdd-l2-l10→vreg_bob`、`vdd-l1-l8→vreg_s4a_1p8`、`vdd-l2-l3→vreg_s8c`、`vdd-l7-l11→vreg_bob`；同时把 `vreg_bob` 最小电压从 3008 mV 提到 **3312 mV**，以复现官方 605 `qcom,init-voltage=3312000` 并给 L2A 3072 / L11C 3104 留足裕量（该值在主线用 min 约束实现，因 mainline 没有 `qcom,init-voltage` 绑定）。证据与理由见 `docs/r10-parent-supply-research.md`。v51 DTB SHA-256 `a9a3c9a4…1d9ae`；boot 镜像 `artifacts/bringup-v51/boot-v51.img`，SHA-256 `87edb92b041f5ef95b68773cf1d18ac320c16b656bb8d9bad3a66980a3f88e78`，Image 与 v50 相同（`bac86ae2…48b2e`），cmdline/initramfs 与 v49 相同。
+**尚未获得本轮真机刷写授权，手机当前也不在 LAN/ADB/fastboot 上**，因此 v49 仍是已验证的实机状态；v51 尚未刷入或读回。
 
 
 ### 2026-12-24 01:30 追加：NetworkManager、WiFi 自动连接和关机卡顿（v35，无新内核）
@@ -151,6 +149,13 @@
 - **社区候选值一致但同源**：Nura/postmarketOS 8T common 给出 `vdd-l2-l10→vreg_bob`、`vdd-l1-l8→vreg_s4a_1p8`、`vdd-l2-l3→vreg_s8c`、`vdd-l7-l11→vreg_bob`；minhtritt/divyam 明确/字节级继承 Nura，muling 6.12 注释明确 based on Nura 且 README 写“Tested on hardware: no”，后续 omnipha/上游 8T common 也相同。它们不能当 9R 的独立本机证据；主线其它板的 `vdd-l2-l10`/`vdd-l2-l3` 也有不同取值，说明不是 SoC 固定值。
 - **逆向固件**：已抽查 stock `xbl_ddr4/5.img`、`xbl_config_*`、`aop.img`、`abl.img`、`devcfg.img`：AOP 有 `ldoa2`/`ldoc11`/`bobc1` 等 RPMh 资源名，但没有 parent/supply 关系表；XBL 也无这些串。固件逆向最多确认上电 votes/电压/顺序，不能证明 PMIC 输入脚在 PCB 上接 BOB/S4/S8；真正证据需 9R 原理图/boardview 或经授权测量。
 - **若采纳社区候选，还需一起处理 BOB 初始电压**：605 的 BOB `qcom,init-voltage=3312000`，而 v43 regulator summary 的 `vreg_bob` 是 3032mV（v49 未改 BOB）；L2A=3072、L11C=3104 都高于它，主线 RPMh regulator 无 `min_dropout_uV` 不会自动抬 parent。若把 BOB 设为父链，合理候选应同时把 `vreg_bob` 最小约束设为 3312000µV（这属于电压修改，仍需单独授权），否则继续 HOLD。**本轮未改任何源码/构建，v50 仍是最新待刷镜像，设备仍 v49。**
+
+### 2026-12-24 08:57 v51：采纳社区共识补齐 R10 四条父链，并对齐 BOB 初始电压
+
+- 用户 08:52 明确：“能和官方核对的参数全部对上了就可以。没有的参数可以采用社区共识。”据此把研究记录中评估为合理候选的四条 **非 605** 主线父供电链写入 `&apps_rsc`：`vdd-l2-l10-supply=<&vreg_bob>`、`vdd-l1-l8-supply=<&vreg_s4a_1p8>`、`vdd-l2-l3-supply=<&vreg_s8c>`、`vdd-l7-l11-supply=<&vreg_bob>`。这些是 community-inferred（Nura 同源的全套 9R/8T common + mainline MTP/RB5），不是 605 原文；来源/反证/逆向结论见 `docs/r10-parent-supply-research.md`。
+- 同时把 `vreg_bob` `regulator-min-microvolt` 3008000→**3312000**。依据：官方 605 `qcom,init-voltage=3312000`（范围 3008–3960 mV），mainline 无 init-voltage 绑定，用 min 约束让 `regulator_apply_uV` 把 v43 读回的 3032 mV 抬到 3312 mV；给 community-selected BOB children L2A=3072/L11C=3104 留裕量。此项是官方值的实现等价，不是社区数字；除 BOB 外未改其它电压/电流。若 BOB 父链判断错误，实际影响只是多保持一条官方范围/官方 init 的 BOB 轨（v43 summary 原本已 3032mV）；仍须真机读回验证，失败回滚 v49/v50。
+- 构建：WSL 提交 **`525c71a93`**（`arm64: dts: qcom: lemonades: complete R10 parent supplies`），GCC 13.3 `BUILD_RC=0`；Image 未变 `bac86ae2…48b2e`（仅 DTS 改动），DTB **`a9a3c9a4c2ee58b5427abf4f0e911184373f61b2620ae6654136ee8d3801d9ae`**；v51 boot `artifacts/bringup-v51/boot-v51.img` 21,291,008 B，SHA-256 **`87edb92b041f5ef95b68773cf1d18ac320c16b656bb8d9bad3a66980a3f88e78`**，cmdline/initramfs 与 v49 相同。DTB 读回确认四条 supply phandle 分别指向 vreg_bob(0x101)、vreg_s4a_1p8(0x75)、vreg_s8c(0x103)，BOB min 读回 0x328980=3312000。
+- **尚未刷入**：没有对 v51 的当次真机写入授权，手机也不在 LAN/ADB/fastboot 上；设备仍运行 v49。待授权只写 `boot` 后验证：`dmesg -l err,warn`=0、regulator_summary BOB=3312mV 且 4 条 parent 出现在软件树、USB/显示/充电/WiFi 回归；异常立即以 v49 回滚。
 
 ### 已达成的实机结果
 

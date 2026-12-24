@@ -8,7 +8,7 @@
  *     See docs/device-evidence.md and artifacts/stock-14.0.0.605/dtb/.
  *   - OnePlusOSS SM8250 u14/op9r source, devicetree project 20828.
  *
- * Current enabled hardware (v50): UFS, UART console, PM8150 PMIC/PON, the
+ * Current enabled hardware (v51): UFS, UART console, PM8150 PMIC/PON, the
  * AMB655X DSI panel, S3908 touch, USB2/USB3 + PM8150B Type-C/PD, the MP2650
  * charger and BQ27541 fuel gauge (role-gated; no float-voltage writes),
  * QCA6390 Wi-Fi/Bluetooth, Adreno 650 GPU and CPU DVFS.  Audio, camera and
@@ -257,6 +257,12 @@
 
 		vdd-s5-supply = <&vph_pwr>;
 		vdd-s6-supply = <&vph_pwr>;
+		/*
+		 * R10 (community consensus; 605 does not model these LDO
+		 * parents): PM8150 L2/L10 pin group is supplied by PM8150L
+		 * BOB.  Evidence/evaluation in docs/r10-parent-supply-research.md.
+		 */
+		vdd-l2-l10-supply = <&vreg_bob>;
 		vdd-l3-l4-l5-l18-supply = <&vreg_s6a>;
 		vdd-l6-l9-supply = <&vreg_s8c>;
 		vdd-l7-l12-l14-l15-supply = <&vreg_s5a_1p9>;
@@ -359,6 +365,15 @@
 
 		vdd-s8-supply = <&vph_pwr>;
 		vdd-bob-supply = <&vph_pwr>;
+		/*
+		 * R10 (community consensus; 605 does not model these LDO
+		 * parents): PM8150L L1/L8 <- PM8150 S4A 1.8V,
+		 * L2/L3 <- PM8150L S8C, L7/L11 <- PM8150L BOB.
+		 * See docs/r10-parent-supply-research.md.
+		 */
+		vdd-l1-l8-supply = <&vreg_s4a_1p8>;
+		vdd-l2-l3-supply = <&vreg_s8c>;
+		vdd-l7-l11-supply = <&vreg_bob>;
 
 		vreg_s8c: smps8 {
 			regulator-name = "vreg_s8c";
@@ -366,9 +381,17 @@
 			regulator-max-microvolt = <1400000>;
 		};
 
+		/*
+		 * Exact-605 BOB qcom,init-voltage is 3312000 uV (range
+		 * 3008000..3960000).  Mainline has no init-voltage binding, so
+		 * set the official initial level as the minimum.  This makes
+		 * the regulator core's apply_uV raise the boot value (v43
+		 * readback 3032 mV) to 3312 mV, giving the L2A (3072 mV) and
+		 * L11C (3104 mV) community-consensus BOB children headroom.
+		 */
 		vreg_bob: bob {
 			regulator-name = "vreg_bob";
-			regulator-min-microvolt = <3008000>;
+			regulator-min-microvolt = <3312000>;
 			regulator-max-microvolt = <3960000>;
 		};
 

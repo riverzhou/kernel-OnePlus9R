@@ -36,7 +36,7 @@ images retained in `artifacts/bringup-v41` through `bringup-v46`.
 | R7 | PD source PDO / op-sink | Source PDO 3000 → **1500 mA** plus `PDO_FIXED_SUSPEND`; `op-sink-microwatt` 18W → **15W** (smallest official 5V/3A PDO); sink PDO set unchanged | PD charger still gives 3000mA input policy and charging; source-role PDO analyzer/host >1.5A path not measured |
 | R8 | BT_EN pin | drive16/pull-up → **drive2/pull-down** (official only BT state); WLAN_EN kept output-low pre-enable deliberately, comment updated | `hci0 UP RUNNING`, normal BD address `02:03:7F:12:6C:6C` |
 | R9 | UART6 pinctrl | Added official `uart6_ctsrx` (gpio16/19 drive2 no-bias), `uart6_rts` (17 drive2 pull-down), `uart6_tx` (18 drive2 pull-up); override `pinctrl-0` | BT hci0 up/running with same UART; no console errors |
-| R10 | Regulator parent links | **HOLD — not applied.** 605 has no `vin-supply` links; four candidate mainline links (v44 L2C added the `vdd-l2-l3` group) are not 605 evidence | no change; MUST re-audit with schematic/readback before applying |
+| R10 | Regulator parent links | **HOLD in v44–v46; APPLIED in v51 by community consensus.** 605 has no `vin-supply` links; four candidate mainline links (v44 L2C added the `vdd-l2-l3` group) are not 605 evidence. v51 adds the four links after user acceptance; BOB min becomes official init 3312000 µV | static DTB readback v51; not flashed; see `docs/r10-parent-supply-research.md` |
 | R11 | I2C5 speed | `clock-frequency = <400000>`; i2c16 left default 100k per 605 | MP2650 init/PD policy works, no geni/i2c errors |
 | R12 | Touch reset pinctrl | Added `output-low` to active and suspend states; comment corrected | Synaptics TCM Oncell Touchscreen `input1` registered |
 | R13 | 120Hz on-command tail | Trailing `MIPI_DCS_WRITE_CONTROL_DISPLAY 0x20` + 110ms moved into **`cur_vrefresh != 120` (60Hz)** branch; removed unconditional 110ms in enable | 120Hz screen comes up normally via Vulkan Phoc screenshot; no `f0 5a 5a`/initialise failure |
@@ -52,7 +52,7 @@ images retained in `artifacts/bringup-v41` through `bringup-v46`.
 - L11C raw regulator range stays official 2.9–3.304V / init 3.0V; the **panel consumer** now dynamically requests 3.104V. S4 fixed 1.8V and narrowed WLAN S5/S6/S8 minimums remain conservative.
 - Panel off-command omits DCS 0x10 (required to keep re-init working), existing 50ms settle and on-retry delay, reset 10/1/10ms, DSC payload 0x9E and other command bytes stay. WLAN_EN pre-enable output-low stays (mainline pwrseq drives it high).
 - MP2650 PD ICL/FCC 3000mA, 16–45°C window, 50mA step, 95/100 thresholds, watchdog-off, role gate, non-PD probe-default restore (1.5A/0.3A) remain. No float-voltage/calibration writes. Load/mode (init_load_uA) values were not added.
-- R10 four mainline-only parent supply links are **not applied** (see docs/r10-parent-supply-research.md) without 9R schematic/official evidence. This is the only audit item deliberately left open; the port is therefore "all evidence-backed 605 values aligned", not a claim that unsupported mainline differences are magically official.
+- R10 was left un-applied in v44–v46; **v51 applies the four community-consensus parent links** after the user accepted community consensus for parameters absent from 605, together with the official 605 BOB initial-voltage minimum (3312000 µV). It is still unverified on the phone; the caveat that it is community-inferred, not 605 official, remains in `docs/r10-parent-supply-research.md`.
 - Not-yet-implemented official features: camera, audio, modem, wireless/vendor charging pumps, HBM/AOD/FOD; see `docs/status.md`.
 
 ## Device verification summary (v46, 2026-12-24 04:13–04:15)
@@ -78,7 +78,7 @@ images retained in `artifacts/bringup-v41` through `bringup-v46`.
 
 ## Residual next steps
 
-1. R10 needs 9R board schematic/PMIC parent-map confirmation before adding the four parent-supply links (see docs/r10-parent-supply-research.md).
+1. R10: v51 added the four community-consensus parent links (see docs/r10-parent-supply-research.md); a 9R schematic/PMIC parent-map confirmation is still desirable but no longer blocks the source-level candidate.
 2. Resolve PCIe dummy-supply WARN cleanly in `pcie-qcom.c` (skip optional `vddpe-3v3` when DT omits it) without inventing a rail; decide whether to drop `clk_ignore_unused/pd_ignore_unused` after consumer audit; consider UFS ICE log demotion from Y700 audit; ABL kernel alignment needs boot-image layout work.
 3. Audio/camera/DP/4K60/suspend/A2DP: use `docs/y700-guidance.md` plus 9R's own 605 DTS; don't copy Y700 values.
 
@@ -125,3 +125,17 @@ HOLD. Build v50 is WSL commit `6f9e05cb5`; boot image
 `fbe73558817a17a39c05aa74dfa80b996156d562b23eb3dcc7b42be42a8f931e`. The phone
 still runs v49; v50 has not been flashed or booted. Full details:
 [param-audit-round2-605.md](param-audit-round2-605.md).
+
+## v51 update (2026-12-24 08:57): R10 applied from community consensus
+
+User accepted community consensus for parameters absent from 605. WSL commit
+`525c71a93` adds `vdd-l2-l10-supply=<&vreg_bob>` (PM8150),
+`vdd-l1-l8-supply=<&vreg_s4a_1p8>`, `vdd-l2-l3-supply=<&vreg_s8c>` and
+`vdd-l7-l11-supply=<&vreg_bob>` (PM8150L). The official 605
+`qcom,init-voltage=3312000` for BOB is enforced through the mainline min
+constraint (`vreg_bob` 3008000 → 3312000 µV) because mainline has no
+init-voltage binding; this gives the 3072/3104 mV children headroom. Build v51:
+DTB SHA-256 `a9a3c9a4…1d9ae`, boot SHA-256
+`87edb92b041f5ef95b68773cf1d18ac320c16b656bb8d9bad3a66980a3f88e78`, Image
+unchanged from v50. Not flashed/device-tested; v49 remains running. Evidence and
+limits: [r10-parent-supply-research.md](r10-parent-supply-research.md).
