@@ -1,10 +1,60 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-24 22:45（Asia/Shanghai）
+最后更新：2026-12-24 23:40（Asia/Shanghai）
 
-## 最新（2026-12-24 22:30 实机快照）：v116 —— DP 4K60 + PD 15W/27W + 原厂非 PD；GNOME 冷启动已修
+## 最新（2026-12-24 深夜）：v120 —— 驱动层 DP-aware 动态 PD；显示器 5V/3A、纯 PD 充电器 9V/3A
 
-- **当前运行 v116**（`7.3.10-lemonades-bringup`），`/dev/sde11` 为
+- **v120 是当前新基线**。WSL 源码 HEAD **`809e14fd2`**（tag `v120-baseline`），
+  分支 `op9r-7.3.10`、工作树 clean，34 commits from v7.3.10。前两步为
+  `3241bdb1a`（v119 DTS 动态 capability objects）和 `809e14fd2`（v120 TCPM
+  DP-aware policy）。完整补丁
+  `patches/op9r-7.3.10-bringup-full.patch`（34 commits）已重导并在干净 v7.3.10
+  `git apply --check`；增量 `patches/v120-dp-altmode-dynamic-pd.patch`
+  （v116→v120，2 commits）也通过。补丁详情/证据见
+  [docs/pd-dynamic-pdo.md](pd-dynamic-pdo.md)。
+- **v120 boot**：`artifacts/bringup-v120/boot-v120.img`，
+  SHA-256 `db7feb7551c2ab2aec68b9b795f60511bc417dced11665a271a1ab79b09cd2aa`
+  （29,274,112 B），已写 `/dev/sde11` 并回读验证；Image
+  `814a0ee25b012db7582411976755bed1174924b26dbddced6d3c870af7d0f76a`，DTB
+  `b792a134c64bacac307f7831b87f62c231277a30887ecbe2eea282909b346544`。
+- **解决什么**：v116 在显示器上公告 5V+9V 后，TCPM 选 9V/3A；4K60 外屏+内屏负载下
+  27W 预算被吃满，BQ 在 +0.14~0.16A / -0.15~-0.22A 间来回跳（图标绿→白），
+  `CHG_EN=1/REG14=0`，不是 PD/OVP 失败。v118 验证固定 **5V/3A=15W** 在 4K60 下
+  BQ 持续正向 (+0.40→0.60A)、MP2650 Charging、无 Page flip。
+- **v120 策略（内核 TCPM，不再用用户态服务）**：DTS 两个 mainline TCPM
+  capability objects：`caps-0`=只 5V/3A（默认），`caps-1`=5V/3A+9V/3A；
+  connector 加 opt-in `op9r,dp-altmode-low-pd`、`try-power-role="sink"`。
+  VDM discovery 完成后 TCPM 自己的 work 检查 DisplayPort SVID `0xff01`：
+  有 DP 就选 `pd0`，无 DP 的纯 PD 源选 `pd1` 重新协商 9V；`tcpm_reset_port()`
+  复位到 `pd0`。不写新电压/电流，仍无 12V、PPS、Warp。原 v119 的用户态
+  `op9r-pd-policy.service` 和脚本已从设备删除，仓库正式脚本也已移除
+  （ignored `artifacts/v119-userspace-policy/` 仅留回滚/调研）。
+- **v120 三场景 + 冷开机实测**（完整证据 [docs/pd-dynamic-pdo.md](pd-dynamic-pdo.md)）：
+  1. 标准 PD 充电器：自动 `pd0 [pd1]`→9V/3A，TCPM log
+     `DP-safe sink PDO selected: 5V/3A + 9V/3A`→`Requesting PDO 1: 9000 mV`；
+     BQ 持续 Charging +0.40→0.46A（86%，约 38.8°C）。高 SOC 时 MP 状态偶发
+     Not charging 但 BQ 未转负、REG14=0。
+  2. 4K 显示器：拔掉充电器 reset 到 `[pd0]`；重插后 5V/3A、DP 3840x2160@60、
+     HBR2 540MHz 4 lanes 533.28MHz、Page flip=0、BQ 连续 Charging +0.50→0.57A
+     （86%），MP2650 全程 Charging。
+  3. PC 非 PD 5V/3A：保持 `[pd0]`，`usb_type` 活动为 `[C]`（非 PD），5V/3A；
+     REG00/0F=0x28、REG02=0x16、REG08=0x16、REG13=0x1b、REG14=0、hw=1；
+     BQ 连续 Charging +0.32→0.38A（87%，39.1°C）。
+  4. 冷开机（显示器连接）：关机前 `[pd0]` 5V/3A、BQ Charging；用户按电源键
+     冷启动后**第一笔 Request 即 PDO0 5000mV/3000mA**，SVID 0xff01 → 保持 pd0；
+     GDM 登录前/手动登录 river 后的用户 gnome-shell 均 4K60、Page flip=0；
+     登录后 BQ 连续 Charging +0.53→0.57A（88%）。
+- **注意**：`try-power-role` 从 source 改为 sink 以避免 v117 的 Try.SRC 抢 source；
+  DP 的 host 角色通过 DR_SWAP 仍正常，但 **依赖 Try.SRC 的 USB-C OTG/NIC 未复测**，
+  不能声称所有 USB 角色已回归。音频/WiFi/BT 本轮未复测。
+- **回滚**：v120 已回读验证；设备保留 `/root/boot-v120.img`、`/root/boot-v119.img`、
+  `/root/boot-v118.img`、`/root/boot-v116.img`、`/root/boot-v111.img`、
+  `/root/boot-v110-fallback.img`。v119 是已撤用户服务的中间动态版；v118 固定
+  5V/3A+try sink 稳定；v116 27W 显示器会充放摆动。
+
+## v116（2026-12-24 22:30 实机快照；已被 v120 取代）：DP 4K60 + PD 15W/27W + 原厂非 PD；GNOME 冷启动已修
+
+- **v116 快照（历史）**（`7.3.10-lemonades-bringup`），当时 `/dev/sde11` 为
   `artifacts/bringup-v116/boot-v116.img`，SHA-256
   `eed28a0fde7b7737007fdec7540799a42e0f6f69977cc3499fff4bea2e36a852`
   （29,274,112 B）；Image
@@ -25,8 +75,8 @@
   `qcom,input_current_charger_ma=2000`、`qcom,qc_input_current_charger_ma=2000`、
   `qcom,temp_normal_fastchg_current_ma=1100` → **输入 2A / 电池快充 1.1A**，
   并用 TCPM 实际 `CURRENT_MAX` 做上限。标准 Type-C 的 3A Rp / PD 5V3A 是
-  三种 PD 档里的 `5V/3A=15W`；非 PD 原厂 normal 只写 2A/1.1A。**该非 PD 物理头
-  实插仍待补测**（代码/编译已通过，初版 v116 已刷入）。
+  三种 PD 档里的 `5V/3A=15W`；非 PD 原厂 normal 只写 2A/1.1A。当时该非 PD 物理头
+  尚未实插；后由 v120 的 PC 非 PD 5V/3A 场景补测通过（见顶部最新段）。
 - v111 两处内核改动：① MP2650 的充电允许条件由 **USB role switch=DEVICE**
   改为 **TCPM `POWER_SUPPLY_PROP_ONLINE`**（只有真的作为 sink 取电才为真）。
   DP Alt Mode 是 host+sink（v110 时该错误门控令 `hw_charge_enabled=0`，所以

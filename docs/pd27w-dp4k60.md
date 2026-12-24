@@ -1,7 +1,11 @@
-# USB-C DP 4K60 + PD 15W/27W + 原厂非 PD（v116）
+# USB-C DP 4K60 + PD 15W/27W + 原厂非 PD（v111→v116 过程）
 
 日期：2026-12-24（Asia/Shanghai）
-状态：**v116 为当前版本**：v111 的 DP 4K60 / PD 15W&27W 已验证结果保留，
+状态：**v116 已被 v120 取代**。v120 起用内核 TCPM 的 DP-aware 动态 PD 策略：
+显示器只公告 5V/3A=15W（v118 已在 4K60 下验证稳定），纯 PD 充电器才在
+VDM discovery 后切 5V/3A + 9V/3A=27W；非 PD 2A/1.1A 不变。详见
+[docs/pd-dynamic-pdo.md](pd-dynamic-pdo.md)。本文件保留 v111→v116 的原始
+验证/12V 根因过程；v111 的 DP 4K60 / PD 15W&27W 已验证结果保留，
 v116 再把无 PD 分支按 605 原厂 normal 值补齐。12V 已定位到 PM8150B
 Type-C 的硬件 `VBUS_ERROR_STATUS`，不是软件选档；最终不公告 12V。
 相关：`docs/dp-investigation-notes.md`、`docs/status.md`、`docs/gnome-coldboot-plane-ownership.md`。

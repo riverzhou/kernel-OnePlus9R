@@ -1,0 +1,377 @@
+From 3241bdb1a091fd2352c5bd0a09b0331703a4e6aa Mon Sep 17 00:00:00 2001
+From: River Zhou <riverzhou2000@163.com>
+Date: Thu, 24 Dec 2026 23:21:23 +0800
+Subject: [PATCH 1/2] arm64: dts: qcom: lemonades: add selectable PD capability
+ sets
+
+v118 showed 5V/3A (15W) is stable with the ViewSonic 4K60 DP output and
+built-in panel. v119 exposes two TCPM PD capability objects: caps-0 is
+5V/3A only (default, monitor-safe), caps-1 adds 9V/3A for a pure PD
+charger. The standard select_usb_power_delivery sysfs interface switches
+them; tested both directions on v119. try-power-role=sink avoids the
+Try.SRC race that made v117 stick as USB source. No 12V PDO is added.
+---
+ .../dts/qcom/sm8250-oneplus-lemonades.dts     | 85 ++++++++++---------
+ 1 file changed, 46 insertions(+), 39 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+index e3c1ac09a..0f9f97630 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
++++ b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+@@ -731,50 +731,57 @@ connector {
+ 		compatible = "usb-c-connector";
+ 		power-role = "dual";
+ 		data-role = "dual";
+-		try-power-role = "source";
++		try-power-role = "sink";
+ 		self-powered;
+-		/*
+-		 * 605 has no equivalent property.  Its smallest default sink
+-		 * PDO is 5 V/3 A = 15 W (pm8150b.dtsi:263-265), so 18 W
+-		 * (a K40S value) falsely flags CAP_MISMATCH on that contract.
+-		 * Use the 15 W lower official-PDO bound.
+-		 */
+-		op-sink-microwatt = <15000000>;
+ 		vbus-supply = <&pm8150b_vbus>;
+ 
+ 		/*
+-		 * PM8150B SMB5 default OTG limit is 3 A (official 605 source);
+-		 * sink caps are the official 605 default-sink-caps tuple:
+-		 * 5 V/3 A, 9 V/3 A, 12 V/2.25 A.  The NIC test does not
+-		 * request high-voltage PPS; no external charger path is added.
+-		 */
+-		/*
+-		 * 605 vendor default source capability is 0x36019096:
+-		 * 5 V / 1.5 A with PR_SWAP|USB_SUSP|USB_COMM|DR_SWAP
+-		 * (policy_engine.c:368; mainline bit names below).
+-		 */
+-		source-pdos = <PDO_FIXED(5000, 1500,
+-			       PDO_FIXED_DUAL_ROLE |
+-			       PDO_FIXED_SUSPEND |
+-			       PDO_FIXED_USB_COMM |
+-			       PDO_FIXED_DATA_SWAP)>;
+-		/*
+-		 * v111 final: 5V/3A (15W) + 9V/3A (27W) fixed sink PDOs.
+-		 * The stock 605 qcom,default-sink-caps tuple also lists
+-		 * 12V/2.25A, but the stock msm8250 charger policy never
+-		 * requests 12V: oplus_chg_set_pd_config() only selects
+-		 * 5000 mV or 9000 mV.  v112 (adding 12V/2.25A) dropped VBUS
+-		 * 49 ms after Accept and never reached SNK_READY; see
+-		 * docs/pd27w-dp4k60.md.  Do not advertise 12V here.
++		 * v119 dynamic PD policy: TCPM supports multiple selectable
++		 * PD capability objects via the standard
++		 * /sys/class/typec/port0/select_usb_power_delivery sysfs file.
++		 *
++		 * caps-0 is the default and the monitor-safe set: only the
++		 * standard 5V/3A (15W) fixed PDO, which was stable with 4K60
++		 * DP + internal panel.  caps-1 adds the official 9V/3A PDO
++		 * (27W) for a pure PD charger after no DP Alt Mode is seen.
++		 * 12V/2.25A stays out: on 9R it raises PM8150B VBUS_ERROR.
++		 *
++		 * The 605 vendor default source capability 0x36019096 is
++		 * 5V/1.5A with PR_SWAP|USB_SUSP|USB_COMM|DR_SWAP; repeated
++		 * here in each capability node as required by the binding.
++		 * op-sink-microwatt=15W is the official lower-PDO bound.
+ 		 */
+-		sink-pdos = <PDO_FIXED(5000, 3000,
+-			     PDO_FIXED_DUAL_ROLE |
+-			     PDO_FIXED_USB_COMM |
+-			     PDO_FIXED_DATA_SWAP)
+-			     PDO_FIXED(9000, 3000,
+-			     PDO_FIXED_DUAL_ROLE |
+-			     PDO_FIXED_USB_COMM |
+-			     PDO_FIXED_DATA_SWAP)>;
++		capabilities {
++			caps-0 {
++				source-pdos = <PDO_FIXED(5000, 1500,
++					       PDO_FIXED_DUAL_ROLE |
++					       PDO_FIXED_SUSPEND |
++					       PDO_FIXED_USB_COMM |
++					       PDO_FIXED_DATA_SWAP)>;
++				sink-pdos = <PDO_FIXED(5000, 3000,
++					     PDO_FIXED_DUAL_ROLE |
++					     PDO_FIXED_USB_COMM |
++					     PDO_FIXED_DATA_SWAP)>;
++				op-sink-microwatt = <15000000>;
++			};
++
++			caps-1 {
++				source-pdos = <PDO_FIXED(5000, 1500,
++					       PDO_FIXED_DUAL_ROLE |
++					       PDO_FIXED_SUSPEND |
++					       PDO_FIXED_USB_COMM |
++					       PDO_FIXED_DATA_SWAP)>;
++				sink-pdos = <PDO_FIXED(5000, 3000,
++					     PDO_FIXED_DUAL_ROLE |
++					     PDO_FIXED_USB_COMM |
++					     PDO_FIXED_DATA_SWAP)
++					     PDO_FIXED(9000, 3000,
++					     PDO_FIXED_DUAL_ROLE |
++					     PDO_FIXED_USB_COMM |
++					     PDO_FIXED_DATA_SWAP)>;
++				op-sink-microwatt = <15000000>;
++			};
++		};
+ 
+ 		/*
+ 		 * DisplayPort Alt Mode declaration (direct child of the connector,
+-- 
+2.43.0
+
+
+From 809e14fd29c8a2189d0802d88f7ddfe12b38bdd1 Mon Sep 17 00:00:00 2001
+From: River Zhou <riverzhou2000@163.com>
+Date: Thu, 24 Dec 2026 23:29:07 +0800
+Subject: [PATCH 2/2] usb: typec: tcpm: select sink PDOs by DisplayPort Alt
+ Mode
+
+On the OnePlus 9R, 9V/3A (27W) is unstable with 4K60 DP plus the
+built-in panel: BQ alternated between charging and discharging while
+the monitor stayed in an explicit 9V contract. 5V/3A (15W) is stable.
+
+Allow a connector to advertise two selectable TCPM PD capability
+objects and opt in with op9r,dp-altmode-low-pd. After VDM discovery
+completes, select the first (5V/3A only) object when the partner has
+the DisplayPort SVID 0xff01, otherwise select the second (5V+9V).
+Use the existing TCPM PDO switching/renegotiation path. Reset the
+selection to the first object on detach so a monitor always starts at
+5V/3A. Pure PD chargers renegotiate to 9V/3A after discovery; non-PD
+and PC 5V/3A behaviour is unchanged.
+---
+ .../dts/qcom/sm8250-oneplus-lemonades.dts     |   1 +
+ drivers/usb/typec/tcpm/tcpm.c                 | 131 +++++++++++++++---
+ 2 files changed, 116 insertions(+), 16 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+index 0f9f97630..ac56f8463 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
++++ b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+@@ -732,6 +732,7 @@ connector {
+ 		power-role = "dual";
+ 		data-role = "dual";
+ 		try-power-role = "sink";
++		op9r,dp-altmode-low-pd;
+ 		self-powered;
+ 		vbus-supply = <&pm8150b_vbus>;
+ 
+diff --git a/drivers/usb/typec/tcpm/tcpm.c b/drivers/usb/typec/tcpm/tcpm.c
+index ef1541084..da6e9ec51 100644
+--- a/drivers/usb/typec/tcpm/tcpm.c
++++ b/drivers/usb/typec/tcpm/tcpm.c
+@@ -591,6 +591,7 @@ struct tcpm_port {
+ 
+ 	unsigned int operating_snk_mw;
+ 	bool update_sink_caps;
++	bool dp_altmode_low_pd;
+ 
+ 	/* Requested current / voltage to the port partner */
+ 	u32 req_current_limit;
+@@ -2356,6 +2357,11 @@ static bool tcpm_cable_vdm_supported(struct tcpm_port *port)
+ 	       tcpm_can_communicate_sop_prime(port);
+ }
+ 
++static int tcpm_pd_set_unlocked(struct tcpm_port *port,
++				struct usb_power_delivery *pd);
++static void tcpm_pd_apply_dp_policy(struct tcpm_port *port);
++static void tcpm_pd_reset_default(struct tcpm_port *port);
++
+ static void tcpm_update_vdm_discovery_state(struct tcpm_port *port,
+ 					    enum vdm_discovery_states new_state)
+ {
+@@ -2367,6 +2373,11 @@ static void tcpm_update_vdm_discovery_state(struct tcpm_port *port,
+ 			       vdm_discovery_state_strings[new_state]);
+ 
+ 	port->vdm_discovery_state = new_state;
++
++	/* Run the sink-PDO policy after the discovery handler has returned. */
++	if (port->dp_altmode_low_pd &&
++	    new_state == VDM_DISCOVERY_COMPLETE && old_state != new_state)
++		mod_vdm_discovery_delayed_work(port, 0);
+ }
+ 
+ static int tcpm_handle_discover_mode(struct tcpm_port *port, u32 *response,
+@@ -5161,6 +5172,7 @@ static void tcpm_reset_port(struct tcpm_port *port)
+ 	tcpm_typec_disconnect(port);
+ 	port->attached = false;
+ 	port->pd_capable = false;
++	tcpm_pd_reset_default(port);
+ 	port->pps_data.supported = false;
+ 	tcpm_set_partner_usb_comm_capable(port, false);
+ 
+@@ -7293,9 +7305,10 @@ static void tcpm_vdm_discovery_work(struct kthread_work *work)
+ 	tcpm_log_force(port, "%s state [%s]", __func__,
+ 		       vdm_discovery_state_strings[port->vdm_discovery_state]);
+ 
+-	/* No need to perform work if Discovery process is complete */
+-	if (port->vdm_discovery_state == VDM_DISCOVERY_COMPLETE)
++	if (port->vdm_discovery_state == VDM_DISCOVERY_COMPLETE) {
++		tcpm_pd_apply_dp_policy(port);
+ 		goto unlock;
++	}
+ 
+ 	/* Retry if the port is not idle */
+ 	if (!tcpm_can_send_vdm(port->state) || port->vdm_sm_running) {
+@@ -7966,22 +7979,18 @@ static struct usb_power_delivery **tcpm_pd_get(struct typec_port *p)
+ 	return port->pds;
+ }
+ 
+-static int tcpm_pd_set(struct typec_port *p, struct usb_power_delivery *pd)
++static int tcpm_pd_set_unlocked(struct tcpm_port *port,
++				struct usb_power_delivery *pd)
+ {
+-	struct tcpm_port *port = typec_get_drvdata(p);
+ 	struct pd_data *data;
+ 	int i, ret = 0;
+ 
+-	mutex_lock(&port->lock);
+-
+ 	if (port->selected_pd == pd)
+-		goto unlock;
++		return 0;
+ 
+ 	data = tcpm_find_pd_data(port, pd);
+-	if (IS_ERR(data)) {
+-		ret = PTR_ERR(data);
+-		goto unlock;
+-	}
++	if (IS_ERR(data))
++		return PTR_ERR(data);
+ 
+ 	if (data->sink_desc.pdo[0]) {
+ 		for (i = 0; i < PDO_MAX_OBJECTS && data->sink_desc.pdo[i]; i++)
+@@ -8012,7 +8021,7 @@ static int tcpm_pd_set(struct typec_port *p, struct usb_power_delivery *pd)
+ 		ret = tcpm_ams_start(port, POWER_NEGOTIATION);
+ 		if (ret == -EAGAIN) {
+ 			port->upcoming_state = INVALID_STATE;
+-			goto unlock;
++			return ret;
+ 		}
+ 		break;
+ 	case SNK_NEGOTIATE_CAPABILITIES:
+@@ -8042,7 +8051,7 @@ static int tcpm_pd_set(struct typec_port *p, struct usb_power_delivery *pd)
+ 		ret = tcpm_ams_start(port, POWER_NEGOTIATION);
+ 		if (ret == -EAGAIN) {
+ 			port->upcoming_state = INVALID_STATE;
+-			goto unlock;
++			return ret;
+ 		}
+ 		break;
+ 	default:
+@@ -8051,14 +8060,102 @@ static int tcpm_pd_set(struct typec_port *p, struct usb_power_delivery *pd)
+ 
+ 	port->port_source_caps = data->source_cap;
+ 	port->port_sink_caps = data->sink_cap;
+-	typec_port_set_usb_power_delivery(p, NULL);
++	typec_port_set_usb_power_delivery(port->typec_port, NULL);
+ 	port->selected_pd = pd;
+-	typec_port_set_usb_power_delivery(p, port->selected_pd);
+-unlock:
++	typec_port_set_usb_power_delivery(port->typec_port, port->selected_pd);
++
++	return ret;
++}
++
++static int tcpm_pd_set(struct typec_port *p, struct usb_power_delivery *pd)
++{
++	struct tcpm_port *port = typec_get_drvdata(p);
++	int ret;
++
++	mutex_lock(&port->lock);
++	ret = tcpm_pd_set_unlocked(port, pd);
+ 	mutex_unlock(&port->lock);
++
+ 	return ret;
+ }
+ 
++/*
++ * The 9R monitor contract is deliberately kept at 5V/3A (pd0) even when
++ * its 4K60 DP Alt Mode is not active yet: the target's system load with the
++ * built-in panel can exceed 27W and then oscillate between charging and
++ * discharging.  Pure PD chargers have no DisplayPort SVID and may use the
++ * 5V+9V capability object (pd1) after VDM discovery has completed.
++ * The opt-in property is "op9r,dp-altmode-low-pd"; sinks without it keep
++ * the previous single/default-PD-object behaviour.
++ */
++static void tcpm_pd_apply_dp_policy(struct tcpm_port *port)
++{
++	struct usb_power_delivery *target;
++	bool has_dp = false;
++	unsigned int i;
++	int ret;
++
++	if (!port->dp_altmode_low_pd || port->pd_count < 2 || !port->pds)
++		return;
++	if (port->pwr_role != TYPEC_SINK || !port->pd_capable ||
++	    !port->explicit_contract)
++		return;
++
++	for (i = 0; i < port->mode_data.nsvids; i++) {
++		if (port->mode_data.svids[i] == USB_SID_DISPLAYPORT) {
++			has_dp = true;
++			break;
++		}
++	}
++
++	target = port->pds[has_dp ? 0 : 1];
++	if (port->selected_pd == target)
++		return;
++
++	ret = tcpm_pd_set_unlocked(port, target);
++	if (ret)
++		tcpm_log(port, "DP-safe sink PDO select failed: %d", ret);
++	else
++		tcpm_log(port, "DP-safe sink PDO selected: %s",
++			 has_dp ? "5V/3A only" : "5V/3A + 9V/3A");
++}
++
++/* Called under port->lock from tcpm_reset_port(). */
++static void tcpm_pd_reset_default(struct tcpm_port *port)
++{
++	struct usb_power_delivery *pd;
++	struct pd_data *data;
++	int i;
++
++	if (!port->dp_altmode_low_pd || port->pd_count < 2 || !port->pds)
++		return;
++	pd = port->pds[0];
++	if (port->selected_pd == pd)
++		return;
++
++	data = tcpm_find_pd_data(port, pd);
++	if (IS_ERR(data))
++		return;
++
++	if (data->sink_desc.pdo[0]) {
++		for (i = 0; i < PDO_MAX_OBJECTS && data->sink_desc.pdo[i]; i++)
++			port->snk_pdo[i] = data->sink_desc.pdo[i];
++		port->nr_snk_pdo = i;
++		port->operating_snk_mw = data->operating_snk_mw;
++	}
++	if (data->source_desc.pdo[0]) {
++		for (i = 0; i < PDO_MAX_OBJECTS && data->source_desc.pdo[i]; i++)
++			port->src_pdo[i] = data->source_desc.pdo[i];
++		port->nr_src_pdo = i;
++	}
++
++	port->port_source_caps = data->source_cap;
++	port->port_sink_caps = data->sink_cap;
++	typec_port_set_usb_power_delivery(port->typec_port, NULL);
++	port->selected_pd = pd;
++	typec_port_set_usb_power_delivery(port->typec_port, pd);
++}
++
+ static const struct typec_operations tcpm_ops = {
+ 	.try_role = tcpm_try_role,
+ 	.dr_set = tcpm_dr_set,
+@@ -8334,6 +8431,8 @@ static int tcpm_fw_get_caps(struct tcpm_port *port, struct fwnode_handle *fwnode
+ 	port->pd_supported = !fwnode_property_read_bool(fwnode, "pd-disable");
+ 	port->slow_charger_loop = fwnode_property_read_bool(fwnode, "slow-charger-loop");
+ 	port->self_powered = fwnode_property_read_bool(fwnode, "self-powered");
++	port->dp_altmode_low_pd = fwnode_property_read_bool(fwnode,
++							   "op9r,dp-altmode-low-pd");
+ 
+ 	if (!port->pd_supported) {
+ 		ret = fwnode_property_read_string(fwnode, "typec-power-opmode", &opmode_str);
+-- 
+2.43.0
+

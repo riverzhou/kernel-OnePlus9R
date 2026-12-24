@@ -8,21 +8,21 @@
 > 不得从其它 SM8250 机型照抄。未核对清楚就保持 disabled / bootloader 原态。
 > 详见 [docs/safety.md](docs/safety.md) 与 [AGENTS.md](AGENTS.md)。
 
-## 当前状态（v116，2026-12-24）
+## 当前状态（v120，2026-12-24）
 
 实机为 **Ubuntu 26.10 (stonking) + GNOME Shell 51 / GDM Wayland**（Phosh 包/用户/会话/
 遗留 unit 与脚本均已清理）。GDM **自动登录已关闭**
 （`/etc/gdm3/custom.conf` 的 `AutomaticLoginEnable=false`），需要
 手动登录；这既让 Chrome 能解锁 keyring，也避免自动登录路径的冷启动显示问题。
 
-- **内核**：Linux `7.3.10-lemonades-bringup`，**v116**。
-- **v116 boot**：SHA-256 `eed28a0fde7b7737007fdec7540799a42e0f6f69977cc3499fff4bea2e36a852`
-  （29,274,112 B），写在 `/dev/sde11`；Image
-  `28a6202fe0b97f97d26d4f43904fac3f4844047024cb2387cdddf7be9f6640d9`，DTB
-  `a2067c8b58aa2d51b46a7db7d3f6005fce263985ee81e186132a2eb1a6f4b962`。
+- **内核**：Linux `7.3.10-lemonades-bringup`，**v120**（驱动层 DP-aware 动态 PD 策略）。
+- **v120 boot**：SHA-256 `db7feb7551c2ab2aec68b9b795f60511bc417dced11665a271a1ab79b09cd2aa`
+  （29,274,112 B），写在 `/dev/sde11` 并回读验证；Image
+  `814a0ee25b012db7582411976755bed1174924b26dbddced6d3c870af7d0f76a`，DTB
+  `b792a134c64bacac307f7831b87f62c231277a30887ecbe2eea282909b346544`。
 - **内核源码**：独立 WSL 树 `/home/river/op9r/linux`，分支 `op9r-7.3.10`，基底
-  Linux v7.3.10 `ea5adf2e9e93`，32 个提交，HEAD **`496778648`**，标签
-  **`v116-baseline`**，工作树已清理。完整补丁见
+  Linux v7.3.10 `ea5adf2e9e93`，34 个提交，HEAD **`809e14fd2`**，标签
+  **`v120-baseline`**，工作树已清理。完整补丁见
   [patches/op9r-7.3.10-bringup-full.patch](patches/op9r-7.3.10-bringup-full.patch)。
 
 ### 实机验证的功能
@@ -35,8 +35,8 @@
 | **GPU** | Adreno 650 / Turnip Vulkan，`vulkaninfo` GPU0 = Turnip Adreno (TM) 650 |
 | **Wi‑Fi / 蓝牙** | QCA6390：ath11k `wlp1s0` 自动连接、QCA UART 蓝牙 `hci0`；DT `local-mac-address` 固定 WiFi MAC |
 | **电量计 / 充电** | BQ27541 + MP2650；`CHG_EN` 只在 TCPM 报告电源 sink（`ONLINE`）时允许，DP 的 host+sink 可充电，OTG host+source 仍禁止；不写 float 电压 |
-| **PD** | 标准固定 PDO 自动协商：**5V/3A=15W** 与 **9V/3A=27W**。9V/3A+4K60 已验证；但 4K60 外屏+内屏同时开启时，27W 预算可被系统吃满，BQ 在充/放间摆动，不能称稳定净充 |
-| **非 PD 5V** | v116 按原厂 605 normal 值：**输入 2A / 电池快充 1.1A**，按 TCPM 的 `CURRENT_MAX` 钳制；**物理非 PD 充电器本轮未实插** |
+| **PD（v120）** | 内核 TCPM 按对端动态选 capability：显示器（有 DP SVID `0xff01`）只 **5V/3A=15W**；纯 PD 充电器（无 DP）自动 **9V/3A=27W**。4K60 显示器固定 15W 已实测稳定；v116 在显示器上选 9V/3A 会充放摆动，不得再恢复成显示器 27W |
+| **非 PD 5V** | **已实插 PC 非 PD 5V/3A 口验证**：按原厂 605 normal 值 **输入 2A / 电池快充 1.1A**，按 TCPM 的 `CURRENT_MAX` 钳制；BQ 持续正向 |
 | 音频 | v57 起就在 v110/v116 镜像中、并已提交到源码的 LPASS/QDSP6、SoundWire WCD938x、TFA987x 工作；声卡 `SM8250OnePlus9R` 存在。本轮 PD/DP 验证未重做音频回归 |
 
 ### 12V/2.25A 的结论（重要）
@@ -52,7 +52,8 @@
   “9R 输入瞬态触发显示器源保护”还缺原理图/波形；但 9R 侧硬件错误已足以决定不公告 12V。
 - **同一台显示器在 Y700 上 12V/2.25A 正常**；因此不是显示器不支持 12V，也不是
   Linux 没发标准请求。原厂 9R 充电策略同样只请求 5V/9V，没有 12V 调用路径。
-- 因此 27W 走 **9V/3A**（自动选择），15W 走 **5V/3A**；继续公告 12V 会让 TCPM
+- 因此正常充电器的 27W 走 **9V/3A**，显示器只走 **5V/3A=15W**（v120 内核策略）；
+  继续公告 12V 会让 TCPM
   优先选 PDO2，反而导致 27W 与 4K60 都失效。
 
 ### 已修复的经验点
@@ -67,6 +68,12 @@
 - **PD 过渡限流**：TCPM 在 Accept 后把 `CURRENT_MAX` 降为 pSnkStdby；MP2650 用
   power‑supply notifier 立即响应（v113 验证），而不是等 5s 轮询。它不解决 12V 的
   硬件 `VBUS_ERROR`，但该经验保留在专项文档中。
+- **显示器 27W 充放摆动 → v120 驱动层动态选 PDO**：DTS 给出 `caps-0`（只有
+  5V/3A，默认）与 `caps-1`（5V/3A+9V/3A）；改为 `try-power-role=sink` 避开
+  Try.SRC 竞态；TCPM 在 VDM discovery 完成后看有无 DisplayPort SVID `0xff01`，
+  有则保持/回 `pd0`，无则切 `pd1` 重协商 9V，拔线 reset 回 `pd0`。
+  已在标准 PD 充电器、4K60 显示器、PC 非 PD 口三场景和冷开机复测；无用户态服务。
+  详见 [docs/pd-dynamic-pdo.md](docs/pd-dynamic-pdo.md)。
 - **不要自动移除内屏**：尝试用 Mutter DisplayConfig 在插外屏时退出 DSI 后，
   GNOME Shell 51 报 `Can't update stage views ... needs an allocation` 与
   brightnessManager JS 错误，桌面/SSH 失联，只能强制重启；无内核 panic。该脚本
@@ -79,6 +86,7 @@
 - [docs/safety.md](docs/safety.md) — 硬件安全最高原则详版。
 - [docs/status.md](docs/status.md) — 时间线、证据、失败记录、回滚。
 - [docs/pd27w-dp4k60.md](docs/pd27w-dp4k60.md) — v111→v116 PD/DP 验证与 12V 根因。
+- [docs/pd-dynamic-pdo.md](docs/pd-dynamic-pdo.md) — **v120 当前方案**：驱动层 DP-aware 动态 PD 与三场景复测。
 - [docs/gnome-coldboot-plane-ownership.md](docs/gnome-coldboot-plane-ownership.md) — GNOME 冷启动修复与回滚。
 - [docs/gnome-auto-internal-off-failure.md](docs/gnome-auto-internal-off-failure.md) — 自动关内屏失败教训。
 - [docs/upgrade-ubuntu-2610-gnome51.md](docs/upgrade-ubuntu-2610-gnome51.md) — Ubuntu 26.10/GNOME 51 迁移。
@@ -92,10 +100,12 @@
 
 - 正式树：WSL `/home/river/op9r/linux`（独立 clone，不是与 Y700 共享的对象库）。**不要**
   在 `D:\GitHub\linux-7.3` 的 Y700 工作树开发或清理其改动。
-- `patches/op9r-7.3.10-bringup-full.patch`：从 v7.3.10 `ea5adf2e9e93` 到 v116 HEAD
-  `496778648` 的完整 32 提交邮件系列。
+- `patches/op9r-7.3.10-bringup-full.patch`：从 v7.3.10 `ea5adf2e9e93` 到 v120 HEAD
+  `809e14fd2` 的完整 34 提交邮件系列。
 - `patches/op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch`：从 `4f76d7114`
-  到 v116 HEAD 的 30 提交增量系列。
+  到 v120 HEAD 的 32 提交增量系列。
+- `patches/v120-dp-altmode-dynamic-pd.patch`：v116→v120 的 **2 提交**增量
+  （DTS 两套 PD capability + TCPM 按 DP SVID 选择；不是从裸 v7.3.10 应用）。
 - `patches/v116-dp4k60-pd15-27w-nonpd-stock.patch`：v110→v116 的 15W/27W + 非 PD 充电
   增量（DTS + MP2650；不是从裸 v7.3.10 应用）。`v111-...patch` 为中间验证版。
 - `patches/mutter-51-mr5055-plane-ownership.patch`：用户态 Mutter 补丁（非内核）。
@@ -111,14 +121,16 @@ wsl.exe -d Ubuntu-26.04 -u root -- bash -lc '
 ```
 
 镜像用 `scripts/wrap_image.py`（0x180000 对齐跳板）、gzip 后通过
-`scripts/pack_boot_v2.py` 与原厂 boot 头打包；v116 产物在
-`artifacts/bringup-v116/`（artifacts 不入库）。rootfs/initramfs 脚本在 `scripts/`。
+`scripts/pack_boot_v2.py` 与原厂 boot 头打包；v120 产物在
+`artifacts/bringup-v120/`（artifacts 不入库）。rootfs/initramfs 脚本在 `scripts/`。
 
 ## 回滚
 
-- 当前 boot：`/dev/sde11` = v116（`eed28a0f…e36a852`）；设备 `/root/boot-v116.img`。
-- 上一稳定验证版：`/root/boot-v111.img`（`56594030…356a3d48`，PD 15W/27W + DP 4K60，
-  无 v116 非 PD 改动）；v110 `/root/boot-v110-fallback.img`（`1125ff04…b3cd4`）。
+- 当前 boot：`/dev/sde11` = v120（`db7feb75…cd2aa`）；设备 `/root/boot-v120.img`。
+- 回滚：`/root/boot-v119.img`（用户态动态，已撤服务）、`/root/boot-v118.img`
+  （固定 5V/3A + try sink，已验证稳定）、`/root/boot-v116.img`（27W 显示器会充放
+  摆动）、`/root/boot-v111.img`（`56594030…356a3d48`）、`/root/boot-v110-fallback.img`
+  （`1125ff04…b3cd4`）。v120 的最终 Image 在 `artifacts/bringup-v120/`。
 - Mutter 原库备份：`/root/mutter-backup/libmutter-51.so.0.0.0.upstream`；回滚后需重启 GDM。
 - 不重锁 Bootloader；不改 dtbo/vbmeta、不写 xbl/abl/tz/modem/persist 等分区。只操作
   经用户当次确认的 boot 分区；详细约束见 [AGENTS.md](AGENTS.md) 与 [docs/safety.md](docs/safety.md)。
@@ -137,10 +149,11 @@ wsl.exe -d Ubuntu-26.04 -u root -- bash -lc '
 ## 范围与待办
 
 - 未实现：PPS、Warp/私有快充、相机、Modem 蜂窝通信、厂商快充 MCU 协议。
-- **待验证**：非 PD 5V 原厂 `2A/1.1A` 策略的物理头实测；12V PM8150B VBUS_ERROR
+- **待验证**：USB-C OTG/host NIC 在 `try-power-role=sink` 下是否仍完整工作（DP 的
+  host 角色经 DR_SWAP 已验证，但不能替代 OTG 复测）；12V PM8150B VBUS_ERROR
   精确到 OVP 阈值 vs 输入瞬态的测试（目前证据足够决定不公告 12V）；1080p60
-  确认保留后的充电复测；4K60 双屏负载下充电摆动原因（27W 预算/高 SOC）细分；
-  长时间高负载供电压力。自动关内屏已被证实会让 GNOME 51 卡死，不要再自动应用。
+  确认保留后的充电复测；长时间高负载供电压力。自动关内屏已被证实会让 GNOME 51
+  卡死，不要再自动应用。
 - 参考仓库保持只读：`D:\GitHub\K40S`、`D:\GitHub\Y700`、
   `D:\GitHub\op9r-ref-official-devicetree-u14`、`D:\GitHub\op9r-ref-official-kernel-u14.git`。
 - 不记录 Wi‑Fi 静态地址、SSH 端口/密码、主机 IP、设备序列号或 MAC 等隐私数据；串口/图像证据

@@ -1,7 +1,30 @@
 # OnePlus 9R kernel patch series (Linux 7.3.10)
 
+> **v120 current baseline (2026-12-24)**:
+> - WSL HEAD **`809e14fd2`** (tag **`v120-baseline`**), 34 commits from
+>   upstream v7.3.10 `ea5adf2e9e93`.  Working tree clean.
+> - **`v120-dp-altmode-dynamic-pd.patch`** is the **v116→v120 incremental**
+>   series (2 commits: `3241bdb1a` DTS selectable PD capability objects and
+>   `809e14fd2` TCPM DP-aware policy).  It adds no new charger voltage/current
+>   values: caps-0 is 5V/3A only (default for monitors), caps-1 adds 9V/3A
+>   (pure PD chargers, selected after VDM discovery shows no DisplayPort
+>   SVID 0xff01).  `tcpm_reset_port()` selects caps-0 again on detach.
+>   DTS opt-in `op9r,dp-altmode-low-pd`; `try-power-role="sink"` avoids the
+>   v117 Try.SRC source-role hang.  No 12V/PPS/Warp.  Verified in v120 on
+>   standard PD charger (9V/3A), 4K60 monitor (5V/3A stable + Page flip 0),
+>   PC non-PD 5V/3A (2A/1.1A normal) and cold boot with monitor; details in
+>   `docs/pd-dynamic-pdo.md`.
+> - Full `op9r-7.3.10-bringup-full.patch` was regenerated for **34 commits**
+>   (v7.3.10..v120); display-series patch for **32 commits**
+>   (4f76d7114..v120).  All three were `git apply --check` tested against
+>   clean matching bases (v7.3.10, 4f76d7114, v116 496778648).  Final v120
+>   boot: `/root/boot-v120.img`, SHA-256
+>   `db7feb75…cd2aa`; Image `814a0ee2…f76a`, DTB `b792a134…6544`.
+> - v119 was a temporary userspace `select_usb_power_delivery` service; the
+>   service/script was removed from the device and is not in this patch.
+
 > **v116 addendum (2026-12-24)**: the table and verified notes below are the
-> historical v55 series.  Current state is v116; see `docs/status.md`,
+> historical v55 series.  v116 was the previous baseline (below); see `docs/status.md`,
 > `docs/pd27w-dp4k60.md` and `docs/gnome-coldboot-plane-ownership.md`.
 >
 > - `v116-dp4k60-pd15-27w-nonpd-stock.patch` — **incremental v110 → v116**,
@@ -20,7 +43,7 @@
 >   (v113) and `CHG_EN=0` during transition (v114) do not help.  PM8150B
 >   hardware VBUS error/protection state — not a Linux PDO-selection policy;
 >   exact OVP threshold vs source-side cutoff still needs datasheet/schematic.
-> - **WSL source snapshot**: HEAD `496778648` (tag `v116-baseline`), clean
+> - **v116 WSL source snapshot (historical)**: HEAD `496778648` (tag `v116-baseline`), clean
 >   working tree.  `a41c73733` commits the previously uncommitted v57 audio
 >   work that was already present in the v110/v116 Images; `496778648` commits
 >   the final DTS/PD/charger state.  Both regenerated patch series below end at
@@ -74,12 +97,14 @@ The authoritative working tree is WSL `/home/river/op9r/linux`, branch
 
 Files:
 
-- `op9r-7.3.10-bringup-full.patch` — all 32 commits from upstream v7.3.10 to
-  `496778648` (v116).
+- `op9r-7.3.10-bringup-full.patch` — all 34 commits from upstream v7.3.10 to
+  `809e14fd2` (v120).
 - `op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch` — commits after
-  `4f76d7114` only (30 commits: display, touch, USB3, charging/PD policy,
+  `4f76d7114` only (32 commits: display, touch, USB3, charging/PD policy,
   WiFi/BT, power key, TCPM protocol fixes, Adreno GPU, CPU DVFS, power key DTS,
-  BT debug, v50 exact-605 PHY tuning, DP Alt Mode, audio and v116).
+  BT debug, v50 exact-605 PHY tuning, DP Alt Mode, audio, v116 and v120).
+- `v120-dp-altmode-dynamic-pd.patch` — v116→v120 two-commit incremental
+  (DTS caps-0/caps-1 + TCPM DP SVID policy).
 
 ## Provenance and audit notes
 
