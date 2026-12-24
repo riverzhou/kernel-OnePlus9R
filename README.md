@@ -17,7 +17,7 @@
 
 | 阶段 | # | 驱动模块 / 验收内容 | 当前状态 | 证据 / 缺口 |
 | --- | ---: | --- | --- | --- |
-| 准备阶段 | 0 | boot 显示 mesg，USB 串口 | ✅ 已完成 | 屏幕 `console=tty0` 显示启动日志；`console=ttyGS0` + `g_serial`（Windows `VID:PID 0525:A4A7`）可读 dmesg 并进 root shell |
+| 准备阶段 | 0 | boot 显示 mesg，USB 串口 | 🟡 待回归 | 屏幕 `console=tty0` 启动日志已验证；但 v147 cmdline 只有 `tty0`/`ttyMSM0`，没有早期用过的 `console=ttyGS0`；`g_serial` 虽启用，USB 串口登录未在当前 v147 复测（v17–v20 的 `0525:A4A7` 记录不能直接算当前） |
 | 第一阶段 | 1 | PD 充电（15W / 27W） | ✅ 已完成 | 4K60 显示器场景按 DP SVID 动态退到 5V/3A=15W；纯 PD 充电器 9V/3A=27W；非 PD 5V 输入 2A / 电池快充 1.1A。**不公告 12V/2.25A** |
 | 第一阶段 | 2 | USBHUB（USB 有线网卡、USB3） | 🟡 待回归 | 旧基线实测过 USB2/USB3 枚举与外接 USB 有线网卡；v120 改 `try-power-role=sink` 后 OTG/host NIC 未复测，USB Hub 级联未单独验 |
 | 第一阶段 | 3 | GPU（进 GNOME，支持硬件加速） | ✅ 已完成 | Adreno 650 + Turnip Vulkan；GNOME 51 Wayland 正常；4K60 双屏与冷启动 Mutter 修复已验证 |
@@ -33,17 +33,35 @@
 | 第三阶段 | 13 | 电源键功能（关闭/打开背光和 GPU 显示；无输入 3 分钟自动关闭 GPU 显示和背光） | 🟡 待回归 | 内核 `pm8941_pwrkey`（KEY_POWER）已启用；v55（Phosh 时代）验证过短按亮/熄屏与 180s idle；GNOME 51 下 Phosh helper 已删，当前背光/DPMS、3 分钟自动熄屏、电源键切换未在 v147 重测 |
 | 第三阶段 | 14 | CPU 性能调度优化（充分利用 CPU 性能；可正常现代休眠） | 🟡 部分 | `qcom-cpufreq-hw` policy0/4/7 DVFS 已启用，prime 3.1872GHz OPP 已补；尚无 schedutil/uclamp/热约束的专项调优与基准；现代休眠见 #15 |
 | 第三阶段 | 15 | 现代休眠（电源键可恢复；加软件开关手动打开，不自动休眠） | 🟡 待回归 | v55 内核 s2idle 已验证：RTC 唤醒、用户物理电源键唤醒、`success=1 fail=0`、面板电源轨保留；v147 + GNOME 51 未回归；GNOME 下手动“休眠”开关与 `sleep-inactive-*=nothing` 需重新确认 |
-| 第四阶段 | 16 | 相机（前后拍照、视频） | ⬜ 未开始 | 无 camera sensor/ISP 驱动；应用能打开但不能取景或录像 |
-| 第五阶段 | 17 | modem | ⬜ 未开始 | 无基带/Modem 驱动；ModemManager/Calls 不能蜂窝通话/短信 |
-| 第五阶段 | 18 | GPS | ⬜ 未开始 | 无 GNSS 驱动/数据通路 |
+| 第四阶段 | 16 | 相机（前后拍照、视频） | ⬜ 未开始（后置） | 无 camera sensor/ISP 驱动；应用能打开但不能取景或录像。**按 07:23 要求后置，不在今天目标** |
+| 第五阶段 | 17 | modem | ⬜ 未开始（后置） | 无基带/Modem 驱动；ModemManager/Calls 不能蜂窝通话/短信。**按 07:23 要求后置，不在今天目标** |
+| 第五阶段 | 18 | GPS | ⬜ 未开始（后置） | 无 GNSS 驱动/数据通路。**按 07:23 要求后置，不在今天目标** |
 
-**今日（2026-12-25）保底目标**：第一、二、三阶段（#1–#15）全部完成（准备阶段 #0
-已完成）；第四/五阶段（#16–#18）可选。按上表当前状态：#1–#15 中 **6 项已完成**
-（1、3、4、5、6、9）、**4 项部分/待回归**（2、13、14、15）、
-**5 项未开始**（7、8、10、11、12）——保底还差 9 项，不能声称“一、二、三阶段已完成”
-（连准备阶段 #0 共 7/19 项完成）。
-下一步按 [docs/driver-roadmap.md](docs/driver-roadmap.md) 的验收清单逐项做实机
-复测/实现，并同时更新本表与 [AGENTS.md](AGENTS.md)。
+**今日（2026-12-25 07:23 更新）目标**：相机 / Modem / GPS（#16–#18）**后置，不算今天
+的目标**。今天的目标 = 其余全部（#0–#15）**加上系统优化**（参考 Y700，提高启动速度、
+降低资源开销、静态 C init）。按上表当前状态：#0–#15 中 **6 项已完成**
+（1、3、4、5、6、9）、**5 项部分/待回归**（0、2、13、14、15）、**5 项未开始**
+（7、8、10、11、12）——今天目标还差 10 项。执行顺序与拆解见下方与
+[docs/driver-roadmap.md](docs/driver-roadmap.md)。
+
+### 今日执行顺序（拆解见 roadmap）
+
+1. **S1 静态 C init（本地构建/打包完成，未刷机验证）**：`initramfs/init.c` → static
+   aarch64 `/init`；`scripts/wsl/build-initramfs.sh` 去掉 BusyBox。initramfs v45：
+   **9,755,055 B**（压缩 -776,664 B / -7.4%）、raw **21,412,352 B**
+   （-1,450,496 B）、49 entries、无 busybox；候选 `boot-v148-static-init.img`
+   SHA-256 `dc831c0332658de1e5791d835f848ae57445f54317728d66f58d568465091da3`
+   （仅 ramdisk 与 v147 不同，28,508,160 B）。**未刷写、未启动验证**。
+2. **S2 启动基线 + S3 服务/资源审计**（设备）：`systemd-analyze time/blame/critical-chain`、
+   启用单元、内存/进程基线；按实测裁剪，不照搬 Y700 的 NetworkManager/ADSP 处理。
+3. **#0 USB 串口回归 → #2 USBHUB/USB3/NIC 回归 → #13 电源键/3 分钟熄屏 → #15 s2idle
+   与手动开关 → #14 CPU 调优**（设备）。
+4. **新功能按难度**：#8 蓝牙音乐 → #7 硬件视频解码 → #10 重力感应 → #11 陀螺仪 →
+   #12 光线传感器（只读驱动，不接自动背光）。
+5. **全量回归**：#1 PD、#3 GPU、#4 WiFi、#5 BT、#6 24-bit、#9 4K60、启动时间/资源对比。
+
+完整拆解/验收表见 [docs/driver-roadmap.md](docs/driver-roadmap.md) 的“今日执行队列”，
+系统优化细节与回滚见 [docs/system-optimization.md](docs/system-optimization.md)。
 
 ## 当前状态（v147 回归基线，2026-12-25）
 
@@ -134,7 +152,9 @@
 - [docs/safety.md](docs/safety.md) — 硬件安全最高原则详版。
 - [docs/status.md](docs/status.md) — 时间线、证据、失败记录、回滚。
 - [docs/driver-roadmap.md](docs/driver-roadmap.md) — **驱动模块路线图与当前状态**：
-  用户 2026-12-25 等级顺序、逐项验收缺口与今日保底目标。
+  用户 2026-12-25 等级顺序、逐项验收缺口与今日执行队列。
+- [docs/system-optimization.md](docs/system-optimization.md) — **系统优化 / 静态 C init**：
+  参考 Y700 的启动与资源优化方法、v148 候选、启动基线与回滚。
 - [docs/pd27w-dp4k60.md](docs/pd27w-dp4k60.md) — v111→v116 PD/DP 验证与 12V 根因。
 - [docs/pd-dynamic-pdo.md](docs/pd-dynamic-pdo.md) — **v120 当前方案**：驱动层 DP-aware 动态 PD 与三场景复测。
 - [docs/audio-speaker-v135.md](docs/audio-speaker-v135.md) — **v135 音频**：TFA9874 扬声器 / GNOME 声道测试根因、验证、失败记录、麦克风未解决项。
@@ -211,6 +231,8 @@ wsl.exe -d Ubuntu-26.04 -u root -- bash -lc '
 ## 范围与待办
 
 - 路线图与逐项状态见上表及 [docs/driver-roadmap.md](docs/driver-roadmap.md)。
+- 相机 / Modem / GPS（#16–#18）已按 2026-12-25 07:23 要求**后置，不在今天目标**；
+  今天目标 = #0–#15 + 系统优化（静态 C init、启动速度、资源开销）。
 - 未实现：硬件视频解码、蓝牙音乐（A2DP）、重力感应/陀螺仪/光线传感器、相机、
   Modem 蜂窝通信、GPS；另有 PPS、Warp/私有快充、厂商快充 MCU 协议。
 - **待验证 / 待回归**：USB-C OTG/host NIC（#2，`try-power-role=sink` 后未复测，

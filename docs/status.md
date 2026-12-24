@@ -1,6 +1,34 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-25 07:15（Asia/Shanghai）
+最后更新：2026-12-25 07:30（Asia/Shanghai）
+
+## 本地构建/文档更新（2026-12-25 07:30）：今日执行队列、系统优化、静态 C init 候选
+
+- 用户 07:23 修订：**相机 / Modem / GPS（#16–#18）后置，不作为今天目标**；今天目标
+  = #0–#15 全部达到验收 + 系统优化（参考 Y700：启动速度、资源开销、静态 C init）。
+  README、AGENTS §1.1/§1.2/§7、HANDOFF 与 [docs/driver-roadmap.md](driver-roadmap.md)
+  增加了“今日执行队列”拆解/顺序；系统优化细节见
+  [docs/system-optimization.md](system-optimization.md)。
+- **S1 静态 C init 本地已构建，未刷机、未启动验证**：新增 `initramfs/init.c`
+  （532,328 B static aarch64 ELF；挂 devtmpfs/proc/sysfs/tmpfs → 等 `/dev/sda14`
+  → ext4 `MS_NOATIME` 挂 `/sysroot` → move 伪文件系统 → chroot → exec systemd）；
+  `scripts/wsl/build-initramfs.sh` 改为 `aarch64-linux-gnu-gcc -static -Os -s
+  -Wall -Wextra -Werror`，不再安装 BusyBox。initramfs-v45：
+  **9,755,055 B gz**（v44 10,531,719 B；-776,664 B / -7.4%）、raw 21,412,352 B
+  （-1,450,496 B）、49 entries、无 busybox、firmware 树与 v44 `diff -r` 相同；
+  SHA-256 `5a1ee16fd0aff5e45d19a3388fcfed3cb155acb39781510aeb86559535823018`。
+  候选 `artifacts/bringup-v148/boot-v148-static-init.img`：28,508,160 B，
+  SHA-256 `dc831c0332658de1e5791d835f848ae57445f54317728d66f58d568465091da3`，
+  与 v147 解包对比只有 ramdisk 不同（kernel/DTB/cmdline 相同）。**没有写
+  `/dev/sde11`**；回滚点 `/root/boot-v147.img`。
+- **修正 #0 状态为 🟡 待回归**：从 v147 boot header 读出的 cmdline 只有
+  `console=ttyMSM0,... console=tty0 ...`，不再有早期 v17–v20 的
+  `console=ttyGS0`；`g_serial` 在 config，但 v147 的 USB 串口登录未复测。
+  因此 #0–#15 目前是 6 完成（1、3、4、5、6、9）/ 5 部分或待回归（0、2、13、14、15）/
+  5 未开始（7、8、10、11、12）；今天目标还差 10 项。
+- 本轮只做本地构建/静态检查/文档，**没有新的实机测试**；S2 启动基线（`systemd-analyze`
+  等）与 S3 服务/资源裁剪待设备时先采集后改。Y700 的服务裁剪不能照搬（9R 的
+  NetworkManager/WiFi/PCIe、ADSP 音频必需）。
 
 ## 文档更新（2026-12-25 07:15）：驱动模块路线图表
 
@@ -9,8 +37,8 @@
   [AGENTS.md](../AGENTS.md) §1.1 与 [HANDOFF.md](../HANDOFF.md)。
 - **只整理文档，没有新实机测试**；状态依据下面 v147 已有证据：#1–#15 中 6 项
   完成（1、3、4、5、6、9）、4 项部分/待回归（2、13、14、15）、5 项未开始
-  （7、8、10、11、12）；加上准备阶段 #0 已完成，共 7/19 完成；#16–#18 可选未开始。
-  今日保底尚未达成。
+  （7、8、10、11、12）。**此段是 07:15 的旧文档记录，已被 07:30 段修正**：
+  #0 改为 🟡 待回归，07:23 起 #16–#18 后置，最新统计以上面 07:30 段为准。
 - 本次另修正 README 里仍写 v120 的补丁数量/当前 boot/回滚段。
 
 ## 最新（2026-12-25 07:05）：v147 回归基线（审计后 clean rebuild + 刷写回归）

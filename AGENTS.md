@@ -134,25 +134,30 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   显示器 USB hub 的 `usb1-port1: connect-debounce failed`。不要宣称当前 `dmesg -l
   err,warn` 为 0。
 
-### 1.1 驱动模块路线图（2026-12-25 用户排序，当前 v147 状态）
+### 1.1 驱动模块路线图（2026-12-25 07:23 用户修订，当前 v147 状态）
 
-> **今日（2026-12-25）保底目标**：第一/二/三阶段（#1–#15）全部达到验收
-> （准备阶段 #0 已完成）；第四/五阶段（#16–#18）可选。完整表、证据与验收清单见
-> [README.md](README.md) 与 [docs/driver-roadmap.md](docs/driver-roadmap.md)。
+> **今日（2026-12-25 07:23）目标**：**相机 / Modem / GPS（#16–#18）后置，不算今天
+> 的目标**；今天的目标 = 其余全部（#0–#15）全部达到验收 + 系统优化（参考 Y700，
+> 提高启动速度、降低资源开销、静态 C init）。完整拆解/执行顺序/验收见
+> [README.md](README.md) 的“今日执行顺序”、[docs/driver-roadmap.md](docs/driver-roadmap.md)
+> 的“今日执行队列”与 [docs/system-optimization.md](docs/system-optimization.md)。
 > 状态口径：✅ 当前 v147 实机已验证；🟡 部分 / 待回归（含只在旧基线验证过）；
-> ⬜ 未开始。**没有当前实机证据不得改成 ✅；2026-12-25 这次只更新文档，没有新验证。**
+> ⬜ 未开始。**没有当前实机证据不得改成 ✅；S1 只完成本地构建，未刷机未验证。**
 
 | 阶段 | 完成 | 部分 / 待回归 | 未开始 |
 | --- | --- | --- | --- |
-| 准备阶段 | 0 | — | — |
+| 准备阶段 | — | 0（USB 串口待回归） | — |
 | 第一阶段 | 1、3、4、5（5 仅控制器） | 2（USBHUB/有线网卡/USB3） | — |
 | 第二阶段 | 6（有残余）、9 | — | 7（硬件视频解码）、8（蓝牙音乐） |
 | 第三阶段 | — | 13（电源键/3 分钟熄屏）、14（CPU 调优）、15（现代休眠） | 10（重力感应）、11（陀螺仪）、12（光线传感器） |
-| 第四阶段 | — | — | 16（相机） |
-| 第五阶段 | — | — | 17（modem）、18（GPS） |
+| 第四阶段 | — | — | 16（相机，后置） |
+| 第五阶段 | — | — | 17（modem，后置）、18（GPS，后置） |
 
-逐项缺口（保底范围内）：
+逐项缺口（今日目标范围内）：
 
+- #0：屏幕 `console=tty0` 日志已验证；但 v147 cmdline 只有 tty0/ttyMSM0，
+  **没有**早期 v17–v20 用过的 `console=ttyGS0`；`g_serial` 虽在 config，USB 串口
+  登录未在 v147 复测，不能继续标 ✅。
 - #2：旧基线测过 USB3 枚举 + 外接有线网卡；v120 改 `try-power-role=sink` 后
   OTG/host NIC 未复测，USB Hub 级联未单独验。
 - #7 硬件视频解码、#8 蓝牙音乐、#10 重力感应、#11 陀螺仪、#12 光线传感器：
@@ -165,13 +170,40 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 - #15 现代休眠：v55 的 s2idle（RTC + 物理电源键唤醒、success=1/fail=0）是旧
   基线；v147 + GNOME 51 未回归，GNOME 下手动“休眠”开关与不自动 suspend 的
   设置也未重新确认。
-- #16–#18 相机/Modem/GPS 是可选，均未开始；应用能打开 ≠ 硬件可用。
-- 当前统计：#1–#15 中 6 项完成（1、3、4、5、6、9）、4 项部分/待回归（2、13、
-  14、15）、5 项未开始（7、8、10、11、12）；加上 #0 共 7/19 完成；
-  **保底尚未达成**。
+- #16–#18 相机/Modem/GPS 按 07:23 要求**后置，不在今天目标**，均未开始；
+  应用能打开 ≠ 硬件可用。
+- 当前统计：#0–#15 中 6 项完成（1、3、4、5、6、9）、5 项部分/待回归（0、2、13、
+  14、15）、5 项未开始（7、8、10、11、12）；今天目标还差 10 项。
 - 注意：`rootfs/overlay/` 仍保留 Phosh 时代的 `op9r-screen-toggle.*` 与
   `op9r-power-policy.*`（设备上 screen-toggle 已删）；不要把它当作当前 GNOME 51
   已部署/已验证的策略，也不要重装 Phosh helper。
+
+### 1.2 系统优化与静态 C init（2026-12-25，仅本地构建，未刷机未验证）
+
+- 用户要求参考 Y700 系统优化：提高启动速度、降低资源开销、用静态 C 的 init。
+  参考 [D:/GitHub/Y700/docs/boot-optimization.md](D:/GitHub/Y700/docs/boot-optimization.md)
+  与 Y700 `kernel/initramfs/init.c` 的**结构**；9R 设备名/挂载选项用本工程证据。
+- **S1 已本地完成**：`initramfs/init.c` 编译成 532,328 B static aarch64 `/init`
+  （无 INTERP，无 glibc 动态依赖），替换 BusyBox + shell。它挂 devtmpfs/proc/sysfs/
+  tmpfs `/run` → 等 `/dev/sda14` → ext4 `MS_NOATIME` 挂 `/sysroot` → 移伪文件系统
+  → `chroot` → `execve("/usr/lib/systemd/systemd")`；不等待 USB/网络、不写块设备。
+  `scripts/wsl/build-initramfs.sh` 已改为用 `aarch64-linux-gnu-gcc -static -Os -s
+  -Wall -Wextra -Werror` 编译，不再安装 BusyBox；默认把 `artifacts/initramfs-firmware`
+  （若有）与 tracked `rootfs/overlay/usr/lib/firmware` 合并，**不要删 ADSP/WiFi/BT/
+  GPU/tfa98xx 固件**。
+- 产物：initramfs-v45 **9,755,055 B**（v44 10,531,719 B；-776,664 B / -7.4%），
+  raw 21,412,352 B（-1,450,496 B），49 entries，无 busybox，firmware 树与 v44
+  逐字节相同；SHA `5a1ee16fd0aff5e45d19a3388fcfed3cb155acb39781510aeb86559535823018`。
+  候选 boot `artifacts/bringup-v148/boot-v148-static-init.img`：28,508,160 B，
+  SHA-256 `dc831c0332658de1e5791d835f848ae57445f54317728d66f58d568465091da3`，
+  与 v147 相比**只有 ramdisk 不同**（kernel/DTB/cmdline 相同）。
+- **未写入 `/dev/sde11`、未启动该候选**。真机验证前必须按 §5 告知目标分区/SHA/风险/
+  回滚并取得当次授权；回滚 `/root/boot-v147.img`（`cda67f0e…`）。检查清单与
+  Y700 方法对照见 [docs/system-optimization.md](docs/system-optimization.md)。
+- **待设备**：S2 采集 `systemd-analyze time/blame/critical-chain graphical.target`、
+  启用单元、内存/进程基线；S3 才按实测裁剪。Y700 的 wait-online/服务/GNOME 裁剪
+  不能盲抄：9R 用 NetworkManager 管 WiFi/有线，ADSP（音频）与 PCIe（WiFi）必需，
+  `clk_ignore_unused` 等已在 v48b 移除，`OSM_L3=y`/`LOGO=n` 早已完成。
 
 ## 2. 首先阅读
 
@@ -194,8 +226,10 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
    修正 stale config/DTS 快照、config 注释/重复 symbol、Windows CRLF 破坏 patch、hash；
    `git am --keep-cr` 复现证据与边界。
 13. [docs/v147-regression-baseline.md](docs/v147-regression-baseline.md) — **v147 回归基线**：
-   clean rebuild、boot `cda67f0e…`、直连/PipeWire/S16回退/听感回归结果。
-14. [HANDOFF.md](HANDOFF.md) — **新会话交接**（当前基线、设备/代码状态、命令、坑、未完成项）。
+    clean rebuild、boot `cda67f0e…`、直连/PipeWire/S16回退/听感回归结果。
+14. [docs/system-optimization.md](docs/system-optimization.md) — **系统优化 / 静态 C init**：
+    Y700 方法对照、v148 候选、启动基线与回滚。
+15. [HANDOFF.md](HANDOFF.md) — **新会话交接**（当前基线、设备/代码状态、命令、坑、未完成项）。
 
 ## 3. 参考工程与本地路径
 
@@ -260,13 +294,16 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 - 每次硬件/用户态修复后更新：`docs/status.md`（最新段 + 历史标注）、`README.md` 当前状态、
   本文件（若事实/约束变了）、`patches/README.md` 与相关专项文档。
 - 重要失败/风险/参数冲突立即记录；不要用“应该/maybe”掩盖未验证。当前未验证项：
-  USB-C OTG/host NIC（#2，try-power-role=sink 后未复测）、GNOME 51 下电源键/
+  #0 USB 串口（v147 cmdline 无 console=ttyGS0）、USB-C OTG/host NIC（#2，
+  try-power-role=sink 后未复测）、GNOME 51 下电源键/
   3 分钟熄屏（#13）、CPU 性能调优（#14）、v147 + GNOME 51 的 s2idle（#15）、
   12V 硬件错误位精确阈值/原理图验证、长时间高负载供电、麦克风录音开头的
   ~6–8ms 满幅启动瞬态、蓝牙音频/通话；#7 硬件视频解码、#10–#12 传感器、
   #16–#18 相机/Modem/GPS 未开始；v146只测48k/24-bit，未测其它采样率或32-bit
   在正常PipeWire路径。耳机/外接音频无可用硬件（用户确认无 USB-C 耳机/转接头）；
   听筒=上方扬声器。逐项见 §1.1 和 [docs/driver-roadmap.md](docs/driver-roadmap.md)。
+  系统优化的 S1 静态 C init 只做过本地构建/静态检查，**候选 boot 未刷机、未启动**，
+  不能写成已验证；启动时间/服务裁剪（S2/S3）尚无当前 GNOME 51 基线。
 - 提交前 `git status`/`git diff --check`，确保无凭据、设备序列号、私人 IP、SSH 端口、MAC 等
   隐私数据误入；参考仓库许可证/来源保留。提交说明写清版本 hash、变量、证据和回滚。
 - 当前工作区（Windows 仓库）的重要提交：`c46797a`（v111 文档/补丁/Mutter）、
@@ -352,3 +389,11 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
     #7 视频解码、#8 蓝牙音乐、#10–#12 传感器、#16–#18 相机/Modem/GPS 均未开始；
     桌面 app 能打开不等于硬件驱动可用。逐项缺口见 §1.1 与
     [docs/driver-roadmap.md](docs/driver-roadmap.md)。
+19. **Y700 的系统优化不能照搬**：9R 的 NetworkManager 管 WiFi/有线，ADSP（音频）和
+    PCIe（WiFi）必需，GPU/BT 固件同样在 switch_root 前被请求；不能照 Y700 关
+    adsp/cdsp/slpi/pcie 或 NetworkManager。9R 已完成 `OSM_L3=y`（v40）、
+    `LOGO=n`（v42）、去掉 `clk_ignore_unused` 等（v48b）；wait-online 虽在
+    rootfs finalize 脚本里 disable，仍需设备读回确认。先采集 `systemd-analyze`
+    与内存基线再裁服务；`loginctl enable-linger` 对 9R（GDM 手动登录）不能盲抄。
+    **#0 不能凭 v17–v20 的 USB 串口记录继续标 ✅**：v31 起 cmdline 已没有
+    `console=ttyGS0`，v147 需要实测 `/dev/ttyGS0`/getty 后才能改回 ✅。

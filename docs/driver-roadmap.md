@@ -2,9 +2,12 @@
 
 本页依据用户 2026-12-25 给出的“驱动模块等级顺序”整理，是驱动模块路线图和
 当前状态的详细底稿；[README.md](../README.md) 的同名表格与此同步。
-**本次只做文档整理，没有新增实机测试。** 状态依据 v147 回归基线的既有实测证据
-（[docs/status.md](status.md) 最新段及各专项文档），不能把旧基线证据当作
-当前 v147 已经复测。
+**07:23 用户修订：相机 / Modem / GPS（#16–#18）后置，不作为今天的目标；其余
+（#0–#15）全部列入今天目标，并加上系统优化（参考 Y700：提高启动速度、降低资源
+开销、静态 C init）。**
+本轮只新增了静态 C init 的本地构建与文档，**没有新增实机测试**。状态依据
+v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段及各专项文档），
+不能把旧基线证据当作当前 v147 已经复测。
 
 状态口径：
 
@@ -13,19 +16,21 @@
   当前 v147 + GNOME 51 尚未回归。
 - **⬜ 未开始**：没有驱动/代码/配置，或有界面但不能实际使用硬件。
 
-## 今日（2026-12-25）目标与统计
+## 今日（2026-12-25 07:23 修订）目标与统计
 
-- **保底目标**：第一、二、三阶段（#1–#15）全部达到验收；准备阶段 #0 已完成，
-  作为前提。
-- **可选目标**：第四阶段（#16 相机）、第五阶段（#17 modem、#18 GPS）。
-- 当前 v147 的状态：**#1–#15 共 15 项中 6 项已完成（1、3、4、5、6、9）、
-  4 项部分/待回归（2、13、14、15）、5 项未开始（7、8、10、11、12）**；
-  加上准备阶段 #0 已完成，全部 19 项为 7 完成 / 4 部分 / 8 未开始。
-  因此**现在还不能声称“第一、二、三阶段已完成”**。
+- **今日目标**：准备阶段 #0 + 第一、二、三阶段（#1–#15）全部达到验收，并完成
+  系统优化（参考 Y700：提高启动速度、降低资源开销、静态 C init）。
+  #16–#18 按用户要求**后置，不在今天目标里**（不是“今天可选”）。
+- **当前 v147 状态**：**#0–#15 共 16 项中 6 项已完成（1、3、4、5、6、9）、
+  5 项部分/待回归（0、2、13、14、15）、5 项未开始（7、8、10、11、12）**；
+  #16–#18 后置。今天目标还差 10 项，**不能声称已经完成**。
+- **系统优化（横切任务）**：S1 静态 C init 已本地构建/打包（未刷机、未验证）；
+  S2 启动基线与 S3 服务/资源审计待设备。详见
+  [docs/system-optimization.md](system-optimization.md)。
 
 | 阶段 | # | 驱动模块 / 验收内容 | 当前状态 | 证据 / 缺口 |
 | --- | ---: | --- | --- | --- |
-| 准备阶段 | 0 | boot 显示 mesg，USB 串口 | ✅ 已完成 | 屏幕 `console=tty0` 显示启动日志；`console=ttyGS0` + `g_serial`（Windows `VID:PID 0525:A4A7`）可读 dmesg 并进 root shell |
+| 准备阶段 | 0 | boot 显示 mesg，USB 串口 | 🟡 待回归 | 屏幕 `console=tty0` 启动日志已验证；但 v147 cmdline 只有 `tty0`/`ttyMSM0`，没有早期用过的 `console=ttyGS0`；`g_serial` 虽启用，USB 串口登录未在当前 v147 复测（v17–v20 的 `0525:A4A7` 记录不能直接算当前） |
 | 第一阶段 | 1 | PD 充电（15W / 27W） | ✅ 已完成 | 4K60 显示器场景按 DP SVID 动态退到 5V/3A=15W；纯 PD 充电器 9V/3A=27W；非 PD 5V 输入 2A / 电池快充 1.1A。**不公告 12V/2.25A** |
 | 第一阶段 | 2 | USBHUB（USB 有线网卡、USB3） | 🟡 待回归 | 旧基线实测过 USB2/USB3 枚举与外接 USB 有线网卡；v120 改 `try-power-role=sink` 后 OTG/host NIC 未复测，USB Hub 级联未单独验 |
 | 第一阶段 | 3 | GPU（进 GNOME，支持硬件加速） | ✅ 已完成 | Adreno 650 + Turnip Vulkan；GNOME 51 Wayland 正常；4K60 双屏与冷启动 Mutter 修复已验证 |
@@ -41,11 +46,37 @@
 | 第三阶段 | 13 | 电源键功能（关闭/打开背光和 GPU 显示；无输入 3 分钟自动关闭 GPU 显示和背光） | 🟡 待回归 | 内核 `pm8941_pwrkey`（KEY_POWER）已启用；v55（Phosh 时代）验证过短按亮/熄屏与 180s idle；GNOME 51 下 Phosh helper 已删，当前背光/DPMS、3 分钟自动熄屏、电源键切换未在 v147 重测 |
 | 第三阶段 | 14 | CPU 性能调度优化（充分利用 CPU 性能；可正常现代休眠） | 🟡 部分 | `qcom-cpufreq-hw` policy0/4/7 DVFS 已启用，prime 3.1872GHz OPP 已补；尚无 schedutil/uclamp/热约束的专项调优与基准；现代休眠见 #15 |
 | 第三阶段 | 15 | 现代休眠（电源键可恢复；加软件开关手动打开，不自动休眠） | 🟡 待回归 | v55 内核 s2idle 已验证：RTC 唤醒、用户物理电源键唤醒、`success=1 fail=0`、面板电源轨保留；v147 + GNOME 51 未回归；GNOME 下手动“休眠”开关与 `sleep-inactive-*=nothing` 需重新确认 |
-| 第四阶段 | 16 | 相机（前后拍照、视频） | ⬜ 未开始 | 无 camera sensor/ISP 驱动；应用能打开但不能取景或录像 |
-| 第五阶段 | 17 | modem | ⬜ 未开始 | 无基带/Modem 驱动；ModemManager/Calls 不能蜂窝通话/短信 |
-| 第五阶段 | 18 | GPS | ⬜ 未开始 | 无 GNSS 驱动/数据通路 |
+| 第四阶段 | 16 | 相机（前后拍照、视频） | ⬜ 未开始（后置） | 无 camera sensor/ISP 驱动；应用能打开但不能取景或录像。**按 07:23 要求后置，不在今天目标** |
+| 第五阶段 | 17 | modem | ⬜ 未开始（后置） | 无基带/Modem 驱动；ModemManager/Calls 不能蜂窝通话/短信。**按 07:23 要求后置，不在今天目标** |
+| 第五阶段 | 18 | GPS | ⬜ 未开始（后置） | 无 GNSS 驱动/数据通路。**按 07:23 要求后置，不在今天目标** |
 
-## 保底范围内的缺口与下一轮验收
+## 今日执行队列（2026-12-25 07:23 修订，按执行顺序）
+
+顺序按依赖/风险排，不按原编号。`S*` 是横切的系统优化任务，其余编号与上表一致。
+状态中的“本地已完成”仅指构建/打包与静态检查，**不等于真机验收**。
+
+| 顺序 | 项 | 拆解（子任务） | 通过标准 / 证据 | 当前状态 |
+| ---: | --- | --- | --- | --- |
+| 1 | S1 静态 C init | 写 `initramfs/init.c`（static aarch64）→ 改 `scripts/wsl/build-initramfs.sh` 去掉 BusyBox → 对比 v44/v45 体积与内容 → 重打 v148 候选 boot | ELF static 无 INTERP；initramfs 无 busybox；候选仅 ramdisk 与 v147 不同；文件/哈希记录在 `docs/system-optimization.md` | **本地构建/打包完成，未刷机未验证** |
+| 2 | S2 启动基线 | v147 上取 `systemd-analyze time/blame/critical-chain graphical.target`、`systemctl --failed`、启用单元、`free -m`/进程 top；保存日志（可用只读 `scripts/collect-boot-baseline.sh`） | 有 before/after 可比的真实数字；GNOME 51 基线 | 待设备 |
+| 3 | S3 服务/资源裁剪 | 对照 Y700 清单逐项核 9R：wait-online、user-sessions ordering、无用服务/autostart、GNOME 扩展；**不得裁掉 NM/ADSP/PCIe**；记录每项回滚 | 启动更快、资源更低；WiFi/音频/4K/GNOME 无回归 | 待设备（依赖 S2） |
+| 4 | #0 屏幕日志 / USB 串口 | 确认 `console=tty0`；检查 `/dev/ttyGS0`、serial-getty、g_serial、USB ACM；当前 v147 cmdline 无 console=ttyGS0 | 串口能读日志/登录才标 ✅ | 待回归（准备阶段 🟡） |
+| 5 | #2 USBHUB / USB3 / 有线网卡 | 接 USB-C Hub + 有线网卡 + USB3 存储；读 typec roles/CHG_EN/`lsusb -t`/NM DHCP | v147 上实测通过；host+source 时 CHG_EN=0 | 待设备回归 |
+| 6 | #13 电源键 / 3 分钟熄屏 | GNOME 51 下重做短按亮/熄、180s idle 熄背光+显示/DPMS、触摸/电源键恢复；记录 `bl_power`/DPMS；不自动 suspend | 用户目视 + sysfs/journal 证据 | 待设备 |
+| 7 | #15 现代休眠 | 重跑 `systemctl suspend`（s2idle）+ 物理电源键唤醒 + `suspend_stats`；GNOME 手动 Sleep 入口与 sleep-inactive 关闭；resume 后显示/音频/WiFi | 进入/退出日志、success/fail、恢复后功能 | 待设备 |
+| 8 | #14 CPU 性能调度 | 读 governor/OPP/热状态；评估 schedutil/uclamp；跑性能+热+长时负载并与 s2idle 组合回归 | 性能数字、无热/休眠回归；不关温控 | 部分（仅 DVFS 可用） |
+| 9 | #8 蓝牙音乐 | BlueZ 配对 → WirePlumber/PipeWire A2DP sink → 播放测试（需要蓝牙音频设备） | A2DP 在耳机/音箱实际出声 | 未开始 |
+| 10 | #7 硬件视频解码 | 本机 605 Venus 固件/资源审计 → DTS remoteproc → V4L2 解码器 → 解码测试 | v4l2-ctl/ffmpeg 硬解实际帧、CPU 占用下降 | 未开始 |
+| 11 | #10 重力感应 / 自动旋转 | 传感器驱动/IIO → 读 x/y/z → GNOME/iio-sensor-proxy 自动旋转 | 多方向重力方向一致，旋转正确 | 未开始 |
+| 12 | #11 陀螺仪 | 同一传感器栈，角速度数据/融合 | IIO 读数/应用 | 未开始 |
+| 13 | #12 光线传感器 | 只做 ALS 驱动与只读接口；**不接自动背光** | 可读 ALS 值，backlight 不被自动改 | 未开始 |
+| 14 | 全量回归 | #1 PD、#3 GPU、#4 WiFi、#5 BT、#6 24-bit、#9 4K60、#14/#15、启动时间/内存对比 | 关键功能全通过；记录新基线 | 待执行 |
+
+说明：#16–#18（相机/Modem/GPS）已从今天的队列和后置项中移除；不要再把它们列入
+今日目标。此表是“全部做完”的执行拆解；截至本次提交，只有 S1 的本地构建完成，
+其余需要设备入口或新的驱动工作，不能把计划当成已完成。
+
+## 今日目标范围内的缺口与下一轮验收
 
 ### #2 USBHUB（USB 有线网卡、USB3）— 待回归
 
@@ -110,11 +141,12 @@
   协处理器（SLPI 等）启用证据。光线传感器要求“先实现驱动但不自动调整背光”：
   先有可读的驱动数据，**不要**接自动背光。
 
-### #16–#18 相机、Modem、GPS — 可选，均未开始
+### #16–#18 相机、Modem、GPS — 后置，不在今天目标，均未开始
 
 - 相机只有应用可打开，没有 camera sensor/ISP 驱动；ModemManager/Calls 可存在但
   没有基带/Modem 驱动；GPS 没有 GNSS 驱动或数据通路。桌面应用能打开不等于硬件
-  可用。保底完成前不要为这三项分散优先级。
+  可用。按用户 2026-12-25 07:23 的要求，这三项**后置**，不作为今天的目标；
+  今天不为此分散优先级。
 
 ## 已通过项的边界（不能夸大）
 
@@ -137,3 +169,5 @@
    §1.1、本页，以及在 [docs/status.md](status.md) 记录新的实测证据与 boot hash。
 3. 硬件安全红线不变：不写新的电压/电流/时钟/PLL/GPIO/时序/背光参数；
    不在未授权情况下刷写；`rootfs/overlay/` 的 Phosh 时代电源策略不要装回 GNOME。
+4. 系统优化（S1–S3）的状态在 [docs/system-optimization.md](system-optimization.md)
+   维护；本次 S1 仅本地构建，**未刷机/未验证**，不要写成已生效。

@@ -7,9 +7,11 @@
 
 > **驱动模块路线图（2026-12-25）**：用户排序与当前状态表在
 > [README.md](README.md) 与 [docs/driver-roadmap.md](docs/driver-roadmap.md)，另有
-> [AGENTS.md](AGENTS.md) §1.1。今日保底 = 第一/二/三阶段（#1–#15），准备阶段 #0
-> 已完成；按 #1–#15 现状 6 完成 / 4 部分或待回归 / 5 未开始（含 #0 共 7/19 完成），
-> **尚未达成**。这次只整理文档，没有新实机验证。
+> [AGENTS.md](AGENTS.md) §1.1。**07:23 用户修订**：相机/Modem/GPS（#16–#18）后置，
+> 不算今天目标；今天目标 = #0–#15 全部 + 系统优化（参考 Y700：启动速度、资源开销、
+> 静态 C init）。v147 现状（#0–#15）：6 完成 / 5 部分或待回归 / 5 未开始；
+> **尚未达成**。可执行拆解/顺序见 [docs/driver-roadmap.md](docs/driver-roadmap.md)
+> “今日执行队列”，系统优化见 [docs/system-optimization.md](docs/system-optimization.md)。
 
 ## 1. 当前状态（设备 + 代码）
 
@@ -107,6 +109,18 @@
     #10–#12 重力/陀螺仪/光线传感器、#16–#18 相机/Modem/GPS 均未开始。
     v55 的 Phosh 时代证据不能直接算当前完成；`rootfs/overlay/` 里还有 Phosh
     时代电源策略文件（设备上 screen-toggle 已删），不要再启用 Phosh helper。
+11. **#0 USB 串口要在 v147 复测**：从 v147 boot header 读到的 cmdline 是
+    `console=ttyMSM0,... console=tty0 earlycon=... ... logo.nologo ...`，**没有**
+    早期 v17–v20 的 `console=ttyGS0`。`g_serial` 仍在 config，但没有当前 v147
+    的 `/dev/ttyGS0`/getty/串口登录证据，所以 #0 已改为 🟡 待回归。
+12. **系统优化 S1 静态 C init 候选（本地，未刷机未验证）**：`initramfs/init.c`
+    → static aarch64 `/init` 532,328 B，替换 BusyBox；initramfs-v45 9,755,055 B
+    （-776,664 B / -7.4%），firmware 树与 v44 相同；候选
+    `artifacts/bringup-v148/boot-v148-static-init.img`
+    SHA-256 `dc831c0332658de1e5791d835f848ae57445f54317728d66f58d568465091da3`
+    只改 ramdisk。待授权后写 `/dev/sde11`，回滚 `/root/boot-v147.img`；详见
+    [docs/system-optimization.md](docs/system-optimization.md)。启动基线（S2）与
+    服务/资源裁剪（S3）需要设备后先测 `systemd-analyze`，不要盲抄 Y700。
 
 ## 4. 构建 / 刷写 / 回归命令与路径
 
