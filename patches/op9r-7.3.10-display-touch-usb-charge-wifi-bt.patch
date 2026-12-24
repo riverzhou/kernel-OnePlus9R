@@ -1,7 +1,7 @@
 From 5b00df775c04df08784b3813e2de9998627c114a Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 00:05:42 +0800
-Subject: [PATCH 01/33] arm64: dts: qcom: lemonades: add MSM display, S3908
+Subject: [PATCH 01/34] arm64: dts: qcom: lemonades: add MSM display, S3908
  touch and USB3 host
 
 Adapt the display/touch patches from minhtritt1996/lemonades-linux (panel-samsung-amb655x, Synaptics S3908, DSI clock guard, optional GPU regulators, DPU LMS selection) to Linux 7.3.10. Board supplies, reset/IRQ, pinctrl and PDO/current limits come from the exact LE2100_14.0.0.605 CN01 DTB and OnePlusOSS 605 source. Remove simple-framebuffer and build MSM DRM/DSI with PM8150B TCPM, USB3 QMP PHY, VBUS regulator and common USB NIC drivers. Kernel logo is disabled.
@@ -1722,7 +1722,7 @@ index 000000000..48fdb2958
 From 7d04ceb1688b4781f1912029cc23b4adb8f76f19 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 01:10:28 +0800
-Subject: [PATCH 02/33] arm64: dts: qcom: lemonades: add safe charging, QCA6390
+Subject: [PATCH 02/34] arm64: dts: qcom: lemonades: add safe charging, QCA6390
  WiFi and Bluetooth
 
 Charging: expose BQ27541 on i2c16 and MP2650 CHG_EN gate on i2c5. The community MP2650 driver is extended with DWC3 role-switch gating (only USB_ROLE_DEVICE/sink may charge) and 95% start / 100% end; CC/CV/EOC/recharge remain in charger hardware. No charge voltage/current registers are written.
@@ -2534,7 +2534,7 @@ index 000000000..5a4023583
 From d86f072ff3e400f27ce53ad4cf8ffddf16a62db2 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 02:36:46 +0800
-Subject: [PATCH 03/33] arm64: dts: qcom: lemonades: enable PM8150 power key
+Subject: [PATCH 03/34] arm64: dts: qcom: lemonades: enable PM8150 power key
 
 Enable the mainline pm8941-pwrkey child of PM8150 PON (KEY_POWER). Build in qcom-pon and pwrkey so the weakey input device exists; tested: pressing the physical power button wakes a DPMS-blanked screen. No electrical setting is changed.
 ---
@@ -2580,7 +2580,7 @@ index 4d7a9024f..7141e5576 100644
 From acdf040e1e1ac2d93c408f48e474f164ebd80657 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 02:36:47 +0800
-Subject: [PATCH 04/33] power: supply: mp2650: apply official 605 PD input and
+Subject: [PATCH 04/34] power: supply: mp2650: apply official 605 PD input and
  fast-charge limits
 
 On the 9R the MP2650 stays at bootloader defaults REG00/REG0F=1.5A and REG02=0.3A, unlike Y700 whose SMB5 policy sets ICL/FCC from PD contract. Add a 5s policy: only with USB_ROLE_DEVICE, TCPM online, a PD contract (USB_TYPE), and BQ27541 at 16..45C, set REG00/REG0F to min(3A, CURRENT_MAX) and REG02 to the official qcom,pd_temp_normal_fastchg_current_ma=3A. Else restore probe-time boot defaults. Values derive from exact LE2100 605 kona-mtp.dtsi; float voltage is not written. Tested: 9V/3A PD, regs 0x3C/0x3C/0x3C, BQ Charging positive current.
@@ -2862,7 +2862,7 @@ index 5a4023583..8d908afc5 100644
 From 3a6b6fe9144c79c07d4ba7ae22acf2d4e8674ae0 Mon Sep 17 00:00:00 2001
 From: Jiekai He <i@seaslug.moe>
 Date: Mon, 14 Dec 2026 06:05:04 +0800
-Subject: [PATCH 05/33] usb: typec: qcom-pmic-typec: write TYPEC_MODE_CFG and
+Subject: [PATCH 05/34] usb: typec: qcom-pmic-typec: write TYPEC_MODE_CFG and
  hold CCOUT on set_cc
 
 qcom_pmic_typec_port_set_cc() computes EN_SRC_ONLY / EN_SNK_ONLY but
@@ -3021,7 +3021,7 @@ index d3523435f..08ab1e547 100644
 From 03481605e9fc1a4ee6d35782e843b435fb22c6f4 Mon Sep 17 00:00:00 2001
 From: Jiekai He <i@seaslug.moe>
 Date: Mon, 14 Dec 2026 06:05:05 +0800
-Subject: [PATCH 06/33] usb: typec: qcom-pmic-typec: fix Hard Reset frame type,
+Subject: [PATCH 06/34] usb: typec: qcom-pmic-typec: fix Hard Reset frame type,
  SIG_TX completion, and RX restart
 
 Fix three defects in qcom_pmic_typec_pdphy:
@@ -3154,7 +3154,7 @@ index 926fa017e..818768882 100644
 From 400889e7318954344fb46efa0924a0e59cce6de7 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 02:58:53 +0800
-Subject: [PATCH 07/33] arm64: dts: qcom: lemonades: enable Adreno 650 GPU and
+Subject: [PATCH 07/34] arm64: dts: qcom: lemonades: enable Adreno 650 GPU and
  a650 zap firmware
 
 ---
@@ -3197,7 +3197,7 @@ index 3a72510b5..d01d80c41 100644
 From 962e1c78bef8dc8e4e44f04db002c735edb077f7 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:20:47 +0800
-Subject: [PATCH 08/33] arm64: dts: qcom: lemonades: document 9R-signed a650
+Subject: [PATCH 08/34] arm64: dts: qcom: lemonades: document 9R-signed a650
  zap provenance
 
 ---
@@ -3234,7 +3234,7 @@ index d01d80c41..d4a35806f 100644
 From 2e32898915dc02a4f8bfe24fd911044bea8b63f8 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:20:47 +0800
-Subject: [PATCH 09/33] arm64: configs: lemonades: enable QCOM OSM L3
+Subject: [PATCH 09/34] arm64: configs: lemonades: enable QCOM OSM L3
  interconnect
 
 The OSM L3 driver was =m and not loaded; the 18590000.interconnect consumer was missing, so qcom-cpufreq-hw stayed deferred forever (Failed to find icc paths). Build it in to enable CPU DVFS and clear that deferred probe.
@@ -3259,7 +3259,7 @@ index 7141e5576..e9753f600 100644
 From fa5ca531ffbba5a6becf9e4d3ef97d8b05abc646 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:20:48 +0800
-Subject: [PATCH 10/33] Bluetooth: hci_qca: demote benign late IBS wake-ack to
+Subject: [PATCH 10/34] Bluetooth: hci_qca: demote benign late IBS wake-ack to
  debug
 
 The QCA6390 occasionally emits a stale HCI_IBS_WAKE_ACK after reaching TX_ASLEEP. It is harmless (BT scans/connects work), but BT_ERR at each boot looks like a failure. Keep the state and real wake timeout errors intact; only this late-ACK case is BT_DBG.
@@ -3291,7 +3291,7 @@ index fda05b040..67ee58ff4 100644
 From 3a346ecf696e4e32fc908f4e5324780772587f27 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:24:28 +0800
-Subject: [PATCH 11/33] arm64: dts: qcom: lemonades: add SM8250-AC 3.1872GHz
+Subject: [PATCH 11/34] arm64: dts: qcom: lemonades: add SM8250-AC 3.1872GHz
  Prime OPP
 
 The hardware LUT on this SD870/SM8250-AC reports 3187200 kHz, but upstream sm8250.dtsi stops at cpu7_opp21/3.0912GHz, so qcom-cpufreq-hw logs Voltage update failed and marks the top OPP invalid. Add cpu7_opp22 with the same 8368000/51609600 peak-bandwidth tuple used by the other SM8250-AC K40S and Y700 trees.
@@ -3328,7 +3328,7 @@ index d4a35806f..2bf64eef7 100644
 From 8ef553fbd2d7136a74f513b4dca8f15135a15169 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:45:33 +0800
-Subject: [PATCH 12/33] fix: avoid bootloader logo corruption and DSI clock
+Subject: [PATCH 12/34] fix: avoid bootloader logo corruption and DSI clock
  warnings (K40S-proven display fixes)
 
 Adapt K40S final display fixes to 9R: in dispcc-sm8250 probe, before any PLL writes assert the panel reset through TLMM SOUTH tile GPIO75 (of_iomap index 1, 0x4b004, out_bit 1; pinctrl-sm8250 table), because the bootloader logo is still scanning. Do not parent-enable an unprepared orphan in clk_core_reparent_orphans_nolock (eliminates DSI PLL lock WARN stack). Use fresh zeroed MSM_BO_SCANOUT|MSM_BO_WC fbdev GEM, not stale MSM_BO_STOLEN memory. K40S values are not copied: only behavior; reset pin is 9R GPIO75.
@@ -3474,7 +3474,7 @@ index dd6d6c507..b2d7f48b2 100644
 From acf4d7083646b037422bb3bc62ebe6b56ae9c04e Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:52:16 +0800
-Subject: [PATCH 13/33] arm64: configs: lemonades: build FUSE in (=y)
+Subject: [PATCH 13/34] arm64: configs: lemonades: build FUSE in (=y)
 
 FUSE was =m but the no-modules bring-up kernel has no modules installed, so /dev/fuse and the document portal failed (no file picker/portal documents). Build CONFIG_FUSE_FS=y so xdg-document-portal can mount its FUSE portal.
 ---
@@ -3498,7 +3498,7 @@ index e9753f600..f3f5f2ea1 100644
 From de181606e702c8259c6e25d46d63b2ab81d94067 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 04:00:47 +0800
-Subject: [PATCH 14/33] fix: align safe 605 hardware parameters and panel mode
+Subject: [PATCH 14/34] fix: align safe 605 hardware parameters and panel mode
  selector (remediation stage 1)
 
 Apply Stage 1 evidence-backed 605 alignment: MP2650 current clamp (no invented 500mA floor or 3A fallback; CHG_EN inhibited for unknown/<500mA contract), drop PCIe vddpe-3v3 L11 consumption, source PDO 5V/1.5A + SUSPEND, op-sink 15W, BT_EN drive2/pull-down, UART6 official pinctrl, I2C5 400kHz, touch reset output-low, panel connector assignment + NULL crtc guard, Landlock=y for localsearch, stale comments. Kernel boot fixes earlier v42/v43 stay.
@@ -5632,7 +5632,7 @@ index 8d908afc5..5c9766b18 100644
 From e11b44d4dc07d0500dda19dc68be424bbb9ce28c Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 04:06:19 +0800
-Subject: [PATCH 15/33] fix: use stock 120Hz panel timing and normal backlight
+Subject: [PATCH 15/34] fix: use stock 120Hz panel timing and normal backlight
  range (remediation stage 2)
 
 Per exact 605: 120Hz vfront 4/vsync 2404/2408/vtotal 2416/clock 342105 kHz; normal backlight max 2047 (default 360); trailing 53 20 + 110ms only in 60Hz branch; log computed vrefresh to prove connector assignment. Connector fix from stage 1 lets on() choose the 120Hz 0x60 0x10 command.
@@ -5718,7 +5718,7 @@ index 0afa2b04c..807d34f65 100644
 From 037134e1c30a28f18d6c21c64a13bda252d67e95 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 04:11:21 +0800
-Subject: [PATCH 16/33] fix: align panel power rails/sequence and USB3 QMP L18
+Subject: [PATCH 16/34] fix: align panel power rails/sequence and USB3 QMP L18
  to official 605 (remediation stage 3)
 
 Panel: add PM8150A L2C vout 1.28V, add vout-supply, and enable supplies one by one at official voltages/order vddio 1.8V -> vout 1.28V -> vdd 3.104-3.304V (regulator_bulk_enable is async). USB3 QMP: set L18 fixed 912mV and correct the swapped vdda-phy=L18, vdda-pll=L9 mapping per 605. Panel prepare/unprepare remains reversible/reference-counted.
@@ -7833,7 +7833,7 @@ index 807d34f65..51296064b 100644
 From 45fe7f037837316a14290e494bf52b4144c9b570 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:11:35 +0800
-Subject: [PATCH 17/33] fix: adopt Y700 safe warning/config experience,
+Subject: [PATCH 17/34] fix: adopt Y700 safe warning/config experience,
  optional pcie vddpe, and aligned Image wrapper
 
 Adopt per-file warning demotions from Y700 b8f9d98c2: UFS ICE warn->info, optional vdd-hba info->dbg, PSCI DENIED/NOT_SUPPORTED info->debug, bq27 data-memory warn->dbg. PCIe qcom: vddpe-3v3 optional via devm_regulator_get_optional (NULL absent, no dummy warning). Config from Y700 P0: RTC_DRV_PM8XXX, UCLAMP_TASK/GROUP, HIDRAW/UHID/INPUT_UINPUT, BT_LE/RFCOMM/RFCOMM_TTY/BNEP/HIDP =y. Add Y700-proven wrap_image.py: 0x180000 AArch64 trampoline to put real _text at 0xa0200000. Next boot also removes clk_ignore_unused pd_ignore_unused (consumer cleanup now).
@@ -8312,7 +8312,7 @@ index 169dbc1a7..cca1de616 100644
 From d20fb0096b854622f179e612ce3926cf47de388c Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:28:39 +0800
-Subject: [PATCH 18/33] revert: drop unsafe optional vddpe change (NULL
+Subject: [PATCH 18/34] revert: drop unsafe optional vddpe change (NULL
  regulator_enable crash)
 
 devm_regulator_get_optional returning NULL was stored in bulk_data; regulator_bulk_enable calls regulator_enable(NULL) which dereferences rdev and crashes. Restore the safe bulk request (dummy warning returns) for recovery. Keep Y700 per-file warning demotions, P0 config and wrapped aligned Image.
@@ -8389,7 +8389,7 @@ index bbfb6e937..13c172bf4 100644
 From 81d461d10c1af2445dc79ff6ebbfd623f64e1e3f Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:43:16 +0800
-Subject: [PATCH 19/33] fix: optional vddpe supply without NULL bulk enable
+Subject: [PATCH 19/34] fix: optional vddpe supply without NULL bulk enable
  (safe retry)
 
 Use normal bulk get for vdda and devm_regulator_get_optional for vddpe-3v3; bulk enable/disable count is derived from present consumers so a missing vddpe is skipped (requires no regulator_enable(NULL)). Suppresses the dummy-regulator warning for a valid 605 DT lacking vddpe.
@@ -8559,7 +8559,7 @@ index 13c172bf4..c913a9ecb 100644
 From 58637f29631ac81620d4c2d43c4915a7753e9c49 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:51:01 +0800
-Subject: [PATCH 20/33] fix: pin QCA6390 WiFi MAC to factory mail from DT
+Subject: [PATCH 20/34] fix: pin QCA6390 WiFi MAC to factory mail from DT
  local-mac-address
 
 Firmware WMI ready event gave a different 00:03:7F:12:xx:xx each boot (4C4C/7272/5959) and NM cloned-mac-address only changed the netdev address, causing WPA CONN_FAILED. Add standard local-mac-address [00 03 7f 12 6c 6c] to wifi@0; ath11k_mac_register reads it via device_get_mac_address and uses ar->mac_addr in WMI vdev-up. Value is the documented factory WiFi MAC (BT local-bd-address is its locally-administered form).
@@ -10632,7 +10632,7 @@ index 81c569868..60e1e2953 100644
 From 6f9e05cb55a9c3d17d57f60c3cfbc45c6e3765db Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 08:19:19 +0800
-Subject: [PATCH 21/33] fix: align remaining exact-605 USB2/3 and PCIe PHY
+Subject: [PATCH 21/34] fix: align remaining exact-605 USB2/3 and PCIe PHY
  tuning
 
 Use the exact LE2100 14.0.0.605 values for the USB2 HS PHY param-override fields via the mainline typed properties, the DWC3 HIRD threshold/tx-fifo-resize/LPM-erratum/sysdev flags, and the SM8250 USB3-DP and PCIe Gen3x1 QMP init tables. Add the 605 ramoops devinfo-size and finish stale DTS comments. Verified the 144 USB3 and 96 PCIe PHY writes against the stock qmp/phy sequences.
@@ -10854,7 +10854,7 @@ index 17c53ae62..6e6171741 100644
 From 525c71a93fbbfe5aee8a54c5ae044c65e6837ef1 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 08:57:15 +0800
-Subject: [PATCH 22/33] arm64: dts: qcom: lemonades: complete R10 parent
+Subject: [PATCH 22/34] arm64: dts: qcom: lemonades: complete R10 parent
  supplies
 
 Adopt the four community-consensus LDO parent groups absent from the 605 DTS: vdd-l2-l10=BOB, vdd-l1-l8=S4A, vdd-l2-l3=S8C, vdd-l7-l11=BOB. Also raise vreg_bob minimum to the exact-605 qcom,init-voltage 3312000 uV so L2A 3072 mV and L11C 3104 mV keep headroom; no other voltage/current value changes.
@@ -10930,7 +10930,7 @@ index 49e224ffc..98280eb01 100644
 From af2693ca2ea2f3b956602d91af4621fb44d6f748 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 09:11:58 +0800
-Subject: [PATCH 23/33] drm: panel-samsung-amb655x: retain initialized power
+Subject: [PATCH 23/34] drm: panel-samsung-amb655x: retain initialized power
  rails across unprepare
 
 Port the Y700 r5 s2idle resume method (patch 0064): after the first successful prepare keep the already-correct vddio/vout/vdd rails enabled across unprepare, and on resume only repeat reset + panel init. The exact-605 power-up order and voltages are unchanged; this prevents suspend-time rail disable/re-enable failures. No voltage/current values are changed.
@@ -11028,7 +11028,7 @@ index 51296064b..5263862d2 100644
 From 394e45a01f1a348a22eec00bc639607392229387 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 09:11:59 +0800
-Subject: [PATCH 24/33] power: supply: mp2650: skip charger policy I/O while
+Subject: [PATCH 24/34] power: supply: mp2650: skip charger policy I/O while
  suspended
 
 Port the suspend-safety idea of Y700 patch 0063: the periodic MP2650 policy work can run after its I2C controller is suspended. Self-rearm without touching I2C while pm_suspend_target_state != PM_SUSPEND_ON. No charging policy or register values change.
@@ -11074,7 +11074,7 @@ index 5c9766b18..412451f39 100644
 From c1606a8692a6fb66155078a46b12ffe3be18ad68 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 09:42:39 +0800
-Subject: [PATCH 25/33] arm64: dts: qcom: lemonades: drop sysdev_is_parent from
+Subject: [PATCH 25/34] arm64: dts: qcom: lemonades: drop sysdev_is_parent from
  DWC3
 
 Mainline puts iommus = <&apps_smmu 0x0 0x0> on the child dwc3 node; its qcom wrapper parent has no IOMMU mapping. linux,sysdev_is_parent made DWC3 allocate/map with the parent, producing arm-smmu context faults at g_serial connect and at every suspend/resume. Keep the child DMA master. All other 605 DWC3 properties remain.
@@ -11118,7 +11118,7 @@ index 98280eb01..6ff55bf62 100644
 From 2af252a6f3dd0a65a3c9a9f7366187a616e05539 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 10:00:19 +0800
-Subject: [PATCH 26/33] usb: dwc3: qcom: check HS-PHY L2 only for
+Subject: [PATCH 26/34] usb: dwc3: qcom: check HS-PHY L2 only for
  wakeup-capable host
 
 Adopt the fix proposed upstream by Fabricio Akio (2026-09-28, message-id 20260928-dwc3-qcom-l2-check-v1-1-43c5c6e97922@gmail.com, reviewed/acked in thread). In peripheral mode dwc3_gadget_suspend disconnects and powers the PHY off before the glue suspends, so the link never enters L2; the unconditional check logged HS-PHY not in L2 on every 9R s2idle. Only a host with wakeup enabled relies on L2 retention. Restrict the check to that case in both dwc3-qcom and dwc3-qcom-legacy; no clock/regulator/sequence change. 9R binds the legacy glue and reproduced the false warning on every s2idle before this change.
@@ -11188,7 +11188,7 @@ index ac68b4218..e0920da28 100644
 From 597f944c2b8ef58197086fff6b4524f7790066e1 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 10:08:04 +0800
-Subject: [PATCH 27/33] drm/msm/dpu: demote inactive-CRTC no-encoder query to
+Subject: [PATCH 27/34] drm/msm/dpu: demote inactive-CRTC no-encoder query to
  debug
 
 During normal screen-off / suspend transitions Phoc disables the connector and wlroots can still query vblank/scanout position briefly. dpu_crtc_get_vblank_counter() and dpu_crtc_get_scanout_position() already return 0/false when no encoder is attached but printed DRM_ERROR, producing a spurious ERROR on the 9R when suspending from an active screen. These are query paths for an inactive CRTC, not hardware faults; use DRM_DEBUG_KMS without changing any register/clock/power operation.
@@ -11225,7 +11225,7 @@ index 42d0a529b..9cdfbd9ad 100644
 From ad765ca9dfdfdee941944a90d540b8165c8ea4fb Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 10:44:18 +0800
-Subject: [PATCH 28/33] arm64: dts: qcom: lemonades: enable USB-C DisplayPort
+Subject: [PATCH 28/34] arm64: dts: qcom: lemonades: enable USB-C DisplayPort
  alt mode
 
 Wire the stock SM8250 USB3/DP QMP combo PHY to DP: enable mdss_dp, set 4-lane HBR3-capable link frequencies, register the QMP mode switch and add the stock FSA4480@42 SBU/AUX switch on i2c15. Add the DisplayPort altmode object to the PM8150B TCPM connector and SBU port; use the standard 0x1c46 DP VDO and leave no board-specific data-lanes mapping (defaults). Build TYPEC_DP_ALTMODE and TYPEC_MUX_FSA4480 built-in.
@@ -13842,7 +13842,7 @@ index aa77b6804..8e54e16a9 100644
 From a41c73733a82106b07c4b07e0a403354d3cab06a Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 22:35:10 +0800
-Subject: [PATCH 29/33] sound: add SM8250 OnePlus 9R audio bring-up
+Subject: [PATCH 29/34] sound: add SM8250 OnePlus 9R audio bring-up
 
 Integrate the v57 LPASS/QDSP6, SoundWire WCD938x and TFA987x audio work into the 9R tree. This is the audio code that was already built into the v110/v116 test Images but had remained uncommitted. It is not a new hardware parameter change; source-only snapshot before the v116 baseline.
 ---
@@ -14919,7 +14919,7 @@ index 3137c091b..413c3abce 100644
 From 49677864801e4e7e699d35030a36167ba2c91a93 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 22:35:15 +0800
-Subject: [PATCH 30/33] arm64: dts: qcom: lemonades: add v116 DP 4K60 and
+Subject: [PATCH 30/34] arm64: dts: qcom: lemonades: add v116 DP 4K60 and
  PD/charger baseline
 
 Include the v104-v110 USB-C DP Alt Mode work, v111 MP2650 power-sink gating and v116 non-PD normal-temp limits. PD sink advertises 5V/3A and 9V/3A only: 12V/2.25A triggers PM8150B VBUS_ERROR on 9R despite the stock default-sink-caps listing it. Non-PD normal-temp uses stock 605 2A/1.1A; PD uses tcpm CURRENT_MAX up to 3A. No float-voltage write.
@@ -15570,7 +15570,7 @@ index 412451f39..5bcaa815a 100644
 From 3241bdb1a091fd2352c5bd0a09b0331703a4e6aa Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 23:21:23 +0800
-Subject: [PATCH 31/33] arm64: dts: qcom: lemonades: add selectable PD
+Subject: [PATCH 31/34] arm64: dts: qcom: lemonades: add selectable PD
  capability sets
 
 v118 showed 5V/3A (15W) is stable with the ViewSonic 4K60 DP output and
@@ -15691,7 +15691,7 @@ index e3c1ac09a..0f9f97630 100644
 From 809e14fd29c8a2189d0802d88f7ddfe12b38bdd1 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 23:29:07 +0800
-Subject: [PATCH 32/33] usb: typec: tcpm: select sink PDOs by DisplayPort Alt
+Subject: [PATCH 32/34] usb: typec: tcpm: select sink PDOs by DisplayPort Alt
  Mode
 
 On the OnePlus 9R, 9V/3A (27W) is unstable with 4K60 DP plus the
@@ -15948,7 +15948,7 @@ index ef1541084..da6e9ec51 100644
 From d859fe6bc227d1848ed37da073ac78700fda76ba Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Fri, 25 Dec 2026 01:07:59 +0800
-Subject: [PATCH 33/33] sound: fix OnePlus 9R TFA9874 speaker path and force
+Subject: [PATCH 33/34] sound: fix OnePlus 9R TFA9874 speaker path and force
  Q6ASM S16 frontend
 
 The previous custom TFA987x driver used a wrong register map and its TDM
@@ -17399,6 +17399,96 @@ index 11d54e1e5..d0982bac9 100644
  		snd_soc_dai_set_fmt(cpu_dai, fmt);
  		snd_soc_dai_set_fmt(codec_dai, codec_dai_fmt);
  		break;
+-- 
+2.43.0
+
+
+From 2656d271cc2bae9d5abeca0d3ae3f3eeea097e00 Mon Sep 17 00:00:00 2001
+From: River Zhou <riverzhou2000@163.com>
+Date: Fri, 25 Dec 2026 01:38:59 +0800
+Subject: [PATCH 34/34] sound: route OnePlus 9R DMIC supplies and fix VA
+ capture channels
+
+Microphone capture returned only a short start transient followed by zeros
+even though UCM controls, Q6AFE config (port b037, 16-bit, 48 kHz, 1ch,
+mask=4), TX macro DAPM and DMIC clock registers all looked correct.  The
+board's sound audio-routing had only "TX SWR_DMIC0 -> DMIC1_OUTPUT"; the
+vendor 605 kona-audio-overlay audio-routing also connects TX DMIC0..5 to
+the WCD938x MIC BIAS supply (TX DMIC1 -> MIC BIAS1 for handset-mic/dmic2).
+Without the DAPM route MIC BIAS1 stayed Off during capture.  Add the stock
+TX DMIC -> MIC BIAS1/3/4 routes and upstream RB5's VA DMIC0/1 -> vdd-micb
+routes.
+
+Also add input-enable to the dmic01 active/sleep data pins (present in the
+official 605 dmic01 data pinctrl) and force the VA Capture BE to one
+channel like WCD Capture (stock DMIC capture is mono).
+
+Verified on v142 through PipeWire/UCM: during pw-record MIC BIAS1 is On;
+speaker 1kHz loopback is captured at RMS ~1000 (peak ~1500, sink volume
+0.35) and 12s of speech at RMS 200-650 is intelligible on playback
+(user-confirmed).  A full-scale transient is still present in the first
+~0.3 s of capture (tracked separately).  Speaker path unchanged.
+
+Rollback: v135-audio-baseline / /root/boot-v135.img.
+---
+ .../dts/qcom/sm8250-oneplus-lemonades.dts     | 22 ++++++++++++++++++-
+ sound/soc/qcom/sm8250.c                       |  3 ++-
+ 2 files changed, 23 insertions(+), 2 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+index ac56f8463..673ed4f82 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
++++ b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+@@ -1219,6 +1219,18 @@ bottom_spkr: tfa9874@35 {
+ 	};
+ };
+ 
++&dmic01_active {
++	data-pins {
++		input-enable;
++	};
++};
++
++&dmic01_sleep {
++	data-pins {
++		input-enable;
++	};
++};
++
+ &lpass_tlmm {
+ 	dmic23_active: dmic23-active-state {
+ 		clk-pins {
+@@ -1385,7 +1397,15 @@ &sound {
+ 	compatible = "qcom,sm8250-sndcard";
+ 	model = "SM8250-OnePlus-9R";
+ 	audio-routing =
+-		"TX SWR_DMIC0", "DMIC1_OUTPUT";
++		"TX SWR_DMIC0", "DMIC1_OUTPUT",
++		"TX DMIC0", "MIC BIAS1",
++		"TX DMIC1", "MIC BIAS1",
++		"TX DMIC2", "MIC BIAS4",
++		"TX DMIC3", "MIC BIAS3",
++		"TX DMIC4", "MIC BIAS4",
++		"TX DMIC5", "MIC BIAS4",
++		"VA DMIC0", "vdd-micb",
++		"VA DMIC1", "vdd-micb";
+ 
+ 	pinctrl-0 = <&tert_mi2s_active>;
+ 	pinctrl-1 = <&tert_mi2s_suspend>;
+diff --git a/sound/soc/qcom/sm8250.c b/sound/soc/qcom/sm8250.c
+index d0982bac9..7ff8be172 100644
+--- a/sound/soc/qcom/sm8250.c
++++ b/sound/soc/qcom/sm8250.c
+@@ -68,7 +68,8 @@ static int sm8250_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
+ 	rate->min = rate->max = 48000;
+ 	/* Official 605 handset-mic -> dmic2: TX_CDC_DMA_TX_3 Channels=One. */
+ 	if (rtd->dai_link && rtd->dai_link->name &&
+-	    !strcmp(rtd->dai_link->name, "WCD Capture"))
++	    (!strcmp(rtd->dai_link->name, "WCD Capture") ||
++	     !strcmp(rtd->dai_link->name, "VA Capture")))
+ 		channels->min = channels->max = 1;
+ 	else
+ 		channels->min = channels->max = 2;
 -- 
 2.43.0
 

@@ -1,8 +1,41 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-25 01:30（Asia/Shanghai）
+最后更新：2026-12-25 01:50（Asia/Shanghai）
 
-## 最新（2026-12-25 凌晨）：v135 音频——TFA9874 扬声器与 GNOME 声道测试通过；麦克风仍未解决
+## 最新（2026-12-25 凌晨）：v142 麦克风恢复——补回官方 DMIC→MIC BIAS audio-routing
+
+- **当前 boot / 内核**：v142，`/dev/sde11` SHA-256
+  `8cf3c82bd136fa9824f1e5fb44cac163e79bef886295751ce8579d30141cff8a`（29,282,304 B）；
+  Image
+  `a825ab5cfa543514d8d48c6f93f07ce183ce58b8117eedde257edd9783de3507`，DTB
+  `014c0d179c0aadde7e585651e21abf8d37cee0f185814fbb4e37597c6a401f91`。
+  WSL HEAD **`2656d271c`**，tag **`v142-audio-mic-baseline`**，36 commits from
+  v7.3.10；在 v135 上只多 1 个提交（2 files +23/-2）。回滚 `/root/boot-v135.img`
+  （扬声器基线）或 `/root/boot-v120.img`。
+- **修复**：`&sound.audio-routing` 原来只有 `"TX SWR_DMIC0","DMIC1_OUTPUT"` 一条；
+  v135 录音时 DAPM `MIC BIAS1` 实际为 **Off**（4 个 MIC BIAS 都 Off），即使 Q6AFE
+  config 早已正确（v140 诊断：`port=b037 sr=48000 bw=16 fmt=0 nch=1 mask=4`,
+  `port_start rc=0`）、TX DAPM/clock 全 On、PCM RUNNING。按官方 605
+  `kona-audio-overlay.dtsi` 补回 `"TX DMIC0..5 → MIC BIAS1/4/3/4"`，并补
+  upstream RB5 的 `"VA DMIC0/1 → vdd-micb"`；同时给 `dmic01_active/sleep`
+  data-pins 补官方有的 `input-enable`，`VA Capture` BE 修正为 1ch（和
+  `WCD Capture` 一致）。详见 [docs/audio-mic-v142.md](audio-mic-v142.md)。
+- **验证（正常 UCM/PipeWire 登录路径）**：捕获时 `MIC BIAS1: On`；
+  sink 0.35 播 1kHz 时 `pw-record --target=51` 录到稳态 1kHz，RMS≈1000、峰值≈±1500
+  （无全0/DC、无削波）；12s 真实人声 RMS 200–650、峰值 1k–3.9k，裁剪后回放用户确认
+  **“清楚”**。直接 ALSA v141 的 1k 回环 RMS 14–17k、峰值近满幅（音量1.0，临界削波）。
+- **仍剩余**：每次录音开头约 0.3s 有满幅瞬态（max=32767，之后正常）——目前未修，
+  不能声称录音 pop 已解决；听筒/耳机/耳机麦 UCM 未实现/未测；蓝牙/通话/长时热负载
+  未测。扬声器路径未改，v135 的 GNOME 声道/音量/短音起停结论继续有效。
+- **补丁**：`patches/v142-audio-mic.patch`（v135→v142，1 commit，SHA
+  `5f78c33c9869bb1edbf8ef63583333419aa42102b6fafeb081108339517ebc53`）；
+  full patch 36 commits SHA
+  `c1647488d45ea092dcc29752f8cce5ed86ee6fb6838f9c646489df231761b381`；
+  display-series 34 commits SHA
+  `cab0843d1ffb7166c044ca251587831b07ba0b861cf92d651619b3bd7d04ff89`；
+  在 v7.3.10 / 4f76d7114 / v135-audio-baseline 上 `git apply --check` 通过。
+
+## 上一基线（2026-12-25 01:30）：v135 音频——TFA9874 扬声器与 GNOME 声道测试通过；麦克风仍未解决
 
 - **当前 boot / 内核**：v135（`/dev/sde11`，SHA-256
   `02094ccfded2fc0cda92831873f730c19f9deb8694f70a0f49276eaf31f34e53`，

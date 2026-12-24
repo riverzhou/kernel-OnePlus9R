@@ -8,24 +8,25 @@
 > 不得从其它 SM8250 机型照抄。未核对清楚就保持 disabled / bootloader 原态。
 > 详见 [docs/safety.md](docs/safety.md) 与 [AGENTS.md](AGENTS.md)。
 
-## 当前状态（v135，2026-12-25）
+## 当前状态（v142，2026-12-25）
 
 实机为 **Ubuntu 26.10 (stonking) + GNOME Shell 51 / GDM Wayland**（Phosh 包/用户/会话/
 遗留 unit 与脚本均已清理）。GDM **自动登录已关闭**
 （`/etc/gdm3/custom.conf` 的 `AutomaticLoginEnable=false`），需要
 手动登录；这既让 Chrome 能解锁 keyring，也避免自动登录路径的冷启动显示问题。
 
-- **内核**：Linux `7.3.10-lemonades-bringup`，**v135**（v120 的驱动层 DP-aware 动态 PD 保持不变；新增 TFA9874 扬声器修复）。
-- **v135 boot**：SHA-256 `02094ccfded2fc0cda92831873f730c19f9deb8694f70a0f49276eaf31f34e53`
+- **内核**：Linux `7.3.10-lemonades-bringup`，**v142**（v120 的驱动层 DP-aware 动态 PD 保持不变；v135 TFA9874 扬声器修复 + v142 DMIC 供电/麦克风修复）。
+- **v142 boot**：SHA-256 `8cf3c82bd136fa9824f1e5fb44cac163e79bef886295751ce8579d30141cff8a`
   （29,282,304 B），写在 `/dev/sde11` 并回读验证；Image
-  `c6eb4eeef099a6f3fde1c7b24b15ca234511a5ba142e2281c1c02523eda1528e`，DTB
-  `b792a134c64bacac307f7831b87f62c231277a30887ecbe2eea282909b346544`。
-  回滚镜像 `/root/boot-v120.img`（动态 PD/DP 基线，SHA-256 `db7feb75…cd2aa`）。
+  `a825ab5cfa543514d8d48c6f93f07ce183ce58b8117eedde257edd9783de3507`，DTB
+  `014c0d179c0aadde7e585651e21abf8d37cee0f185814fbb4e37597c6a401f91`。
+  回滚镜像 `/root/boot-v135.img`（扬声器基线）与 `/root/boot-v120.img`（动态 PD/DP 基线）。
 - **内核源码**：独立 WSL 树 `/home/river/op9r/linux`，分支 `op9r-7.3.10`，基底
-  Linux v7.3.10 `ea5adf2e9e93`，35 个提交，HEAD **`d859fe6bc`**，标签
-  **`v135-audio-baseline`**，工作树已清理。完整补丁见
+  Linux v7.3.10 `ea5adf2e9e93`，36 个提交，HEAD **`2656d271c`**，标签
+  **`v142-audio-mic-baseline`**，工作树已清理。完整补丁见
   [patches/op9r-7.3.10-bringup-full.patch](patches/op9r-7.3.10-bringup-full.patch)；
-  v120→v135 增量见 [patches/v135-audio-speaker.patch](patches/v135-audio-speaker.patch)。
+  v135 扬声器见 [patches/v135-audio-speaker.patch](patches/v135-audio-speaker.patch)，
+  v142 麦克风增量见 [patches/v142-audio-mic.patch](patches/v142-audio-mic.patch)。
 
 ### 实机验证的功能
 
@@ -39,7 +40,7 @@
 | **电量计 / 充电** | BQ27541 + MP2650；`CHG_EN` 只在 TCPM 报告电源 sink（`ONLINE`）时允许，DP 的 host+sink 可充电，OTG host+source 仍禁止；不写 float 电压 |
 | **PD（v120）** | 内核 TCPM 按对端动态选 capability：显示器（有 DP SVID `0xff01`）只 **5V/3A=15W**；纯 PD 充电器（无 DP）自动 **9V/3A=27W**。4K60 显示器固定 15W 已实测稳定；v116 在显示器上选 9V/3A 会充放摆动，不得再恢复成显示器 27W |
 | **非 PD 5V** | **已实插 PC 非 PD 5V/3A 口验证**：按原厂 605 normal 值 **输入 2A / 电池快充 1.1A**，按 TCPM 的 `CURRENT_MAX` 钳制；BQ 持续正向 |
-| 音频（v135） | **扬声器与 GNOME/PipeWire 声道测试通过**：TFA9865 驱动 + 原厂 605 容器（rootfs+initramfs）、Speaker BE S24_LE、MI2S BCLK 3.072MHz、Q6ASM FE 仅 S16_LE。左/右声道映射、10–100% 音量、短音起停正常。**麦克风仍未解决**（捕获 ~1s 后全 0）；听筒/耳机 UCM 未实现，详见 [音频专项](docs/audio-speaker-v135.md) |
+| 音频（v142） | **扬声器 + 麦克风已通过**：v135 的 TFA9865/原厂容器/BCLK 3.072MHz/S24 BE/S16 FE 配法保持；v142 按官方 605 补 `TX DMIC1 → MIC BIAS1` 等 `audio-routing`，捕获时 MIC BIAS1 On，PipeWire 录 1kHz 回环 RMS≈1000，12s 人声用户确认“清楚”。**剩余**：录音开始约 0.3s 满幅瞬态；听筒/耳机 UCM 未实现。详见 [扬声器专项](docs/audio-speaker-v135.md)、[麦克风专项](docs/audio-mic-v142.md) |
 
 ### 12V/2.25A 的结论（重要）
 
@@ -90,6 +91,7 @@
 - [docs/pd27w-dp4k60.md](docs/pd27w-dp4k60.md) — v111→v116 PD/DP 验证与 12V 根因。
 - [docs/pd-dynamic-pdo.md](docs/pd-dynamic-pdo.md) — **v120 当前方案**：驱动层 DP-aware 动态 PD 与三场景复测。
 - [docs/audio-speaker-v135.md](docs/audio-speaker-v135.md) — **v135 音频**：TFA9874 扬声器 / GNOME 声道测试根因、验证、失败记录、麦克风未解决项。
+- [docs/audio-mic-v142.md](docs/audio-mic-v142.md) — **v142 麦克风**：MIC BIAS DAPM 路由根因、PipeWire/UCM 实测、启动瞬态与未验证项。
 - [docs/gnome-coldboot-plane-ownership.md](docs/gnome-coldboot-plane-ownership.md) — GNOME 冷启动修复与回滚。
 - [docs/gnome-auto-internal-off-failure.md](docs/gnome-auto-internal-off-failure.md) — 自动关内屏失败教训。
 - [docs/upgrade-ubuntu-2610-gnome51.md](docs/upgrade-ubuntu-2610-gnome51.md) — Ubuntu 26.10/GNOME 51 迁移。

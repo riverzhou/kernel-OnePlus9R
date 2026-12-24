@@ -1,0 +1,89 @@
+From 2656d271cc2bae9d5abeca0d3ae3f3eeea097e00 Mon Sep 17 00:00:00 2001
+From: River Zhou <riverzhou2000@163.com>
+Date: Fri, 25 Dec 2026 01:38:59 +0800
+Subject: [PATCH] sound: route OnePlus 9R DMIC supplies and fix VA capture
+ channels
+
+Microphone capture returned only a short start transient followed by zeros
+even though UCM controls, Q6AFE config (port b037, 16-bit, 48 kHz, 1ch,
+mask=4), TX macro DAPM and DMIC clock registers all looked correct.  The
+board's sound audio-routing had only "TX SWR_DMIC0 -> DMIC1_OUTPUT"; the
+vendor 605 kona-audio-overlay audio-routing also connects TX DMIC0..5 to
+the WCD938x MIC BIAS supply (TX DMIC1 -> MIC BIAS1 for handset-mic/dmic2).
+Without the DAPM route MIC BIAS1 stayed Off during capture.  Add the stock
+TX DMIC -> MIC BIAS1/3/4 routes and upstream RB5's VA DMIC0/1 -> vdd-micb
+routes.
+
+Also add input-enable to the dmic01 active/sleep data pins (present in the
+official 605 dmic01 data pinctrl) and force the VA Capture BE to one
+channel like WCD Capture (stock DMIC capture is mono).
+
+Verified on v142 through PipeWire/UCM: during pw-record MIC BIAS1 is On;
+speaker 1kHz loopback is captured at RMS ~1000 (peak ~1500, sink volume
+0.35) and 12s of speech at RMS 200-650 is intelligible on playback
+(user-confirmed).  A full-scale transient is still present in the first
+~0.3 s of capture (tracked separately).  Speaker path unchanged.
+
+Rollback: v135-audio-baseline / /root/boot-v135.img.
+---
+ .../dts/qcom/sm8250-oneplus-lemonades.dts     | 22 ++++++++++++++++++-
+ sound/soc/qcom/sm8250.c                       |  3 ++-
+ 2 files changed, 23 insertions(+), 2 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+index ac56f8463..673ed4f82 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
++++ b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+@@ -1219,6 +1219,18 @@ bottom_spkr: tfa9874@35 {
+ 	};
+ };
+ 
++&dmic01_active {
++	data-pins {
++		input-enable;
++	};
++};
++
++&dmic01_sleep {
++	data-pins {
++		input-enable;
++	};
++};
++
+ &lpass_tlmm {
+ 	dmic23_active: dmic23-active-state {
+ 		clk-pins {
+@@ -1385,7 +1397,15 @@ &sound {
+ 	compatible = "qcom,sm8250-sndcard";
+ 	model = "SM8250-OnePlus-9R";
+ 	audio-routing =
+-		"TX SWR_DMIC0", "DMIC1_OUTPUT";
++		"TX SWR_DMIC0", "DMIC1_OUTPUT",
++		"TX DMIC0", "MIC BIAS1",
++		"TX DMIC1", "MIC BIAS1",
++		"TX DMIC2", "MIC BIAS4",
++		"TX DMIC3", "MIC BIAS3",
++		"TX DMIC4", "MIC BIAS4",
++		"TX DMIC5", "MIC BIAS4",
++		"VA DMIC0", "vdd-micb",
++		"VA DMIC1", "vdd-micb";
+ 
+ 	pinctrl-0 = <&tert_mi2s_active>;
+ 	pinctrl-1 = <&tert_mi2s_suspend>;
+diff --git a/sound/soc/qcom/sm8250.c b/sound/soc/qcom/sm8250.c
+index d0982bac9..7ff8be172 100644
+--- a/sound/soc/qcom/sm8250.c
++++ b/sound/soc/qcom/sm8250.c
+@@ -68,7 +68,8 @@ static int sm8250_be_hw_params_fixup(struct snd_soc_pcm_runtime *rtd,
+ 	rate->min = rate->max = 48000;
+ 	/* Official 605 handset-mic -> dmic2: TX_CDC_DMA_TX_3 Channels=One. */
+ 	if (rtd->dai_link && rtd->dai_link->name &&
+-	    !strcmp(rtd->dai_link->name, "WCD Capture"))
++	    (!strcmp(rtd->dai_link->name, "WCD Capture") ||
++	     !strcmp(rtd->dai_link->name, "VA Capture")))
+ 		channels->min = channels->max = 1;
+ 	else
+ 		channels->min = channels->max = 2;
+-- 
+2.43.0
+

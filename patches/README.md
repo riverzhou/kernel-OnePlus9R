@@ -1,6 +1,26 @@
 # OnePlus 9R kernel patch series (Linux 7.3.10)
 
-> **v135 current baseline (2026-12-25)**:
+> **v142 current baseline (2026-12-25)**:
+> - WSL HEAD **`2656d271c`** (tag **`v142-audio-mic-baseline`**), 36 commits
+>   from v7.3.10; previous v135 was `d859fe6bc` (tag `v135-audio-baseline`),
+>   previous v120 was `809e14fd2` (tag `v120-baseline`). Work tree clean.
+> - **`v142-audio-mic.patch`** is the **v135→v142 incremental** (1 commit):
+>   restore the official `audio-routing` that connects TX DMIC0..5 to the
+>   WCD938x MIC BIAS supplies (handset-mic DMIC1 → MIC BIAS1) and upstream
+>   VA DMIC0/1 → `vdd-micb`; add official dmic01 input-enable; make VA
+>   Capture BE one channel. Without the MIC BIAS routes, capture data was
+>   all zeros after a start transient. Verified on v142: MIC BIAS1 On,
+>   PipeWire 1kHz loopback RMS ≈1000, 12 s voice playback user-confirmed
+>   clear. A ~0.3 s full-scale capture-start transient remains unresolved;
+>   earpiece/headset UCM is not implemented.
+> - v142 boot SHA-256 `8cf3c82bd136fa9824f1e5fb44cac163e79bef886295751ce8579d30141cff8a`;
+>   Image `a825ab5c…3507`; DTB `014c0d17…1f91`. Full patch (36 commits)
+>   `c1647488d45ea092dcc29752f8cce5ed86ee6fb6838f9c646489df231761b381`;
+>   display-series (34 commits) `cab0843d…0ff89`; v142 incremental
+>   `5f78c33c…ebc53`; all `git apply --check` clean on v7.3.10 / 4f76d7114 /
+>   v135-audio-baseline.
+>
+> **previous v135 baseline (2026-12-25)**:
 > - WSL HEAD **`d859fe6bc`** (tag **`v135-audio-baseline`**), 35 commits from
 >   upstream v7.3.10 `ea5adf2e9e93`; previous v120 was `809e14fd2`
 >   (tag `v120-baseline`). Working tree clean.
@@ -119,18 +139,21 @@ The authoritative working tree is WSL `/home/river/op9r/linux`, branch
 
 Files:
 
-- `op9r-7.3.10-bringup-full.patch` — all 35 commits from upstream v7.3.10 to
-  `d859fe6bc` (v135).
+- `op9r-7.3.10-bringup-full.patch` — all 36 commits from upstream v7.3.10 to
+  `2656d271c` (v142).
 - `op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch` — commits after
-  `4f76d7114` only (33 commits: display, touch, USB3, charging/PD policy,
+  `4f76d7114` only (34 commits: display, touch, USB3, charging/PD policy,
   WiFi/BT, power key, TCPM protocol fixes, Adreno GPU, CPU DVFS, power key DTS,
-  BT debug, v50 exact-605 PHY tuning, DP Alt Mode, audio, v116, v120 and v135).
+  BT debug, v50 exact-605 PHY tuning, DP Alt Mode, audio, v116, v120, v135 and v142).
 - `v120-dp-altmode-dynamic-pd.patch` — v116→v120 two-commit incremental
   (DTS caps-0/caps-1 + TCPM DP SVID policy).
 - `v135-audio-speaker.patch` — v120→v135 one-commit incremental: TFA9865 /
   TFA9874 (stock container), Speaker BE S24_LE, tertiary MI2S 3.072MHz,
   Q6ASM S16-only FE. Detail and unresolved microphone in
   `docs/audio-speaker-v135.md`.
+- `v142-audio-mic.patch` — v135→v142 one-commit incremental: official
+  `audio-routing` for DMIC ↔ MIC BIAS/vdd-micb, dmic01 input-enable and
+  VA Capture 1ch. Detail in `docs/audio-mic-v142.md`.
 
 ## Provenance and audit notes
 
