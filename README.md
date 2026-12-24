@@ -93,6 +93,7 @@
 - [docs/audio-speaker-v135.md](docs/audio-speaker-v135.md) — **v135 音频**：TFA9874 扬声器 / GNOME 声道测试根因、验证、失败记录、麦克风未解决项。
 - [docs/audio-mic-v142.md](docs/audio-mic-v142.md) — **v142 麦克风**：MIC BIAS DAPM 路由根因、PipeWire/UCM 实测、启动瞬态与未验证项。
 - [docs/audio-24bit-assessment.md](docs/audio-24bit-assessment.md) — 全链路 24-bit 可行性、卡点、实验记录与工作量评估。
+- [docs/audio-24bit-plan.md](docs/audio-24bit-plan.md) — 24-bit 根因调研（上游 V4/V5 修复）、实施计划与验收/回滚步骤。
 - [docs/gnome-coldboot-plane-ownership.md](docs/gnome-coldboot-plane-ownership.md) — GNOME 冷启动修复与回滚。
 - [docs/gnome-auto-internal-off-failure.md](docs/gnome-auto-internal-off-failure.md) — 自动关内屏失败教训。
 - [docs/upgrade-ubuntu-2610-gnome51.md](docs/upgrade-ubuntu-2610-gnome51.md) — Ubuntu 26.10/GNOME 51 迁移。
