@@ -1,9 +1,13 @@
 # OnePlus 9R kernel patch series (Linux 7.3.10)
 
-> **v146 current baseline (2026-12-25)**:
-> - WSL HEAD **`8c63ea721`** (tag **`v146-audio-24bit-baseline`**), 41 commits
->   from v7.3.10; previous v142 was `2656d271c` (tag `v142-audio-mic-baseline`),
+> **v146 audit baseline (2026-12-25)**:
+> - WSL HEAD **`bd3d3ba74`** (tag **`v146-audit-20261225`**), 42 commits
+>   from v7.3.10; v146 functional verification point `8c63ea721` (tag
+>   `v146-audio-24bit-baseline`, 41 commits); previous v142 `2656d271c`,
 >   v135 `d859fe6bc`, v120 `809e14fd2`. Work tree clean.
+>   Audit commit only refreshes config comments/drops duplicate RPROC symbol;
+>   rebuilt Image/DTB are byte-identical to v146. See
+>   `docs/kernel-audit-2026-12-25.md`.
 > - **`v146-audio-24bit.patch`** is the **v142→v146 incremental** (5 commits):
 >   backport upstream `f29b683543cc` (q6asm PCM media format V4/V5 with
 >   sample_word_size; fixes the ~48 dB S24 misalignment) and `e03e85ff7500`
@@ -17,9 +21,12 @@
 >   `docs/audio-24bit-v146.md`.
 > - v146 boot SHA-256 `816fb78cc2f99a9cf83071980704eebd60b7cf5015cfd6be916f22916a684219`;
 >   Image `0cbb7593…c2c1`; DTB `014c0d17…1f91` (same as v142). Full patch
->   (41 commits) `1ffbf406…6a9b6`; display-series (39) `558cb00b…22cff`;
->   v146 incremental `1fc6e161…6e9e`; apply-check clean on v7.3.10 /
->   4f76d7114 / v142-audio-mic-baseline.
+>   (42 commits) `a2c105a6404dc6a1751f0ff13a4d4922e57c0060bc414479b87591a52dbfe8b6`;
+>   display-series (40) `05b4ba299a05e8ba322c8158e9efda85e47f5b79b73b0ff80b380c9b50d17c13`;
+>   v146 incremental `1fc6e161…6e9e`; audit increment `bfc79e8c…29657b`.
+>   Full/display verified by `git am --keep-cr` (42/40 commits, diff 0 vs
+>   HEAD); incrementals from v116 with `git am --keep-cr` (10 commits, diff 0).
+>   **Do not use `git apply --check` as final mailbox proof**; see audit report.
 >
 > **previous v142 baseline (2026-12-25)**:
 > - WSL HEAD **`2656d271c`** (tag **`v142-audio-mic-baseline`**), 36 commits
@@ -160,12 +167,12 @@ The authoritative working tree is WSL `/home/river/op9r/linux`, branch
 
 Files:
 
-- `op9r-7.3.10-bringup-full.patch` — all 41 commits from upstream v7.3.10 to
-  `8c63ea721` (v146).
+- `op9r-7.3.10-bringup-full.patch` — all 42 commits from upstream v7.3.10 to
+  `bd3d3ba74` (v146 audit).
 - `op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch` — commits after
-  `4f76d7114` only (39 commits: display, touch, USB3, charging/PD policy,
+  `4f76d7114` only (40 commits: display, touch, USB3, charging/PD policy,
   WiFi/BT, power key, TCPM protocol fixes, Adreno GPU, CPU DVFS, power key DTS,
-  BT debug, v50 exact-605 PHY tuning, DP Alt Mode, audio, v116, v120, v135, v142 and v146).
+  BT debug, v50 exact-605 PHY tuning, DP Alt Mode, audio, v116, v120, v135, v142, v146 and v147).
 - `v120-dp-altmode-dynamic-pd.patch` — v116→v120 two-commit incremental
   (DTS caps-0/caps-1 + TCPM DP SVID policy).
 - `v135-audio-speaker.patch` — v120→v135 one-commit incremental: TFA9865 /
@@ -179,6 +186,24 @@ Files:
   q6asm V4/V5 24-bit fix, MI2S BE 24/32 formats, S24_3LE capture BE fixup,
   and FE playback S24-only to make PipeWire negotiate S24_3LE. Detail in
   `docs/audio-24bit-v146.md`.
+- `v147-audit-config.patch` — v146→audit one-commit incremental: config
+  comment refresh and duplicate `QCOM_RPROC_COMMON` removal; no Image/DTB byte
+  change. Detail in `docs/kernel-audit-2026-12-25.md`.
+
+**Apply method**: these files are `git format-patch` mailboxes. Tested with
+`git am --keep-cr` (needed because v120 `tfa987x.c` is CRLF and v135 deletes
+it); `git am --keep-cr` full → 42 commits and display → 40 commits from their
+bases produce tree identical to HEAD. v120→v135→v142→v146→v147 from
+`v116-baseline` produces 10 commits and diff 0. `git apply` on the whole
+mailbox can silently leave `tfa987x.c` behind (same path created then deleted),
+so it is not a valid reproducibility check for the full series.
+`*.patch -text` in `.gitattributes` keeps these exact CRLF bytes.
+
+**Historical plain diffs**: `v111-dp4k60-pd27w-gate.patch` and
+`v116-dp4k60-pd15-27w-nonpd-stock.patch` are v110/v111-era plain diffs, not
+mailboxes of the current chain. Their base commits are not in the current WSL
+history; the v116 file does not `git apply --check` on v116 parent
+`a41c73733`. Keep for provenance only; do not use to rebuild v146.
 
 ## Provenance and audit notes
 

@@ -45,14 +45,21 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   用户要求手动登录以解锁 keyring，自动登录也会触发 Mutter 冷启动显示问题。**不要重新打开**。
 - **内核**：`7.3.10-lemonades-bringup`，**v146**。来源是独立 WSL 树
   `/home/river/op9r/linux`（自有 `.git`，分支 `op9r-7.3.10`，基底 v7.3.10
-  `ea5adf2e9e93`），41 个提交，HEAD **`8c63ea721`**，标签 **`v146-audio-24bit-baseline`**，工作树干净。
-  补丁导出在 `patches/`：`op9r-7.3.10-bringup-full.patch`（41 提交）、
-  `op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch`（39 提交）、
+  `ea5adf2e9e93`），**审计后 42 个提交，HEAD `bd3d3ba74`**，标签
+  **`v146-audit-20261225`**；v146 功能点 `8c63ea721`（tag
+  `v146-audio-24bit-baseline`，41 提交）。审计只改 config 注释/去重，重建
+  Image/DTB 与 v146 字节相同。工作树干净。详见
+  [docs/kernel-audit-2026-12-25.md](docs/kernel-audit-2026-12-25.md)。
+  补丁导出在 `patches/`：`op9r-7.3.10-bringup-full.patch`（42 提交，SHA
+  `a2c105a6…dbfe8b6`）、`op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch`（40 提交，SHA `05b4ba29…b50d17c13`）、
   `v135-audio-speaker.patch`（v120→v135 的 1 提交：TFA9865/原厂容器 + S24 BE +
   3.072MHz BCLK + Q6ASM S16 FE）；`v142-audio-mic.patch`（v135→v142 的 1 提交：
   audio-routing MIC BIAS/vdd-micb + DMIC pinctrl input-enable + VA Capture 1ch）；
   `v146-audio-24bit.patch`（v142→v146 的 5 提交：q6asm V4/V5 + MI2S BE 24/32 +
-  capture BE fixup + FE playback S24-only）；`v120-dp-altmode-dynamic-pd.patch` 仍保留。
+  capture BE fixup + FE playback S24-only）；`v147-audit-config.patch`（v146→audit
+  的1提交 config 注释/去重）；`v120-dp-altmode-dynamic-pd.patch` 仍保留。
+  full/display 验证用 **`git am --keep-cr`**（42/40 提交→HEAD diff0），增量链
+  v116→HEAD 用 `git am --keep-cr`（10提交→diff0）；**不要用 git apply 验证 mailbox**。
 - **当前 boot**：v146 `/dev/sde11`，SHA-256
   `816fb78cc2f99a9cf83071980704eebd60b7cf5015cfd6be916f22916a684219`（29,286,400 B）；
   Image `0cbb7593fa9bc28007809c15a4e734c9e6f2173be743b7f7c97668da6bb1c2c1`，DTB
@@ -142,6 +149,9 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
     audio-routing 根因、PipeWire/UCM 实测、启动瞬态、未验证项。
 11. [docs/audio-24bit-v146.md](docs/audio-24bit-v146.md) — **v146 全链路 24-bit**：
     Q6ASM V4/V5 根因、5个提交、实测 FE/BE 格式、24-bit WAV/回环、音量与听感。
+12. [docs/kernel-audit-2026-12-25.md](docs/kernel-audit-2026-12-25.md) — **内核补丁/配置审计**：
+    修正 stale config/DTS 快照、config 注释/重复 symbol、Windows CRLF 破坏 patch、hash；
+    `git am --keep-cr` 复现证据与边界。
 
 ## 3. 参考工程与本地路径
 
@@ -177,7 +187,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   （cmdline 见历史构建记录/`docs/status.md`）。
 - 所有镜像/固件/rootfs/日志放 ignored `artifacts/`（或未跟踪目录），**不提交大二进制**。
   `artifacts/` 可能含设备序列号，绝不直接 `git add -f`。
-- 内核修改后在 WSL 树提交（只 `git add` 自己的文件），打 tag（当前 `v146-audio-24bit-baseline`），并用
+- 内核修改后在 WSL 树提交（只 `git add` 自己的文件），打 tag（当前 `v146-audit-20261225`；v146 功能 tag `v146-audio-24bit-baseline`），并用
   `git format-patch v7.3.10..HEAD --stdout` 更新 `patches/...full.patch`；在
   `patches/README.md` 记录来源/证据/是否构建实机运行。保持 Windows 仓库的 README/AGENTS/
   `docs/status.md` 与源码基线一致。
@@ -214,7 +224,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   隐私数据误入；参考仓库许可证/来源保留。提交说明写清版本 hash、变量、证据和回滚。
 - 当前工作区（Windows 仓库）的重要提交：`c46797a`（v111 文档/补丁/Mutter）、
   `298a59c`（v116 非 PD + 12V 根因）、`d34c118`（Phosh 清理/失败教训）。
-- WSL 内核基线：HEAD `8c63ea721`（tag `v146-audio-24bit-baseline`），前序 `2656d271c`（v142）、`d859fe6bc`（v135）、`809e14fd2`（v120 动态 PD）、`3241bdb1a`（v119
+- WSL 内核基线：HEAD `bd3d3ba74`（tag `v146-audit-20261225`），功能点 `8c63ea721`（v146-audio-24bit-baseline），前序 `2656d271c`（v142）、`d859fe6bc`（v135）、`809e14fd2`（v120 动态 PD）、`3241bdb1a`（v119
   两组 capability DTS）、`496778648`（v116 最终 DTS/MP2650，旧 tag）。
 
 ## 7. 已踩过的坑（新会话最易重复）
@@ -282,3 +292,8 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
     本地 `/root/mutter-src/gir1.2-mutter-51_…+op9r1_arm64.deb`（typelib 与 stock
     SHA相同，只修版本），`apt-get check` 返回0；以后升级/回滚两包必须同版本。
     见 [docs/gnome-coldboot-plane-ownership.md](docs/gnome-coldboot-plane-ownership.md)。
+17. **Windows core.autocrlf 会破坏 patch**：`.gitattributes` 已设 `*.patch -text`
+    与 kernel config/DTS `eol=lf`；不要去掉。patch 必须用 WSL `git format-patch`
+    重新导出并保留原字节。验证 mailbox 用 `git am --keep-cr`（v135 删除 CRLF 的
+    tfa987x.c 必须），不要用 `git apply` 一次应用整包；v111/v116 是历史 plain diff。
+    详见 [docs/kernel-audit-2026-12-25.md](docs/kernel-audit-2026-12-25.md)。

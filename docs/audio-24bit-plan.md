@@ -10,6 +10,10 @@
 > 实际比计划多做了：为让 PipeWire 播严格选 S24_3LE，v145 从 FE playback 去掉了
 > S32_LE 广告；v143首次测试曾因未明原因自动重启一次，之后不再读通配 regmap
 > debugfs，v144–v146 多次24-bit播放/录音稳定；记录在该结果文档。
+>
+> **审计后**：当前 WSL HEAD `bd3d3ba74`（tag `v146-audit-20261225`）；原
+> 计划里的“full/display git apply --check 通过”只是 pre-audit；正确 mailbox
+> 验证是 `git am --keep-cr`（见 [kernel-audit-2026-12-25.md](kernel-audit-2026-12-25.md)）。
 
 ## 调研结论（先想清楚再动手）
 

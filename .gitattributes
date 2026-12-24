@@ -1,0 +1,9 @@
+# Patch artifacts must be byte-exact WSL format-patch mailboxes.  Converting
+# CRLF inside removed-file hunks breaks `git am` (e.g. tfa987x.c in v135).
+*.patch -text
+
+# Canonical board snapshots are synced into the WSL Linux tree as-is; keep LF
+# so the snapshot identity/hash is stable on Windows checkouts.
+kernel/configs/lemonades-bringup.config text eol=lf
+kernel/dts/*.dts text eol=lf
+kernel/dtb/*.dts text eol=lf

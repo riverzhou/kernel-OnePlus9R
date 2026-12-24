@@ -22,12 +22,16 @@
   `014c0d179c0aadde7e585651e21abf8d37cee0f185814fbb4e37597c6a401f91`。
   回滚镜像 `/root/boot-v142.img`（16-bit 扬声器+麦克风基线）、`/root/boot-v135.img` 与 `/root/boot-v120.img`。
 - **内核源码**：独立 WSL 树 `/home/river/op9r/linux`，分支 `op9r-7.3.10`，基底
-  Linux v7.3.10 `ea5adf2e9e93`，41 个提交，HEAD **`8c63ea721`**，标签
-  **`v146-audio-24bit-baseline`**，工作树已清理。完整补丁见
+  Linux v7.3.10 `ea5adf2e9e93`，**审计后 42 个提交，HEAD `bd3d3ba74`**，标签
+  **`v146-audit-20261225`**；v146 功能验证点 `8c63ea721` 标签
+  **`v146-audio-24bit-baseline`**（41 提交），工作树已清理。完整补丁见
   [patches/op9r-7.3.10-bringup-full.patch](patches/op9r-7.3.10-bringup-full.patch)；
   v135 扬声器见 [patches/v135-audio-speaker.patch](patches/v135-audio-speaker.patch)，
   v142 麦克风见 [patches/v142-audio-mic.patch](patches/v142-audio-mic.patch)，
-  v146 24-bit 增量见 [patches/v146-audio-24bit.patch](patches/v146-audio-24bit.patch)。
+  v146 24-bit 增量见 [patches/v146-audio-24bit.patch](patches/v146-audio-24bit.patch)，
+  审计增量见 [patches/v147-audit-config.patch](patches/v147-audit-config.patch)。
+  **补丁验证用 `git am --keep-cr`（mailbox），不是 `git apply`**；完整审计见
+  [docs/kernel-audit-2026-12-25.md](docs/kernel-audit-2026-12-25.md)。
 
 ### 实机验证的功能
 
@@ -97,6 +101,7 @@
 - [docs/audio-24bit-assessment.md](docs/audio-24bit-assessment.md) — 全链路 24-bit 可行性、卡点、实验记录与工作量评估。
 - [docs/audio-24bit-plan.md](docs/audio-24bit-plan.md) — 24-bit 根因调研（上游 V4/V5 修复）、实施计划与验收/回滚步骤。
 - [docs/audio-24bit-v146.md](docs/audio-24bit-v146.md) — **v146 全链路 24-bit**：根因、5个提交、实测格式/证据、重启事件与残余项。
+- [docs/kernel-audit-2026-12-25.md](docs/kernel-audit-2026-12-25.md) — **内核补丁/配置全面审计**：发现与修正、`git am --keep-cr` 证据、当前 hash、tag/回滚。
 - [docs/gnome-coldboot-plane-ownership.md](docs/gnome-coldboot-plane-ownership.md) — GNOME 冷启动修复与回滚。
 - [docs/gnome-auto-internal-off-failure.md](docs/gnome-auto-internal-off-failure.md) — 自动关内屏失败教训。
 - [docs/upgrade-ubuntu-2610-gnome51.md](docs/upgrade-ubuntu-2610-gnome51.md) — Ubuntu 26.10/GNOME 51 迁移。

@@ -731,43 +731,58 @@
 		compatible = "usb-c-connector";
 		power-role = "dual";
 		data-role = "dual";
-		try-power-role = "source";
+		try-power-role = "sink";
+		op9r,dp-altmode-low-pd;
 		self-powered;
-		/*
-		 * 605 has no equivalent property.  Its smallest default sink
-		 * PDO is 5 V/3 A = 15 W (pm8150b.dtsi:263-265), so 18 W
-		 * (a K40S value) falsely flags CAP_MISMATCH on that contract.
-		 * Use the 15 W lower official-PDO bound.
-		 */
-		op-sink-microwatt = <15000000>;
 		vbus-supply = <&pm8150b_vbus>;
 
 		/*
-		 * PM8150B SMB5 default OTG limit is 3 A (official 605 source);
-		 * sink caps are the official 605 default-sink-caps tuple:
-		 * 5 V/3 A, 9 V/3 A, 12 V/2.25 A.  The NIC test does not
-		 * request high-voltage PPS; no external charger path is added.
+		 * v119 dynamic PD policy: TCPM supports multiple selectable
+		 * PD capability objects via the standard
+		 * /sys/class/typec/port0/select_usb_power_delivery sysfs file.
+		 *
+		 * caps-0 is the default and the monitor-safe set: only the
+		 * standard 5V/3A (15W) fixed PDO, which was stable with 4K60
+		 * DP + internal panel.  caps-1 adds the official 9V/3A PDO
+		 * (27W) for a pure PD charger after no DP Alt Mode is seen.
+		 * 12V/2.25A stays out: on 9R it raises PM8150B VBUS_ERROR.
+		 *
+		 * The 605 vendor default source capability 0x36019096 is
+		 * 5V/1.5A with PR_SWAP|USB_SUSP|USB_COMM|DR_SWAP; repeated
+		 * here in each capability node as required by the binding.
+		 * op-sink-microwatt=15W is the official lower-PDO bound.
 		 */
-		/*
-		 * 605 vendor default source capability is 0x36019096:
-		 * 5 V / 1.5 A with PR_SWAP|USB_SUSP|USB_COMM|DR_SWAP
-		 * (policy_engine.c:368; mainline bit names below).
-		 */
-		source-pdos = <PDO_FIXED(5000, 1500,
-			       PDO_FIXED_DUAL_ROLE |
-			       PDO_FIXED_SUSPEND |
-			       PDO_FIXED_USB_COMM |
-			       PDO_FIXED_DATA_SWAP)>;
-		/*
-		 * Baseline v109: 9R repeatedly sees VBUS drop after accepting
-		 * PDO2 12V/2.25A (tcpm log: 17x PDO2 request, 0 SNK_READY).
-		 * Advertise only the 5V/3A sink PDO that already worked, so TCPM
-		 * can reach SNK_READY, run VDM discovery and accept DR_SWAP.
-		 */
-		sink-pdos = <PDO_FIXED(5000, 3000,
-			     PDO_FIXED_DUAL_ROLE |
-			     PDO_FIXED_USB_COMM |
-			     PDO_FIXED_DATA_SWAP)>;
+		capabilities {
+			caps-0 {
+				source-pdos = <PDO_FIXED(5000, 1500,
+					       PDO_FIXED_DUAL_ROLE |
+					       PDO_FIXED_SUSPEND |
+					       PDO_FIXED_USB_COMM |
+					       PDO_FIXED_DATA_SWAP)>;
+				sink-pdos = <PDO_FIXED(5000, 3000,
+					     PDO_FIXED_DUAL_ROLE |
+					     PDO_FIXED_USB_COMM |
+					     PDO_FIXED_DATA_SWAP)>;
+				op-sink-microwatt = <15000000>;
+			};
+
+			caps-1 {
+				source-pdos = <PDO_FIXED(5000, 1500,
+					       PDO_FIXED_DUAL_ROLE |
+					       PDO_FIXED_SUSPEND |
+					       PDO_FIXED_USB_COMM |
+					       PDO_FIXED_DATA_SWAP)>;
+				sink-pdos = <PDO_FIXED(5000, 3000,
+					     PDO_FIXED_DUAL_ROLE |
+					     PDO_FIXED_USB_COMM |
+					     PDO_FIXED_DATA_SWAP)
+					     PDO_FIXED(9000, 3000,
+					     PDO_FIXED_DUAL_ROLE |
+					     PDO_FIXED_USB_COMM |
+					     PDO_FIXED_DATA_SWAP)>;
+				op-sink-microwatt = <15000000>;
+			};
+		};
 
 		/*
 		 * DisplayPort Alt Mode declaration (direct child of the connector,
@@ -1204,6 +1219,18 @@
 	};
 };
 
+&dmic01_active {
+	data-pins {
+		input-enable;
+	};
+};
+
+&dmic01_sleep {
+	data-pins {
+		input-enable;
+	};
+};
+
 &lpass_tlmm {
 	dmic23_active: dmic23-active-state {
 		clk-pins {
@@ -1370,7 +1397,15 @@
 	compatible = "qcom,sm8250-sndcard";
 	model = "SM8250-OnePlus-9R";
 	audio-routing =
-		"TX SWR_DMIC0", "DMIC1_OUTPUT";
+		"TX SWR_DMIC0", "DMIC1_OUTPUT",
+		"TX DMIC0", "MIC BIAS1",
+		"TX DMIC1", "MIC BIAS1",
+		"TX DMIC2", "MIC BIAS4",
+		"TX DMIC3", "MIC BIAS3",
+		"TX DMIC4", "MIC BIAS4",
+		"TX DMIC5", "MIC BIAS4",
+		"VA DMIC0", "vdd-micb",
+		"VA DMIC1", "vdd-micb";
 
 	pinctrl-0 = <&tert_mi2s_active>;
 	pinctrl-1 = <&tert_mi2s_suspend>;

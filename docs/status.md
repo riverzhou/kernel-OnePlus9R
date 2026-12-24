@@ -1,6 +1,6 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-25 06:25（Asia/Shanghai）
+最后更新：2026-12-25 06:45（Asia/Shanghai）
 
 ## 最新（2026-12-25 06:25）：v146 全链路 24-bit 播放与录音通过
 
@@ -9,8 +9,10 @@
   Image
   `0cbb7593fa9bc28007809c15a4e734c9e6f2173be743b7f7c97668da6bb1c2c1`，DTB
   `014c0d179c0aadde7e585651e21abf8d37cee0f185814fbb4e37597c6a401f91`。
-  WSL HEAD **`8c63ea721`**，tag **`v146-audio-24bit-baseline`**，41 commits from
-  v7.3.10；v142 的 `2656d271c` 之后新增 5 提交。回滚 `/root/boot-v142.img`
+  **审计后当前 WSL HEAD `bd3d3ba74`**（tag **`v146-audit-20261225`**，42 commits），
+  v146 功能验证点 `8c63ea721`（tag `v146-audio-24bit-baseline`，41 commits）。
+  审计后仅 `lemonades-bringup.config` 注释更新与去掉重复 `QCOM_RPROC_COMMON`，
+  重建 Image/DTB 与 v146 字节相同，无需重刷。回滚 `/root/boot-v142.img`
   （16-bit 扬声器+麦克风已验证基线）、`/root/boot-v135.img`、`/root/boot-v120.img`。
 - **根因/修复**：Q6ASM 一直发 `MULTI_CHANNEL_PCM_V2`，V2 没有 `sample_word_size`，
   DSP 按32-bit字长/MSB对齐解释24bit，而 ALSA S24_LE 是 LSB对齐 → 约 −48dB。
@@ -38,12 +40,19 @@
   因果未证实，记录为高风险操作避免。详见 [docs/audio-24bit-v146.md](audio-24bit-v146.md)。
 - **剩余**：麦克风开头 ~6–8ms 启动瞬态仍存在；仅测48k；正常PW路径不再广告S32
   （v144直连S32曾可用，为严格24主动去掉）；听筒/耳机/蓝牙/通话/长时热同前未新增。
-- **补丁**：`patches/v146-audio-24bit.patch`（v142→v146，5 commits，SHA
-  `1fc6e161f45a3f57e5d7b61fad22a9533d2679f4fc8fc7a91f052b79d7146e9e`）；full 41
-  commits SHA `1ffbf40661b3766abddc419243441f8bf9ffd5e93e0a06d80c6db972ac96a9b6`；
-  display-series 39 commits SHA
-  `558cb00b50fc6739e9eb8b67e3b2e2117fbe87a5f022c052fc16fcb74a422cff`；
-  v7.3.10 / 4f76d7114 / v142-audio-mic-baseline apply-check 全过。
+- **补丁（审计后）**：`patches/v146-audio-24bit.patch`（v142→v146，5 commits，
+  SHA `1fc6e161f45a3f57e5d7b61fad22a9533d2679f4fc8fc7a91f052b79d7146e9e`）；
+  full **42 commits** SHA
+  `a2c105a6404dc6a1751f0ff13a4d4922e57c0060bc414479b87591a52dbfe8b6`；
+  display-series **40 commits** SHA
+  `05b4ba299a05e8ba322c8158e9efda85e47f5b79b73b0ff80b380c9b50d17c13`；
+  audit increment `patches/v147-audit-config.patch`（1 commit）SHA
+  `bfc79e8cdade446b45343f1918663b1145b956cea3caf89ba2a86ea37629657b`。
+  full（42 commits）与 display（40 commits）用 **`git am --keep-cr`** 从
+  v7.3.10 / 4f76d7114 复现到 HEAD，增量从 v116 起 `git am --keep-cr` 10 提交
+  复现到 HEAD，最终树 diff=0；详见
+  [docs/kernel-audit-2026-12-25.md](kernel-audit-2026-12-25.md)。旧文档中的
+  `1ffbf406…` / `558cb00b…` 是 pre-audit/EOL归一化错误 hash，不再对应当前文件。
 
 ## 上一基线（2026-12-25 凌晨）：v142 麦克风恢复——补回官方 DMIC→MIC BIAS audio-routing
 
@@ -304,8 +313,8 @@
   `default.target=graphical.target`，`getty@tty1` disabled；gdm3 是 display-manager。
 - 重启验证：gdm3/graphical active；river 的 `gnome-session --session=ubuntu`、
   **gnome-shell 51 (`--mode=ubuntu`)**、Xwayland 运行；WiFi ttslow5G 与有线均
-  connected，SSH 可用（有线曾同时有 .103/.109 两个 IPv4 不稳定；WiFi 转发入口
-  192.168.3.2:2211 已恢复可用）。
+  connected，SSH 可用（有线曾同时出现两个 IPv4 地址不稳定；WiFi 转发入口已恢复可用；
+  IP/端口不写入仓库）。
 - 升级中重要修复：`/`、`/etc`、`/usr`、`/usr/lib` 原为 `phosh:phosh 777` 且
   /etc 里另有多项非 root 文件，新 systemd 261 的 safe path 校验导致大量 postinst
   exit 73、37 个包未配置。**定向 chown root:root + 目录755/文件644** 后

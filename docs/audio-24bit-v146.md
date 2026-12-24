@@ -4,6 +4,14 @@
 v142（扬声器 + 麦克风 16-bit）与 v135（TFA9874 扬声器）的验证结论继续有效；
 v146 在其上把 Q6ASM/PipeWire 正常路径升级为 **24-bit PCM**。
 
+> **审计后更新**：当前 WSL HEAD 为 `bd3d3ba74`（tag `v146-audit-20261225`，
+> 42 commits）；v146 功能点仍 `8c63ea721`（tag `v146-audio-24bit-baseline`）。
+> 本文下面 full/display 的旧 hash（`1ffbf406…`/`558cb00b…`）及
+> “git apply --check”说法是 pre-audit 记录。审计后 full=42/display=40，
+> 用 `git am --keep-cr` 复现到 HEAD；当前权威 hash 与验证见
+> [kernel-audit-2026-12-25.md](kernel-audit-2026-12-25.md)。v146 增量 patch
+> `1fc6e161…` 本身未变。
+
 ## 结论
 
 - **正常 PipeWire/UCM 播放：FE `S24_3LE`（2ch/48k） → Speaker BE `S24_LE` →

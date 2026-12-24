@@ -1,0 +1,85 @@
+From bd3d3ba740b8b6c6039ecb0197e16100fcf1ac32 Mon Sep 17 00:00:00 2001
+From: River Zhou <riverzhou2000@163.com>
+Date: Fri, 25 Dec 2026 06:37:49 +0800
+Subject: [PATCH] arm64: configs: lemonades: refresh comments and drop
+ duplicate RPROC symbol
+
+---
+ arch/arm64/configs/lemonades-bringup.config | 32 ++++++++++-----------
+ 1 file changed, 16 insertions(+), 16 deletions(-)
+
+diff --git a/arch/arm64/configs/lemonades-bringup.config b/arch/arm64/configs/lemonades-bringup.config
+index fefedc40e..c9d18b199 100644
+--- a/arch/arm64/configs/lemonades-bringup.config
++++ b/arch/arm64/configs/lemonades-bringup.config
+@@ -1,7 +1,8 @@
+-# OnePlus 9R conservative first-stage bring-up fragment (Linux 7.3.10).
+-# Base: upstream arm64 defconfig. Only built-in low-risk boot/display-console
+-# pieces are forced here. No touch/panel driver, charger, fuel-gauge write,
+-# camera, audio, modem, Wi-Fi/BT, GPU or modem-firmware paths.
++# OnePlus 9R lemonades kernel configuration fragment (Linux 7.3.10, v146).
++# Applied on top of upstream arm64 defconfig by
++# scripts/wsl/build-kernel-bringup.sh.  This is the complete board bring-up
++# delta, not a boot-only fragment: display/touch/USB/PD, charger/fuel gauge,
++# Wi-Fi/Bluetooth, audio (incl. v146 24-bit) and CPU DVFS sections follow.
+ CONFIG_LOCALVERSION="-lemonades-bringup"
+ # CONFIG_LOCALVERSION_AUTO is not set
+ CONFIG_DEFAULT_HOSTNAME="lemonades"
+@@ -63,9 +64,9 @@ CONFIG_PSTORE_PMSG=y
+ # (Leaving it =m can cause an unexplained reset before userspace can load it.)
+ CONFIG_QCOM_WDT=y
+ 
+-# USB2 peripheral-only CDC-ACM serial diagnostics in the initramfs.
+-# Built-in so the debug gadget is available without loading modules.
+-# No charger/PD/VBUS-source or USB host role is enabled by this fragment.
++# USB2 CDC-ACM serial diagnostics in the initramfs.  Built-in so the debug
++# gadget is available without loading modules.  The separately audited
++# Type-C / TCPM / power-role configuration is added in the section below.
+ CONFIG_USB_CONFIGFS=y
+ CONFIG_USB_LIBCOMPOSITE=y
+ CONFIG_USB_F_ACM=y
+@@ -113,12 +114,12 @@ CONFIG_USB_NET_MCS7830=y
+ CONFIG_USB_NET_AQC111=y
+ CONFIG_USB_NET_CH9200=y
+ 
+-# Fuel gauge display (BQ27541 on i2c16) and the MP2650 CHG_EN charger gate on
+-# i2c5.  The MP2650 driver from the community patch clears the I2C watchdog,
+-# defaults to 95% start / 100% end and, in our version, only allows CHG_EN
+-# when the DWC3 USB role switch reports USB_ROLE_DEVICE (Type-C sink).  It
+-# does not write charge voltage or current registers; CC/CV/EOC/recharge is
+-# left to the MP2650 hardware.  Battery telemetry is read-only.
++# Fuel gauge (BQ27541 on i2c16) and the MP2650 CHG_EN charger gate (i2c5).
++# The audited driver allows CHG_EN only while TCPM reports a power sink
++# (POWER_SUPPLY_PROP_ONLINE; DP host+sink may charge), writes only the
++# audited input/FCC limits clamped to TCPM CURRENT_MAX, and never writes the
++# float voltage or charge calibration; CC/CV/EOC/recharge stays in hardware.
++# Battery telemetry is read-only.
+ CONFIG_BATTERY_BQ27XXX=y
+ CONFIG_BATTERY_BQ27XXX_I2C=y
+ CONFIG_CHARGER_MPS_MP2650=y
+@@ -165,7 +166,8 @@ CONFIG_BT_RFCOMM_TTY=y
+ CONFIG_BT_BNEP=y
+ CONFIG_BT_HIDP=y
+ 
+-# Audio (v57 work): built-in QDSP6/ADSP, SoundWire WCD938x, LPASS macros and TFA9874.
++# Audio (v57 bring-up; v135/v142/v146 fixes): built-in QDSP6/ADSP, SoundWire
++# WCD938x, LPASS macros, TFA9865 (TFA9874 container) and the 24-bit path.
+ CONFIG_SOUND=y
+ CONFIG_SND=y
+ CONFIG_SND_SOC=y
+@@ -203,7 +205,6 @@ CONFIG_CLK_GFM_LPASS_SM8250=y
+ CONFIG_QCOM_APR=y
+ CONFIG_QCOM_Q6V5_PAS=y
+ CONFIG_QCOM_Q6V5_COMMON=y
+-CONFIG_QCOM_RPROC_COMMON=y
+ CONFIG_RPMSG_QCOM_GLINK=y
+ CONFIG_RPMSG_QCOM_GLINK_SMEM=y
+ CONFIG_SND_SOC_QCOM_OFFLOAD_UTILS=y
+@@ -217,4 +218,3 @@ CONFIG_PINCTRL_SM8250_LPASS_LPI=y
+ CONFIG_QCOM_PD_MAPPER=y
+ 
+ CONFIG_QRTR_SMD=y
+-
+-- 
+2.43.0
+
