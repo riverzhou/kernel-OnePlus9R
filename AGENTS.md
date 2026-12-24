@@ -123,7 +123,8 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   [docs/audio-24bit-v146.md](docs/audio-24bit-v146.md)、
   [docs/audio-mic-v142.md](docs/audio-mic-v142.md) 与
   [docs/audio-speaker-v135.md](docs/audio-speaker-v135.md)。
-  相机、Modem 蜂窝、厂商快充 MCU 未启用。
+  相机、Modem 蜂窝、GPS、硬件视频解码、蓝牙音频、重力/陀螺仪/光线传感器未启用
+  （未开始）；厂商快充 MCU 未启用。逐项状态见 §1.1。
 - **Phosh 已彻底清理（2026-12-24 晚）**：删除遗留的 `op9r-screen-toggle.service`、
   `/usr/local/sbin/op9r-screen-toggle.py` 和 wants 链接；`op9r-firstboot.service`、
   `op9r-audio-early.service` 中的 `Before=phosh.service` 已去掉，描述/注释改成
@@ -132,6 +133,45 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 - **已知良性日志**：`typec_displayport ... probe failed error -71`（成功 DP 路径也有）、
   显示器 USB hub 的 `usb1-port1: connect-debounce failed`。不要宣称当前 `dmesg -l
   err,warn` 为 0。
+
+### 1.1 驱动模块路线图（2026-12-25 用户排序，当前 v147 状态）
+
+> **今日（2026-12-25）保底目标**：第一/二/三阶段（#1–#15）全部达到验收
+> （准备阶段 #0 已完成）；第四/五阶段（#16–#18）可选。完整表、证据与验收清单见
+> [README.md](README.md) 与 [docs/driver-roadmap.md](docs/driver-roadmap.md)。
+> 状态口径：✅ 当前 v147 实机已验证；🟡 部分 / 待回归（含只在旧基线验证过）；
+> ⬜ 未开始。**没有当前实机证据不得改成 ✅；2026-12-25 这次只更新文档，没有新验证。**
+
+| 阶段 | 完成 | 部分 / 待回归 | 未开始 |
+| --- | --- | --- | --- |
+| 准备阶段 | 0 | — | — |
+| 第一阶段 | 1、3、4、5（5 仅控制器） | 2（USBHUB/有线网卡/USB3） | — |
+| 第二阶段 | 6（有残余）、9 | — | 7（硬件视频解码）、8（蓝牙音乐） |
+| 第三阶段 | — | 13（电源键/3 分钟熄屏）、14（CPU 调优）、15（现代休眠） | 10（重力感应）、11（陀螺仪）、12（光线传感器） |
+| 第四阶段 | — | — | 16（相机） |
+| 第五阶段 | — | — | 17（modem）、18（GPS） |
+
+逐项缺口（保底范围内）：
+
+- #2：旧基线测过 USB3 枚举 + 外接有线网卡；v120 改 `try-power-role=sink` 后
+  OTG/host NIC 未复测，USB Hub 级联未单独验。
+- #7 硬件视频解码、#8 蓝牙音乐、#10 重力感应、#11 陀螺仪、#12 光线传感器：
+  **未开始**（没有驱动/配置/验证）；光线传感器只做驱动读取，**不接自动背光**。
+- #13 电源键 / 3 分钟熄屏：v55 的“电源键亮/熄屏 + 180s idle”是在 **Phosh** 下
+  验证的，GNOME 51 下 Phosh helper 已删，v147 未复测；当前 `bl_power`/DPMS、
+  idle 和电源键行为不要宣称完成。
+- #14 CPU 性能调度：`qcom-cpufreq-hw` DVFS 与 prime 3.1872GHz OPP 已可用，
+  但没有 schedutil/uclamp/热约束的性能调优与基准。
+- #15 现代休眠：v55 的 s2idle（RTC + 物理电源键唤醒、success=1/fail=0）是旧
+  基线；v147 + GNOME 51 未回归，GNOME 下手动“休眠”开关与不自动 suspend 的
+  设置也未重新确认。
+- #16–#18 相机/Modem/GPS 是可选，均未开始；应用能打开 ≠ 硬件可用。
+- 当前统计：#1–#15 中 6 项完成（1、3、4、5、6、9）、4 项部分/待回归（2、13、
+  14、15）、5 项未开始（7、8、10、11、12）；加上 #0 共 7/19 完成；
+  **保底尚未达成**。
+- 注意：`rootfs/overlay/` 仍保留 Phosh 时代的 `op9r-screen-toggle.*` 与
+  `op9r-power-policy.*`（设备上 screen-toggle 已删）；不要把它当作当前 GNOME 51
+  已部署/已验证的策略，也不要重装 Phosh helper。
 
 ## 2. 首先阅读
 
@@ -220,10 +260,13 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 - 每次硬件/用户态修复后更新：`docs/status.md`（最新段 + 历史标注）、`README.md` 当前状态、
   本文件（若事实/约束变了）、`patches/README.md` 与相关专项文档。
 - 重要失败/风险/参数冲突立即记录；不要用“应该/maybe”掩盖未验证。当前未验证项：
-  USB-C OTG/host NIC（try-power-role=sink 后未复测）、12V 硬件错误位精确阈值/原理图验证、
-  长时间高负载供电、麦克风录音开头的 ~6–8ms 满幅启动瞬态、蓝牙音频/通话；
-  v146只测48k/24-bit，未测其它采样率或32-bit在正常PipeWire路径。
-  耳机/外接音频无可用硬件（用户确认无 USB-C 耳机/转接头）；听筒=上方扬声器。
+  USB-C OTG/host NIC（#2，try-power-role=sink 后未复测）、GNOME 51 下电源键/
+  3 分钟熄屏（#13）、CPU 性能调优（#14）、v147 + GNOME 51 的 s2idle（#15）、
+  12V 硬件错误位精确阈值/原理图验证、长时间高负载供电、麦克风录音开头的
+  ~6–8ms 满幅启动瞬态、蓝牙音频/通话；#7 硬件视频解码、#10–#12 传感器、
+  #16–#18 相机/Modem/GPS 未开始；v146只测48k/24-bit，未测其它采样率或32-bit
+  在正常PipeWire路径。耳机/外接音频无可用硬件（用户确认无 USB-C 耳机/转接头）；
+  听筒=上方扬声器。逐项见 §1.1 和 [docs/driver-roadmap.md](docs/driver-roadmap.md)。
 - 提交前 `git status`/`git diff --check`，确保无凭据、设备序列号、私人 IP、SSH 端口、MAC 等
   隐私数据误入；参考仓库许可证/来源保留。提交说明写清版本 hash、变量、证据和回滚。
 - 当前工作区（Windows 仓库）的重要提交：`c46797a`（v111 文档/补丁/Mutter）、
@@ -301,3 +344,11 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
     重新导出并保留原字节。验证 mailbox 用 `git am --keep-cr`（v135 删除 CRLF 的
     tfa987x.c 必须），不要用 `git apply` 一次应用整包；v111/v116 是历史 plain diff。
     详见 [docs/kernel-audit-2026-12-25.md](docs/kernel-audit-2026-12-25.md)。
+18. **不要拿 Phosh 时代证据把 #13/#15 标完成**：v55 的电源键亮/熄屏、180s idle、
+    s2idle 都是 Phosh 时代验证；迁到 GNOME 51 后 Phosh helper 已从设备删除，
+    v147 没有重测，只能标 🟡 待回归。`rootfs/overlay/` 里仍有 Phosh 时代的
+    `op9r-screen-toggle.*`、`op9r-power-policy.*` 等历史文件（设备上 screen-toggle
+    已删），不能当作当前 GNOME 已部署/已验证的策略，也不要再启用 Phosh helper。
+    #7 视频解码、#8 蓝牙音乐、#10–#12 传感器、#16–#18 相机/Modem/GPS 均未开始；
+    桌面 app 能打开不等于硬件驱动可用。逐项缺口见 §1.1 与
+    [docs/driver-roadmap.md](docs/driver-roadmap.md)。

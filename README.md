@@ -8,6 +8,43 @@
 > 不得从其它 SM8250 机型照抄。未核对清楚就保持 disabled / bootloader 原态。
 > 详见 [docs/safety.md](docs/safety.md) 与 [AGENTS.md](AGENTS.md)。
 
+## 驱动模块路线图与当前状态（2026-12-25）
+
+按用户给出的“驱动模块等级顺序”编排。状态口径：**✅ 已完成** = 已在当前 v147
+基线实机验证；**🟡 部分 / 待回归** = 已有验证但有缺口，或只在旧基线验证过、
+当前 v147 还要重测；**⬜ 未开始** = 没有驱动/代码或未验证。证据与下一轮验收
+步骤见 [docs/driver-roadmap.md](docs/driver-roadmap.md)。
+
+| 阶段 | # | 驱动模块 / 验收内容 | 当前状态 | 证据 / 缺口 |
+| --- | ---: | --- | --- | --- |
+| 准备阶段 | 0 | boot 显示 mesg，USB 串口 | ✅ 已完成 | 屏幕 `console=tty0` 显示启动日志；`console=ttyGS0` + `g_serial`（Windows `VID:PID 0525:A4A7`）可读 dmesg 并进 root shell |
+| 第一阶段 | 1 | PD 充电（15W / 27W） | ✅ 已完成 | 4K60 显示器场景按 DP SVID 动态退到 5V/3A=15W；纯 PD 充电器 9V/3A=27W；非 PD 5V 输入 2A / 电池快充 1.1A。**不公告 12V/2.25A** |
+| 第一阶段 | 2 | USBHUB（USB 有线网卡、USB3） | 🟡 待回归 | 旧基线实测过 USB2/USB3 枚举与外接 USB 有线网卡；v120 改 `try-power-role=sink` 后 OTG/host NIC 未复测，USB Hub 级联未单独验 |
+| 第一阶段 | 3 | GPU（进 GNOME，支持硬件加速） | ✅ 已完成 | Adreno 650 + Turnip Vulkan；GNOME 51 Wayland 正常；4K60 双屏与冷启动 Mutter 修复已验证 |
+| 第一阶段 | 4 | WiFi | ✅ 已完成 | QCA6390 ath11k `wlp1s0` 自动连接/自动重连；DT 固定本机 MAC；无有线冷启动可回连 |
+| 第一阶段 | 5 | 蓝牙 | ✅ 控制器（音频见 #8） | QCA6390 UART `hci0` UP RUNNING；只验证到控制器，A2DP/耳机/通话未验证 |
+| 第二阶段 | 6 | 声音（24-bit 全链路） | ✅ 已完成（有残余） | v146/v147：PipeWire/UCM 播放+录音 FE S24_3LE → BE S24_LE，真实 24-bit WAV、1kHz 回环、GNOME 声道测试通过；残余：录音头 ~6–8ms 瞬态、只测 48k、无 USB-C 耳机可测 |
+| 第二阶段 | 7 | 硬件视频解码 | ⬜ 未开始 | 内核配置快照没有 Venus/视频解码相关项，DTS 未启用 video-codec，无固件与 V4L2 解码验证 |
+| 第二阶段 | 8 | 蓝牙音乐 | ⬜ 未开始 | 未配置、未测 A2DP；`hci0` 控制器已 up（#5） |
+| 第二阶段 | 9 | USB 视频输出 4K60F | ✅ 已完成 | USB-C DP Alt Mode：ViewSonic VG2781-4K 3840x2160@60，HBR2 540000 / 4 lanes / bpp30；同会话充电，GNOME 冷启动正常 |
+| 第三阶段 | 10 | 重力感应（自动旋转屏幕，对齐重力方向） | ⬜ 未开始 | 无加速度计驱动/传感器栈，无自动旋转 |
+| 第三阶段 | 11 | 陀螺仪 | ⬜ 未开始 | 无驱动/数据通路 |
+| 第三阶段 | 12 | 光线传感器（先实现驱动，但先不自动调整背光） | ⬜ 未开始 | 无 ALS 驱动；也未接自动背光逻辑 |
+| 第三阶段 | 13 | 电源键功能（关闭/打开背光和 GPU 显示；无输入 3 分钟自动关闭 GPU 显示和背光） | 🟡 待回归 | 内核 `pm8941_pwrkey`（KEY_POWER）已启用；v55（Phosh 时代）验证过短按亮/熄屏与 180s idle；GNOME 51 下 Phosh helper 已删，当前背光/DPMS、3 分钟自动熄屏、电源键切换未在 v147 重测 |
+| 第三阶段 | 14 | CPU 性能调度优化（充分利用 CPU 性能；可正常现代休眠） | 🟡 部分 | `qcom-cpufreq-hw` policy0/4/7 DVFS 已启用，prime 3.1872GHz OPP 已补；尚无 schedutil/uclamp/热约束的专项调优与基准；现代休眠见 #15 |
+| 第三阶段 | 15 | 现代休眠（电源键可恢复；加软件开关手动打开，不自动休眠） | 🟡 待回归 | v55 内核 s2idle 已验证：RTC 唤醒、用户物理电源键唤醒、`success=1 fail=0`、面板电源轨保留；v147 + GNOME 51 未回归；GNOME 下手动“休眠”开关与 `sleep-inactive-*=nothing` 需重新确认 |
+| 第四阶段 | 16 | 相机（前后拍照、视频） | ⬜ 未开始 | 无 camera sensor/ISP 驱动；应用能打开但不能取景或录像 |
+| 第五阶段 | 17 | modem | ⬜ 未开始 | 无基带/Modem 驱动；ModemManager/Calls 不能蜂窝通话/短信 |
+| 第五阶段 | 18 | GPS | ⬜ 未开始 | 无 GNSS 驱动/数据通路 |
+
+**今日（2026-12-25）保底目标**：第一、二、三阶段（#1–#15）全部完成（准备阶段 #0
+已完成）；第四/五阶段（#16–#18）可选。按上表当前状态：#1–#15 中 **6 项已完成**
+（1、3、4、5、6、9）、**4 项部分/待回归**（2、13、14、15）、
+**5 项未开始**（7、8、10、11、12）——保底还差 9 项，不能声称“一、二、三阶段已完成”
+（连准备阶段 #0 共 7/19 项完成）。
+下一步按 [docs/driver-roadmap.md](docs/driver-roadmap.md) 的验收清单逐项做实机
+复测/实现，并同时更新本表与 [AGENTS.md](AGENTS.md)。
+
 ## 当前状态（v147 回归基线，2026-12-25）
 
 实机为 **Ubuntu 26.10 (stonking) + GNOME Shell 51 / GDM Wayland**（Phosh 包/用户/会话/
@@ -96,6 +133,8 @@
 - [AGENTS.md](AGENTS.md) — 协作、硬件安全、当前事实与新会话注意点（先读）。
 - [docs/safety.md](docs/safety.md) — 硬件安全最高原则详版。
 - [docs/status.md](docs/status.md) — 时间线、证据、失败记录、回滚。
+- [docs/driver-roadmap.md](docs/driver-roadmap.md) — **驱动模块路线图与当前状态**：
+  用户 2026-12-25 等级顺序、逐项验收缺口与今日保底目标。
 - [docs/pd27w-dp4k60.md](docs/pd27w-dp4k60.md) — v111→v116 PD/DP 验证与 12V 根因。
 - [docs/pd-dynamic-pdo.md](docs/pd-dynamic-pdo.md) — **v120 当前方案**：驱动层 DP-aware 动态 PD 与三场景复测。
 - [docs/audio-speaker-v135.md](docs/audio-speaker-v135.md) — **v135 音频**：TFA9874 扬声器 / GNOME 声道测试根因、验证、失败记录、麦克风未解决项。
@@ -119,14 +158,16 @@
 
 - 正式树：WSL `/home/river/op9r/linux`（独立 clone，不是与 Y700 共享的对象库）。**不要**
   在 `D:\GitHub\linux-7.3` 的 Y700 工作树开发或清理其改动。
-- `patches/op9r-7.3.10-bringup-full.patch`：从 v7.3.10 `ea5adf2e9e93` 到 v120 HEAD
-  `809e14fd2` 的完整 34 提交邮件系列。
+- `patches/op9r-7.3.10-bringup-full.patch`：从 v7.3.10 `ea5adf2e9e93` 到 v147 HEAD
+  `bd3d3ba74` 的完整 42 提交邮件系列（SHA-256 `a2c105a6…dbfe8b6`）。
 - `patches/op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch`：从 `4f76d7114`
-  到 v120 HEAD 的 32 提交增量系列。
-- `patches/v120-dp-altmode-dynamic-pd.patch`：v116→v120 的 **2 提交**增量
-  （DTS 两套 PD capability + TCPM 按 DP SVID 选择；不是从裸 v7.3.10 应用）。
-- `patches/v116-dp4k60-pd15-27w-nonpd-stock.patch`：v110→v116 的 15W/27W + 非 PD 充电
-  增量（DTS + MP2650；不是从裸 v7.3.10 应用）。`v111-...patch` 为中间验证版。
+  到 v147 HEAD 的 40 提交增量系列（SHA-256 `05b4ba29…b50d17c13`）。
+- 增量链（v116→HEAD 共 10 提交）：`v120-dp-altmode-dynamic-pd.patch`（2 提交，
+  DTS 两套 PD capability + TCPM 按 DP SVID 选择）、`v135-audio-speaker.patch`、
+  `v142-audio-mic.patch`、`v146-audio-24bit.patch`（5 提交）、
+  `v147-audit-config.patch`（config 注释/去重）。这些都不是从裸 v7.3.10 直接应用的系列。
+- `patches/v116-dp4k60-pd15-27w-nonpd-stock.patch`：v110→v116 的历史增量
+  （不是当前链）。`v111-...patch` 为中间验证版。
 - `patches/mutter-51-mr5055-plane-ownership.patch`：用户态 Mutter 补丁（非内核）。
 
 构建在 WSL ext4 输出目录进行（不要把输出放在 `/mnt/d`）。本基线可复现的命令骨架：
@@ -145,11 +186,13 @@ wsl.exe -d Ubuntu-26.04 -u root -- bash -lc '
 
 ## 回滚
 
-- 当前 boot：`/dev/sde11` = v120（`db7feb75…cd2aa`）；设备 `/root/boot-v120.img`。
-- 回滚：`/root/boot-v119.img`（用户态动态，已撤服务）、`/root/boot-v118.img`
-  （固定 5V/3A + try sink，已验证稳定）、`/root/boot-v116.img`（27W 显示器会充放
-  摆动）、`/root/boot-v111.img`（`56594030…356a3d48`）、`/root/boot-v110-fallback.img`
-  （`1125ff04…b3cd4`）。v120 的最终 Image 在 `artifacts/bringup-v120/`。
+- 当前 boot：`/dev/sde11` = v147，SHA-256
+  `cda67f0ed1b77f083365f60bdafa0912fff94b207e96f81a2e7101c5ad71526f`
+  （29,286,400 B）；设备副本 `/root/boot-v147.img`。
+- 回滚：`/root/boot-v146.img`（旧同功能构建）、`/root/boot-v142.img`
+  （16-bit 音频+麦克风基线）、`/root/boot-v135.img`（扬声器）、
+  `/root/boot-v120.img`（动态 PD/DP 基线）等；完整列表见
+  [AGENTS.md](AGENTS.md) 与 [HANDOFF.md](HANDOFF.md)。
 - Mutter 原库备份：`/root/mutter-backup/libmutter-51.so.0.0.0.upstream`；回滚后需重启 GDM。
 - 不重锁 Bootloader；不改 dtbo/vbmeta、不写 xbl/abl/tz/modem/persist 等分区。只操作
   经用户当次确认的 boot 分区；详细约束见 [AGENTS.md](AGENTS.md) 与 [docs/safety.md](docs/safety.md)。
@@ -167,9 +210,13 @@ wsl.exe -d Ubuntu-26.04 -u root -- bash -lc '
 
 ## 范围与待办
 
-- 未实现：PPS、Warp/私有快充、相机、Modem 蜂窝通信、厂商快充 MCU 协议。
-- **待验证**：USB-C OTG/host NIC 在 `try-power-role=sink` 下是否仍完整工作（DP 的
-  host 角色经 DR_SWAP 已验证，但不能替代 OTG 复测）；12V PM8150B VBUS_ERROR
+- 路线图与逐项状态见上表及 [docs/driver-roadmap.md](docs/driver-roadmap.md)。
+- 未实现：硬件视频解码、蓝牙音乐（A2DP）、重力感应/陀螺仪/光线传感器、相机、
+  Modem 蜂窝通信、GPS；另有 PPS、Warp/私有快充、厂商快充 MCU 协议。
+- **待验证 / 待回归**：USB-C OTG/host NIC（#2，`try-power-role=sink` 后未复测，
+  DP 的 host 角色经 DR_SWAP 已验证但不能替代 OTG 复测）；GNOME 51 下电源键与
+  3 分钟自动熄屏（#13）；CPU 性能调优（#14）；v147 + GNOME 51 的 s2idle 与
+  手动“休眠”开关（#15）；12V PM8150B VBUS_ERROR
   精确到 OVP 阈值 vs 输入瞬态的测试（目前证据足够决定不公告 12V）；1080p60
   确认保留后的充电复测；长时间高负载供电压力。自动关内屏已被证实会让 GNOME 51
   卡死，不要再自动应用。

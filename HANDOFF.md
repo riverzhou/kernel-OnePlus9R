@@ -5,6 +5,12 @@
 中文沟通；硬件安全红线见 `AGENTS.md §0` / `docs/safety.md`：**只允许写经本次明确
 授权且 hash 核对的 boot 分区 `/dev/sde11`，不得写其它分区/重锁 bootloader**。
 
+> **驱动模块路线图（2026-12-25）**：用户排序与当前状态表在
+> [README.md](README.md) 与 [docs/driver-roadmap.md](docs/driver-roadmap.md)，另有
+> [AGENTS.md](AGENTS.md) §1.1。今日保底 = 第一/二/三阶段（#1–#15），准备阶段 #0
+> 已完成；按 #1–#15 现状 6 完成 / 4 部分或待回归 / 5 未开始（含 #0 共 7/19 完成），
+> **尚未达成**。这次只整理文档，没有新实机验证。
+
 ## 1. 当前状态（设备 + 代码）
 
 - 设备：OnePlus 9R `lemonades` LE2100 SM8250-AC。Ubuntu 26.10 + GNOME 51/GDM
@@ -95,6 +101,12 @@
 9. current `v146-audio-24bit-baseline` tag 仍指 `8c63ea721`，`v147` tag指
    `bd3d3ba74` 同 commit，源码只是 config 注释/去重；v147 boot Image不同只因
    clean rebuild 的 compile timestamp，不是功能变更。
+10. 驱动路线图未完成项见 [docs/driver-roadmap.md](docs/driver-roadmap.md)：
+    #2 USBHUB/USB3/有线网卡待 v147 回归；#13 GNOME 51 下电源键/3 分钟熄屏、
+    #15 s2idle 与手动开关待回归；#14 CPU 调优未做；#7 硬件视频解码、#8 蓝牙音乐、
+    #10–#12 重力/陀螺仪/光线传感器、#16–#18 相机/Modem/GPS 均未开始。
+    v55 的 Phosh 时代证据不能直接算当前完成；`rootfs/overlay/` 里还有 Phosh
+    时代电源策略文件（设备上 screen-toggle 已删），不要再启用 Phosh helper。
 
 ## 4. 构建 / 刷写 / 回归命令与路径
 
