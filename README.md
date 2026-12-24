@@ -10,8 +10,9 @@
 
 ## 当前状态（v116，2026-12-24）
 
-实机为 **Ubuntu 26.10 (stonking) + GNOME Shell 51 / GDM Wayland**（Phosh 已彻底移除）。
-GDM **自动登录已关闭**（`/etc/gdm3/custom.conf` 的 `AutomaticLoginEnable=false`），需要
+实机为 **Ubuntu 26.10 (stonking) + GNOME Shell 51 / GDM Wayland**（Phosh 包/用户/会话/
+遗留 unit 与脚本均已清理）。GDM **自动登录已关闭**
+（`/etc/gdm3/custom.conf` 的 `AutomaticLoginEnable=false`），需要
 手动登录；这既让 Chrome 能解锁 keyring，也避免自动登录路径的冷启动显示问题。
 
 - **内核**：Linux `7.3.10-lemonades-bringup`，**v116**。
@@ -34,7 +35,7 @@ GDM **自动登录已关闭**（`/etc/gdm3/custom.conf` 的 `AutomaticLoginEnabl
 | **GPU** | Adreno 650 / Turnip Vulkan，`vulkaninfo` GPU0 = Turnip Adreno (TM) 650 |
 | **Wi‑Fi / 蓝牙** | QCA6390：ath11k `wlp1s0` 自动连接、QCA UART 蓝牙 `hci0`；DT `local-mac-address` 固定 WiFi MAC |
 | **电量计 / 充电** | BQ27541 + MP2650；`CHG_EN` 只在 TCPM 报告电源 sink（`ONLINE`）时允许，DP 的 host+sink 可充电，OTG host+source 仍禁止；不写 float 电压 |
-| **PD** | 标准固定 PDO 自动协商：**5V/3A=15W** 与 **9V/3A=27W**。9V/3A + DP 4K60 + BQ 正向充电已实机验证 |
+| **PD** | 标准固定 PDO 自动协商：**5V/3A=15W** 与 **9V/3A=27W**。9V/3A+4K60 已验证；但 4K60 外屏+内屏同时开启时，27W 预算可被系统吃满，BQ 在充/放间摆动，不能称稳定净充 |
 | **非 PD 5V** | v116 按原厂 605 normal 值：**输入 2A / 电池快充 1.1A**，按 TCPM 的 `CURRENT_MAX` 钳制；**物理非 PD 充电器本轮未实插** |
 | 音频 | v57 起就在 v110/v116 镜像中、并已提交到源码的 LPASS/QDSP6、SoundWire WCD938x、TFA987x 工作；声卡 `SM8250OnePlus9R` 存在。本轮 PD/DP 验证未重做音频回归 |
 
@@ -66,6 +67,11 @@ GDM **自动登录已关闭**（`/etc/gdm3/custom.conf` 的 `AutomaticLoginEnabl
 - **PD 过渡限流**：TCPM 在 Accept 后把 `CURRENT_MAX` 降为 pSnkStdby；MP2650 用
   power‑supply notifier 立即响应（v113 验证），而不是等 5s 轮询。它不解决 12V 的
   硬件 `VBUS_ERROR`，但该经验保留在专项文档中。
+- **不要自动移除内屏**：尝试用 Mutter DisplayConfig 在插外屏时退出 DSI 后，
+  GNOME Shell 51 报 `Can't update stage views ... needs an allocation` 与
+  brightnessManager JS 错误，桌面/SSH 失联，只能强制重启；无内核 panic。该脚本
+  未安装自启动、草稿已移到 ignored artifacts，不要再自动重试。详见
+  [docs/gnome-auto-internal-off-failure.md](docs/gnome-auto-internal-off-failure.md)。
 
 ## 文档索引
 
@@ -74,6 +80,7 @@ GDM **自动登录已关闭**（`/etc/gdm3/custom.conf` 的 `AutomaticLoginEnabl
 - [docs/status.md](docs/status.md) — 时间线、证据、失败记录、回滚。
 - [docs/pd27w-dp4k60.md](docs/pd27w-dp4k60.md) — v111→v116 PD/DP 验证与 12V 根因。
 - [docs/gnome-coldboot-plane-ownership.md](docs/gnome-coldboot-plane-ownership.md) — GNOME 冷启动修复与回滚。
+- [docs/gnome-auto-internal-off-failure.md](docs/gnome-auto-internal-off-failure.md) — 自动关内屏失败教训。
 - [docs/upgrade-ubuntu-2610-gnome51.md](docs/upgrade-ubuntu-2610-gnome51.md) — Ubuntu 26.10/GNOME 51 迁移。
 - [docs/dp-investigation-notes.md](docs/dp-investigation-notes.md)、
   [docs/y700-pd27w-research.md](docs/y700-pd27w-research.md) — 历史调查底稿。
@@ -131,7 +138,9 @@ wsl.exe -d Ubuntu-26.04 -u root -- bash -lc '
 
 - 未实现：PPS、Warp/私有快充、相机、Modem 蜂窝通信、厂商快充 MCU 协议。
 - **待验证**：非 PD 5V 原厂 `2A/1.1A` 策略的物理头实测；12V PM8150B VBUS_ERROR
-  精确到 OVP 阈值 vs 输入瞬态的测试（目前证据足够决定不公告 12V）；长时间高负载供电压力。
+  精确到 OVP 阈值 vs 输入瞬态的测试（目前证据足够决定不公告 12V）；1080p60
+  确认保留后的充电复测；4K60 双屏负载下充电摆动原因（27W 预算/高 SOC）细分；
+  长时间高负载供电压力。自动关内屏已被证实会让 GNOME 51 卡死，不要再自动应用。
 - 参考仓库保持只读：`D:\GitHub\K40S`、`D:\GitHub\Y700`、
   `D:\GitHub\op9r-ref-official-devicetree-u14`、`D:\GitHub\op9r-ref-official-kernel-u14.git`。
 - 不记录 Wi‑Fi 静态地址、SSH 端口/密码、主机 IP、设备序列号或 MAC 等隐私数据；串口/图像证据

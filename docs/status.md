@@ -82,6 +82,39 @@
   err,warn` 有旧已知 `typec_displayport -71` 与显示器 hub 的
   `usb1-port1 connect-debounce failed`，无电源/DPU/GPU 崩溃。
 
+### 2026-12-24 晚追加：实际充电负载、DP-only 尝试失败、Phosh 清理
+
+- **9V/3A 合约与电池实际电流是两件事**：重新插紧显示器后，日志重新跑过
+  `500mA standby → 3000mA`，`tcpm` 为 9V/3A，DP 4K60 稳定；但 4K/内屏同时
+  enabled 时 BQ 在约 `Charging +0.14~0.16A`（约 10s）与
+  `Discharging -0.15~-0.22A`（约 30s）间反复，图标绿→白；`hw_charge_enabled=1`、
+  `REG14=0` 无 fault、VBUS ADC 8.85–9.10V 无跌落。45 秒采样 REG13 多为
+  `0x02`（ACOK=1、CHG_STAT=00、VSYSMIN 调节），间歇 `0x0b`（快充）。
+  这符合 **27W 输入预算被内屏 + 外屏 4K60 + SoC/GPU 吃满**，不是 PD 未协商、
+  不是 OV、不是软件关 `CHG_EN`；27W 合约不等于全程有 27W 进电池。
+- **1080p 结果需重测**：用户曾把外屏设为 1080p60，22:46:57 `dp_debug`
+  为 1920x1080@60，但 22:49:37 已回到 3840x2160@62（GNOME 可能“保留更改”
+  超时自动回退）。因此跨越该窗口的 BQ 采样不纯，之前“1080p 没改善”的说法
+  不成立；需在确认保留后重测。1080p60 采样期间 BQ 也仍正负交错，但需干净数据。
+- **自动关内屏实验失败，已回滚**：应用一次 DisplayConfig DP-only
+  （method=1 temporary）后，22:49:08 gnome-shell 立即报
+  `Can't update stage views actor unnamed ... needs an allocation` 及
+  `JS ERROR Argument string may not be null`（brightnessManager.js:209）；
+  内屏 disabled 后外屏黑/桌面消失、SSH 也不通，用户强制重启恢复。
+  `journalctl -b -1` 无内核 panic/oops/fault；是 GNOME 用户态问题，不是电源/
+  PD 或硬件。脚本未安装 systemd/`/usr/local`，只在 `/tmp`，重启已清；
+  失败草稿移到 ignored `artifacts/failed-auto-internal-off/`，不要自动重试。
+  详情 [docs/gnome-auto-internal-off-failure.md](gnome-auto-internal-off-failure.md)。
+- **Phosh 彻底清理（用户要求）**：删除遗留
+  `/etc/systemd/system/op9r-screen-toggle.service`（它每 2s 重启，因
+  `pwd.getpwnam("phosh")` 不存在而失败）、`/usr/local/sbin/op9r-screen-toggle.py`
+  和 `graphical.target.wants` 链接；从 `op9r-firstboot.service` 去掉
+  `Before=phosh.service`；从 `op9r-audio-early.service` 去掉
+  `Before=phosh.service` 并把描述/脚本注释改成 GNOME/WirePlumber；
+  `/usr/local/bin/start-gui` 注释由 Phosh 改成 GDM。重载后
+  `systemctl list-unit-files`、`list-units`、进程、包、`/home/phosh`、
+  `/etc/systemd`、`/usr/local`、`/home/river/.config` 的 phosh 关键字均为空。
+
 ## 历史：Ubuntu 26.10 + GNOME 51（2026-12-24 21:10 实机状态；已被 v111 取代）
 
 - OS 已由 **Ubuntu 26.04.1 LTS** 升级到 **Ubuntu 26.10 (stonking)**；主要组件：

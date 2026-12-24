@@ -75,7 +75,13 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   normal 16–45°C 时 FCC 3A；非 PD normal: 官方 605 的输入 2A / FCC 1.1A；加
   `CURRENT_MAX` 钳制），**不写 float 电压(REG04)、校准或任何新电参数**。
 - **PD（当前只公告两档）**：标准 Fixed PDO **5V/3A=15W** + **9V/3A=27W**，由 TCPM 自动
-  选择；实测显示器选 9V/3A，DP 4K60 同时 BQ 正向充电。**禁止重新公告 12V/2.25A**；
+  选择；实测显示器选 9V/3A，v111 在 22:07 曾见 BQ `Charging +680mA`。但 v116 晚些
+  重新插紧后在“4K60 外屏 + 内屏 DSI 同时 enabled”下 BQ 在 `+0.14~0.16A` 与
+  `-0.15~-0.22A` 间反复（icon 绿→白），`hw_charge_enabled=1`、`REG14=0`；
+  45 秒采样 REG13 多为 `0x02`（VSYSMIN 调节）、间歇 `0x0b`，VBUS 8.85–9.10V 没跌落。
+  因此不要写“4K60 下稳定净充电”：**27W 是合约/输入上限，当前双屏+SoC 负载可吃满 27W**，
+  电池净电流接近 0 或摆动。先降内屏/分辨率/负载再测，不能归因到 PD 失败或过压。
+  **禁止重新公告 12V/2.25A**；
   原厂 605 default-sink-caps 虽列出 12V，但本机请求 12V 会触发 PM8150B Type‑C
   `VBUS_ERROR`，详见 `docs/pd27w-dp4k60.md`。同一显示器在 Y700 上 12V 正常，所以不是
   显示器不支持，是 9R 输入侧问题。PPS、Warp/私有快充未实现。
@@ -85,6 +91,11 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 - **其他**：v57 起的音频代码（LPASS/QDSP6/SoundWire WCD938x/TFA987x）已经在
   v110/v116 镜像中，并已提交为 `a41c73733`；声卡 `SM8250OnePlus9R` 存在。本轮 PD/DP
   验证未做音频回归。相机、Modem 蜂窝、厂商快充 MCU 未启用。
+- **Phosh 已彻底清理（2026-12-24 晚）**：删除遗留的 `op9r-screen-toggle.service`、
+  `/usr/local/sbin/op9r-screen-toggle.py` 和 wants 链接；`op9r-firstboot.service`、
+  `op9r-audio-early.service` 中的 `Before=phosh.service` 已去掉，描述/注释改成
+  GNOME/WirePlumber；`/usr/local/bin/start-gui` 注释改成 GDM。验证过无 phosh
+  包/用户/home/unit/配置/进程。不要把 Phosh 时代的触摸 helper 再装回来。
 - **已知良性日志**：`typec_displayport ... probe failed error -71`（成功 DP 路径也有）、
   显示器 USB hub 的 `usb1-port1: connect-debounce failed`。不要宣称当前 `dmesg -l
   err,warn` 为 0。
@@ -95,8 +106,9 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 2. [docs/status.md](docs/status.md) — 时间线、证据、失败与回滚（以最新段为准，很多旧段是历史）。
 3. [docs/pd27w-dp4k60.md](docs/pd27w-dp4k60.md) — v111→v116 PD/DP 与 12V 硬件根因。
 4. [docs/gnome-coldboot-plane-ownership.md](docs/gnome-coldboot-plane-ownership.md) — GNOME 冷启动 Mutter 修复。
-5. [docs/upgrade-ubuntu-2610-gnome51.md](docs/upgrade-ubuntu-2610-gnome51.md) — Ubuntu 26.10/GNOME 51 迁移。
-6. [README.md](README.md)、[patches/README.md](patches/README.md)、
+5. [docs/gnome-auto-internal-off-failure.md](docs/gnome-auto-internal-off-failure.md) — **失败教训**：不要用 DisplayConfig 自动关内屏。
+6. [docs/upgrade-ubuntu-2610-gnome51.md](docs/upgrade-ubuntu-2610-gnome51.md) — Ubuntu 26.10/GNOME 51 迁移。
+7. [README.md](README.md)、[patches/README.md](patches/README.md)、
    [docs/references.md](docs/references.md)。
 
 ## 3. 参考工程与本地路径
@@ -187,5 +199,16 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
    `REG00/02/0F`、`REG13` 一起判断。
 7. `typec_displayport ... -71` 和显示器 hub 的 `connect-debounce failed` 是已知良性；
    不要为了“dmesg 全 0”去抑制或乱改驱动。
-8. 文档历史段可能仍写“v55/Phosh/12V 待验证/音频未启用”，以本文和 `docs/status.md`
+8. **不要再用 `org.gnome.Mutter.DisplayConfig.ApplyMonitorsConfig` 自动移除内屏**：
+   v116+GNOME51 实测会触发 `Can't update stage views actor ... needs allocation` 和
+   brightnessManager JS ERROR，外屏黑、桌面/SSH 失联，只能强制重启。脚本当时仅
+   在 `/tmp` 并已重启清除；草稿在 ignored `artifacts/failed-auto-internal-off/`。
+   如要“插外屏关内屏”，先用 GNOME 设置中的“Single Display”（人工）验证该版本
+   是否同样崩，再考虑只关内屏背光/DPMS；不要装这个失败脚本。
+9. **1080p60 的“保留更改”可能自动回退**：22:46:57 是 1080p60，22:49:37 已回
+   4K@62，跨窗口采样不可作为 1080p 负载结论；要重测就在确认保留后读 `dp_debug`。
+10. **Phosh 遗留会每 2s 失败重启**：`op9r-screen-toggle.service` 曾被落下，
+   因找 `phosh` 用户失败；现已删。若日志再出现 `op9r-screen` / phosh 关键字，说明
+   有旧 unit/脚本被恢复，要清掉；不要再启用 Phosh。
+11. 文档历史段可能仍写“v55/Phosh/12V 待验证/音频未启用”，以本文和 `docs/status.md`
    最新段为准；修改文档时不要把旧历史当现状复制。

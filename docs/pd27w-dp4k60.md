@@ -193,6 +193,31 @@ v111 产物：
   9V/3A、DP 4K60、无 Page flip、`hw_charge_enabled=1`。
   实机非 PD 充电器物理插拔后的 2A/1.1A 验证待补。
 
+### 4.1 4K60 负载下“合约成功但电池电流摆动”（晚 22:45–22:48 实测）
+
+重新插紧显示器后 PD 重新走 `500mA standby → 3000mA`，合约仍是 9V/3A。
+但 4K60 外屏 + 内屏 DSI 同时 enabled 时，BQ 在
+`Charging +0.14~0.16A`（约 10s）与 `Discharging -0.15~-0.22A`（约 30s）
+之间反复，桌面充电图标随之绿/白切换。0.25s 间隔 45 秒采样（171 点）：
+
+- `REG14=0x00`，无 fault；`hw_charge_enabled=1`，不是软件关 `CHG_EN`。
+- `REG13` 149 次 `0x02`（ACOK=1、CHG_STAT=00、VSYS_STAT=0 即 VSYSMIN 调节），
+  16 次 `0x0b`（CHG_STAT=10 快充，ACOK=1），6 次 `0x03`。
+- VBUS ADC 8.85–9.10V，无跌落；TCPM 一直 9V/3A；DP 连通，无 Page flip。
+- BQ 多数为 Discharging，平均电流略负。
+
+结论：**27W 是固定 PDO/输入电流上限，不等于全程 27W 进电池**。4K60 + 内屏 +
+SoC/GPU 负载把 27W 预算吃满时，MP2650 进入 VSYSMIN 调节优先供系统，电池电流
+在 0 附近来回；负载短暂低于 27W 就快充（图标绿）。这不是 PD 协商失败、不是
+9V 过压、不是线/源不支持。要在 4K60 下稳定净充电需降低系统负载或更高输入功率，
+而 12V 被 PM8150B 硬件 `VBUS_ERROR` 拒绝、PPS/Warp 未实现。
+
+1080p60 试验：22:46:57 读到 `dp_debug` 1920x1080@60，但 22:49:37 已变回
+3840x2160@62（可能 GNOME 保留更改超时自动回退），跨窗口采样不可靠；需要
+确认保留后重测。晚些时候尝试“外屏插入自动只留外屏”的 DisplayConfig DP-only
+配置导致 GNOME Shell 用户态卡死/桌面消失，已回滚并删除草稿，见
+`docs/gnome-auto-internal-off-failure.md`；这不是内核/PD/硬件问题。
+
 ## 5. 边界
 
 - 没有实现 PPS、Warp/超级闪充、私有协议或任何未审计的电压/电流寄存器。
