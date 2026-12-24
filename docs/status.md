@@ -144,6 +144,14 @@
 - **构建**：WSL 提交 `6f9e05cb5`；GCC 13.3 构建成功；Image SHA-256 `bac86ae2…48b2e`，DTB `3fcf0cb6…e7bd4`，gzip 后 Image `b3004125…7bf8`。v50 boot 为 21,291,008 B，SHA-256 `fbe73558817a17a39c05aa74dfa80b996156d562b23eb3dcc7b42be42a8f931e`，cmdline/initramfs 与 v49 相同（v40 initramfs `2aea248f…`）。
 - **设备状态**：v50 未刷入、未在真机验证；v49 仍运行，仍是回滚镜像。手机当轮未在 LAN 上出现（无 SSH/ADB/fastboot 设备）。等待设备接回和用户明确授权只刷 `boot` 后再验证 `uname -a`、`dmesg -l err,warn`=0、USB2/3、WiFi/显示/充电回归。详细证据与新参数表见 `docs/param-audit-round2-605.md`。
 
+### 2026-12-24 08:50 R10 父供电链复核（研究，不改 v50 源码/镜像）
+
+- 用户追问“605 里无法确认的参数，官方开源源码能否找到；没有的话看社区，能否逆向固件”。复核记录见 `docs/r10-parent-supply-research.md`。
+- **官方 605 不建模这些 LDO 父链**：exact-605 kernel/DT 全树无 `vdd-l2-l10`/`vdd-l1-l8`/`vdd-l2-l3`/`vdd-l7-l11` 或 `pm8150_l2-parent-supply` 等；官方 `rpmh-regulator.c` 只可选读取 `<regulator-name>-parent-supply`，605 DTS 没有提供。现存 DTS 的 8 条 `vdd-*-supply` 同样是主线参考板（qrb5165-rb5/sm8250-mtp）约定，不是 605 原文。R10 的正确计数是 **4 条**（v44 加入 L2C 后 `vdd-l2-l3-supply` 也在内；原记 3 条漏了）。
+- **社区候选值一致但同源**：Nura/postmarketOS 8T common 给出 `vdd-l2-l10→vreg_bob`、`vdd-l1-l8→vreg_s4a_1p8`、`vdd-l2-l3→vreg_s8c`、`vdd-l7-l11→vreg_bob`；minhtritt/divyam 明确/字节级继承 Nura，muling 6.12 注释明确 based on Nura 且 README 写“Tested on hardware: no”，后续 omnipha/上游 8T common 也相同。它们不能当 9R 的独立本机证据；主线其它板的 `vdd-l2-l10`/`vdd-l2-l3` 也有不同取值，说明不是 SoC 固定值。
+- **逆向固件**：已抽查 stock `xbl_ddr4/5.img`、`xbl_config_*`、`aop.img`、`abl.img`、`devcfg.img`：AOP 有 `ldoa2`/`ldoc11`/`bobc1` 等 RPMh 资源名，但没有 parent/supply 关系表；XBL 也无这些串。固件逆向最多确认上电 votes/电压/顺序，不能证明 PMIC 输入脚在 PCB 上接 BOB/S4/S8；真正证据需 9R 原理图/boardview 或经授权测量。
+- **若采纳社区候选，还需一起处理 BOB 初始电压**：605 的 BOB `qcom,init-voltage=3312000`，而 v43 regulator summary 的 `vreg_bob` 是 3032mV（v49 未改 BOB）；L2A=3072、L11C=3104 都高于它，主线 RPMh regulator 无 `min_dropout_uV` 不会自动抬 parent。若把 BOB 设为父链，合理候选应同时把 `vreg_bob` 最小约束设为 3312000µV（这属于电压修改，仍需单独授权），否则继续 HOLD。**本轮未改任何源码/构建，v50 仍是最新待刷镜像，设备仍 v49。**
+
 ### 已达成的实机结果
 
 - **显示/触摸/GUI**：MSM DRM + DSI AMB655X 1080x2400 面板（`fb0=msmdrmfb`，

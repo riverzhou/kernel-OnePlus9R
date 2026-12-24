@@ -133,8 +133,10 @@ one missing entry, the 96 table writes are **96/96** exact.
 ## 6. Checked and intentionally not changed
 
 1. **R10 regulator parent links** — still HOLD. The 605 source has no
-   `vin-supply` for L2A/L1C/L11C; no schematic-level confirmation was found.
-   Do not use other phones' parent-supply links.
+   `vin-supply` for L2A/L1C/L2C/L11C; no schematic-level confirmation was found.
+   A follow-up found **four** links (L2C added v44; its `vdd-l2-l3-supply` group
+   was missed), not three; see docs/r10-parent-supply-research.md. Do not treat
+   other phones' parent-supply links as official 605 values.
 2. **Vendor-only USB/UFS PHY properties with no mainline parser**:
    `qcom,vbus-valid-override`, `qcom,vdd-max-load-uA`, UFS
    `vcc-voltage-level`/`*-max-microamp`/`qcom,vccq-parent-supply`/

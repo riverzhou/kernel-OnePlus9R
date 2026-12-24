@@ -36,7 +36,7 @@ images retained in `artifacts/bringup-v41` through `bringup-v46`.
 | R7 | PD source PDO / op-sink | Source PDO 3000 → **1500 mA** plus `PDO_FIXED_SUSPEND`; `op-sink-microwatt` 18W → **15W** (smallest official 5V/3A PDO); sink PDO set unchanged | PD charger still gives 3000mA input policy and charging; source-role PDO analyzer/host >1.5A path not measured |
 | R8 | BT_EN pin | drive16/pull-up → **drive2/pull-down** (official only BT state); WLAN_EN kept output-low pre-enable deliberately, comment updated | `hci0 UP RUNNING`, normal BD address `02:03:7F:12:6C:6C` |
 | R9 | UART6 pinctrl | Added official `uart6_ctsrx` (gpio16/19 drive2 no-bias), `uart6_rts` (17 drive2 pull-down), `uart6_tx` (18 drive2 pull-up); override `pinctrl-0` | BT hci0 up/running with same UART; no console errors |
-| R10 | Regulator parent links | **HOLD — not applied.** 605 has no `vin-supply` links; three candidate mainline links are not 605 evidence | no change; MUST re-audit with schematic/readback before applying |
+| R10 | Regulator parent links | **HOLD — not applied.** 605 has no `vin-supply` links; four candidate mainline links (v44 L2C added the `vdd-l2-l3` group) are not 605 evidence | no change; MUST re-audit with schematic/readback before applying |
 | R11 | I2C5 speed | `clock-frequency = <400000>`; i2c16 left default 100k per 605 | MP2650 init/PD policy works, no geni/i2c errors |
 | R12 | Touch reset pinctrl | Added `output-low` to active and suspend states; comment corrected | Synaptics TCM Oncell Touchscreen `input1` registered |
 | R13 | 120Hz on-command tail | Trailing `MIPI_DCS_WRITE_CONTROL_DISPLAY 0x20` + 110ms moved into **`cur_vrefresh != 120` (60Hz)** branch; removed unconditional 110ms in enable | 120Hz screen comes up normally via Vulkan Phoc screenshot; no `f0 5a 5a`/initialise failure |
@@ -52,7 +52,7 @@ images retained in `artifacts/bringup-v41` through `bringup-v46`.
 - L11C raw regulator range stays official 2.9–3.304V / init 3.0V; the **panel consumer** now dynamically requests 3.104V. S4 fixed 1.8V and narrowed WLAN S5/S6/S8 minimums remain conservative.
 - Panel off-command omits DCS 0x10 (required to keep re-init working), existing 50ms settle and on-retry delay, reset 10/1/10ms, DSC payload 0x9E and other command bytes stay. WLAN_EN pre-enable output-low stays (mainline pwrseq drives it high).
 - MP2650 PD ICL/FCC 3000mA, 16–45°C window, 50mA step, 95/100 thresholds, watchdog-off, role gate, non-PD probe-default restore (1.5A/0.3A) remain. No float-voltage/calibration writes. Load/mode (init_load_uA) values were not added.
-- R10 three mainline-only parent supply links are **not applied** without 9R schematic/official evidence. This is the only audit item deliberately left open; the port is therefore "all evidence-backed 605 values aligned", not a claim that unsupported mainline differences are magically official.
+- R10 four mainline-only parent supply links are **not applied** (see docs/r10-parent-supply-research.md) without 9R schematic/official evidence. This is the only audit item deliberately left open; the port is therefore "all evidence-backed 605 values aligned", not a claim that unsupported mainline differences are magically official.
 - Not-yet-implemented official features: camera, audio, modem, wireless/vendor charging pumps, HBM/AOD/FOD; see `docs/status.md`.
 
 ## Device verification summary (v46, 2026-12-24 04:13–04:15)
@@ -78,7 +78,7 @@ images retained in `artifacts/bringup-v41` through `bringup-v46`.
 
 ## Residual next steps
 
-1. R10 needs 9R board schematic/PMIC parent-map confirmation before adding the three parent-supply links.
+1. R10 needs 9R board schematic/PMIC parent-map confirmation before adding the four parent-supply links (see docs/r10-parent-supply-research.md).
 2. Resolve PCIe dummy-supply WARN cleanly in `pcie-qcom.c` (skip optional `vddpe-3v3` when DT omits it) without inventing a rail; decide whether to drop `clk_ignore_unused/pd_ignore_unused` after consumer audit; consider UFS ICE log demotion from Y700 audit; ABL kernel alignment needs boot-image layout work.
 3. Audio/camera/DP/4K60/suspend/A2DP: use `docs/y700-guidance.md` plus 9R's own 605 DTS; don't copy Y700 values.
 
