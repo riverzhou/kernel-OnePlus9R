@@ -141,12 +141,14 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 > 提高启动速度、降低资源开销、静态 C init）。完整拆解/执行顺序/验收见
 > [README.md](README.md) 的“今日执行顺序”、[docs/driver-roadmap.md](docs/driver-roadmap.md)
 > 的“今日执行队列”与 [docs/system-optimization.md](docs/system-optimization.md)。
+> **07:33 用户确认：USB 串口只用于最初内核 bring-up 调试；现在已有网络连接，完全不
+> 需要、不列为需求、不回归。**
 > 状态口径：✅ 当前 v147 实机已验证；🟡 部分 / 待回归（含只在旧基线验证过）；
 > ⬜ 未开始。**没有当前实机证据不得改成 ✅；S1 只完成本地构建，未刷机未验证。**
 
 | 阶段 | 完成 | 部分 / 待回归 | 未开始 |
 | --- | --- | --- | --- |
-| 准备阶段 | — | 0（USB 串口待回归） | — |
+| 准备阶段 | 0（USB 串口退役，不回归） | — | — |
 | 第一阶段 | 1、3、4、5（5 仅控制器） | 2（USBHUB/有线网卡/USB3） | — |
 | 第二阶段 | 6（有残余）、9 | — | 7（硬件视频解码）、8（蓝牙音乐） |
 | 第三阶段 | — | 13（电源键/3 分钟熄屏）、14（CPU 调优）、15（现代休眠） | 10（重力感应）、11（陀螺仪）、12（光线传感器） |
@@ -155,9 +157,9 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 
 逐项缺口（今日目标范围内）：
 
-- #0：屏幕 `console=tty0` 日志已验证；但 v147 cmdline 只有 tty0/ttyMSM0，
-  **没有**早期 v17–v20 用过的 `console=ttyGS0`；`g_serial` 虽在 config，USB 串口
-  登录未在 v147 复测，不能继续标 ✅。
+- #0：boot 日志（`console=tty0`）已验证。**USB 串口只是最初内核 bring-up 的调试
+  通道**；现在已有网络连接（SSH），用户 2026-12-25 07:33 明确**不再需要、不回归**。
+  v31 起 cmdline 已无 `console=ttyGS0` 不再算缺口，不要把 USB 串口列为待回归/未完成。
 - #2：旧基线测过 USB3 枚举 + 外接有线网卡；v120 改 `try-power-role=sink` 后
   OTG/host NIC 未复测，USB Hub 级联未单独验。
 - #7 硬件视频解码、#8 蓝牙音乐、#10 重力感应、#11 陀螺仪、#12 光线传感器：
@@ -172,8 +174,8 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   设置也未重新确认。
 - #16–#18 相机/Modem/GPS 按 07:23 要求**后置，不在今天目标**，均未开始；
   应用能打开 ≠ 硬件可用。
-- 当前统计：#0–#15 中 6 项完成（1、3、4、5、6、9）、5 项部分/待回归（0、2、13、
-  14、15）、5 项未开始（7、8、10、11、12）；今天目标还差 10 项。
+- 当前统计：#0–#15 中 7 项完成（0、1、3、4、5、6、9）、4 项部分/待回归（2、13、
+  14、15）、5 项未开始（7、8、10、11、12）；今天目标还差 9 项。
 - 注意：`rootfs/overlay/` 仍保留 Phosh 时代的 `op9r-screen-toggle.*` 与
   `op9r-power-policy.*`（设备上 screen-toggle 已删）；不要把它当作当前 GNOME 51
   已部署/已验证的策略，也不要重装 Phosh helper。
@@ -294,8 +296,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 - 每次硬件/用户态修复后更新：`docs/status.md`（最新段 + 历史标注）、`README.md` 当前状态、
   本文件（若事实/约束变了）、`patches/README.md` 与相关专项文档。
 - 重要失败/风险/参数冲突立即记录；不要用“应该/maybe”掩盖未验证。当前未验证项：
-  #0 USB 串口（v147 cmdline 无 console=ttyGS0）、USB-C OTG/host NIC（#2，
-  try-power-role=sink 后未复测）、GNOME 51 下电源键/
+  USB-C OTG/host NIC（#2，try-power-role=sink 后未复测）、GNOME 51 下电源键/
   3 分钟熄屏（#13）、CPU 性能调优（#14）、v147 + GNOME 51 的 s2idle（#15）、
   12V 硬件错误位精确阈值/原理图验证、长时间高负载供电、麦克风录音开头的
   ~6–8ms 满幅启动瞬态、蓝牙音频/通话；#7 硬件视频解码、#10–#12 传感器、
@@ -395,5 +396,8 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
     `LOGO=n`（v42）、去掉 `clk_ignore_unused` 等（v48b）；wait-online 虽在
     rootfs finalize 脚本里 disable，仍需设备读回确认。先采集 `systemd-analyze`
     与内存基线再裁服务；`loginctl enable-linger` 对 9R（GDM 手动登录）不能盲抄。
-    **#0 不能凭 v17–v20 的 USB 串口记录继续标 ✅**：v31 起 cmdline 已没有
-    `console=ttyGS0`，v147 需要实测 `/dev/ttyGS0`/getty 后才能改回 ✅。
+20. **USB 串口只用于最初 bring-up，不是当前需求**：用户 2026-12-25 07:33 明确说明，
+    早期用 USB 串口调试内核；现在系统已有网络连接（SSH），完全不需要它。
+    **不要把它列为待回归/未完成，也不需要把 `console=ttyGS0` 加回 cmdline。**
+    #0 的 boot 日志（`console=tty0`）已验证；v31 起 cmdline 无 `console=ttyGS0`
+    是预期状态，不是缺口。

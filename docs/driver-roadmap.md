@@ -5,6 +5,8 @@
 **07:23 用户修订：相机 / Modem / GPS（#16–#18）后置，不作为今天的目标；其余
 （#0–#15）全部列入今天目标，并加上系统优化（参考 Y700：提高启动速度、降低资源
 开销、静态 C init）。**
+**07:33 用户补充：USB 串口只用于最初内核 bring-up 调试；现在已有网络连接，完全不需要，
+不列为需求、不回归。**
 本轮只新增了静态 C init 的本地构建与文档，**没有新增实机测试**。状态依据
 v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段及各专项文档），
 不能把旧基线证据当作当前 v147 已经复测。
@@ -21,16 +23,19 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 - **今日目标**：准备阶段 #0 + 第一、二、三阶段（#1–#15）全部达到验收，并完成
   系统优化（参考 Y700：提高启动速度、降低资源开销、静态 C init）。
   #16–#18 按用户要求**后置，不在今天目标里**（不是“今天可选”）。
-- **当前 v147 状态**：**#0–#15 共 16 项中 6 项已完成（1、3、4、5、6、9）、
-  5 项部分/待回归（0、2、13、14、15）、5 项未开始（7、8、10、11、12）**；
-  #16–#18 后置。今天目标还差 10 项，**不能声称已经完成**。
+- **当前 v147 状态**：**#0–#15 共 16 项中 7 项已完成（0、1、3、4、5、6、9）、
+  4 项部分/待回归（2、13、14、15）、5 项未开始（7、8、10、11、12）**；
+  #16–#18 后置。今天目标还差 9 项，**不能声称已经完成**。
+- **USB 串口（#0 的调试通道）**：只是最初 bring-up 的调试手段，现已有网络，用户
+  2026-12-25 07:33 确认不再需要、不回归。#0 的 boot 日志由 `console=tty0` 已验证；
+  v31 起 cmdline 无 `console=ttyGS0` 不再是缺口。
 - **系统优化（横切任务）**：S1 静态 C init 已本地构建/打包（未刷机、未验证）；
   S2 启动基线与 S3 服务/资源审计待设备。详见
   [docs/system-optimization.md](system-optimization.md)。
 
 | 阶段 | # | 驱动模块 / 验收内容 | 当前状态 | 证据 / 缺口 |
 | --- | ---: | --- | --- | --- |
-| 准备阶段 | 0 | boot 显示 mesg，USB 串口 | 🟡 待回归 | 屏幕 `console=tty0` 启动日志已验证；但 v147 cmdline 只有 `tty0`/`ttyMSM0`，没有早期用过的 `console=ttyGS0`；`g_serial` 虽启用，USB 串口登录未在当前 v147 复测（v17–v20 的 `0525:A4A7` 记录不能直接算当前） |
+| 准备阶段 | 0 | boot 显示 mesg，USB 串口 | ✅ 已完成（USB 串口已退役） | 屏幕 `console=tty0` 启动日志已验证。USB 串口（`g_serial`/`console=ttyGS0`）**只是最初内核 bring-up 的调试通道**；用户 2026-12-25 07:33 确认现在已有网络连接，**不再需要、不需要回归**（v31 起 cmdline 已无 `console=ttyGS0`，不再算缺口） |
 | 第一阶段 | 1 | PD 充电（15W / 27W） | ✅ 已完成 | 4K60 显示器场景按 DP SVID 动态退到 5V/3A=15W；纯 PD 充电器 9V/3A=27W；非 PD 5V 输入 2A / 电池快充 1.1A。**不公告 12V/2.25A** |
 | 第一阶段 | 2 | USBHUB（USB 有线网卡、USB3） | 🟡 待回归 | 旧基线实测过 USB2/USB3 枚举与外接 USB 有线网卡；v120 改 `try-power-role=sink` 后 OTG/host NIC 未复测，USB Hub 级联未单独验 |
 | 第一阶段 | 3 | GPU（进 GNOME，支持硬件加速） | ✅ 已完成 | Adreno 650 + Turnip Vulkan；GNOME 51 Wayland 正常；4K60 双屏与冷启动 Mutter 修复已验证 |
@@ -60,20 +65,20 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 | 1 | S1 静态 C init | 写 `initramfs/init.c`（static aarch64）→ 改 `scripts/wsl/build-initramfs.sh` 去掉 BusyBox → 对比 v44/v45 体积与内容 → 重打 v148 候选 boot | ELF static 无 INTERP；initramfs 无 busybox；候选仅 ramdisk 与 v147 不同；文件/哈希记录在 `docs/system-optimization.md` | **本地构建/打包完成，未刷机未验证** |
 | 2 | S2 启动基线 | v147 上取 `systemd-analyze time/blame/critical-chain graphical.target`、`systemctl --failed`、启用单元、`free -m`/进程 top；保存日志（可用只读 `scripts/collect-boot-baseline.sh`） | 有 before/after 可比的真实数字；GNOME 51 基线 | 待设备 |
 | 3 | S3 服务/资源裁剪 | 对照 Y700 清单逐项核 9R：wait-online、user-sessions ordering、无用服务/autostart、GNOME 扩展；**不得裁掉 NM/ADSP/PCIe**；记录每项回滚 | 启动更快、资源更低；WiFi/音频/4K/GNOME 无回归 | 待设备（依赖 S2） |
-| 4 | #0 屏幕日志 / USB 串口 | 确认 `console=tty0`；检查 `/dev/ttyGS0`、serial-getty、g_serial、USB ACM；当前 v147 cmdline 无 console=ttyGS0 | 串口能读日志/登录才标 ✅ | 待回归（准备阶段 🟡） |
-| 5 | #2 USBHUB / USB3 / 有线网卡 | 接 USB-C Hub + 有线网卡 + USB3 存储；读 typec roles/CHG_EN/`lsusb -t`/NM DHCP | v147 上实测通过；host+source 时 CHG_EN=0 | 待设备回归 |
-| 6 | #13 电源键 / 3 分钟熄屏 | GNOME 51 下重做短按亮/熄、180s idle 熄背光+显示/DPMS、触摸/电源键恢复；记录 `bl_power`/DPMS；不自动 suspend | 用户目视 + sysfs/journal 证据 | 待设备 |
-| 7 | #15 现代休眠 | 重跑 `systemctl suspend`（s2idle）+ 物理电源键唤醒 + `suspend_stats`；GNOME 手动 Sleep 入口与 sleep-inactive 关闭；resume 后显示/音频/WiFi | 进入/退出日志、success/fail、恢复后功能 | 待设备 |
-| 8 | #14 CPU 性能调度 | 读 governor/OPP/热状态；评估 schedutil/uclamp；跑性能+热+长时负载并与 s2idle 组合回归 | 性能数字、无热/休眠回归；不关温控 | 部分（仅 DVFS 可用） |
-| 9 | #8 蓝牙音乐 | BlueZ 配对 → WirePlumber/PipeWire A2DP sink → 播放测试（需要蓝牙音频设备） | A2DP 在耳机/音箱实际出声 | 未开始 |
-| 10 | #7 硬件视频解码 | 本机 605 Venus 固件/资源审计 → DTS remoteproc → V4L2 解码器 → 解码测试 | v4l2-ctl/ffmpeg 硬解实际帧、CPU 占用下降 | 未开始 |
-| 11 | #10 重力感应 / 自动旋转 | 传感器驱动/IIO → 读 x/y/z → GNOME/iio-sensor-proxy 自动旋转 | 多方向重力方向一致，旋转正确 | 未开始 |
-| 12 | #11 陀螺仪 | 同一传感器栈，角速度数据/融合 | IIO 读数/应用 | 未开始 |
-| 13 | #12 光线传感器 | 只做 ALS 驱动与只读接口；**不接自动背光** | 可读 ALS 值，backlight 不被自动改 | 未开始 |
-| 14 | 全量回归 | #1 PD、#3 GPU、#4 WiFi、#5 BT、#6 24-bit、#9 4K60、#14/#15、启动时间/内存对比 | 关键功能全通过；记录新基线 | 待执行 |
+| 4 | #2 USBHUB / USB3 / 有线网卡 | 接 USB-C Hub + 有线网卡 + USB3 存储；读 typec roles/CHG_EN/`lsusb -t`/NM DHCP | v147 上实测通过；host+source 时 CHG_EN=0 | 待设备回归 |
+| 5 | #13 电源键 / 3 分钟熄屏 | GNOME 51 下重做短按亮/熄、180s idle 熄背光+显示/DPMS、触摸/电源键恢复；记录 `bl_power`/DPMS；不自动 suspend | 用户目视 + sysfs/journal 证据 | 待设备 |
+| 6 | #15 现代休眠 | 重跑 `systemctl suspend`（s2idle）+ 物理电源键唤醒 + `suspend_stats`；GNOME 手动 Sleep 入口与 sleep-inactive 关闭；resume 后显示/音频/WiFi | 进入/退出日志、success/fail、恢复后功能 | 待设备 |
+| 7 | #14 CPU 性能调度 | 读 governor/OPP/热状态；评估 schedutil/uclamp；跑性能+热+长时负载并与 s2idle 组合回归 | 性能数字、无热/休眠回归；不关温控 | 部分（仅 DVFS 可用） |
+| 8 | #8 蓝牙音乐 | BlueZ 配对 → WirePlumber/PipeWire A2DP sink → 播放测试（需要蓝牙音频设备） | A2DP 在耳机/音箱实际出声 | 未开始 |
+| 9 | #7 硬件视频解码 | 本机 605 Venus 固件/资源审计 → DTS remoteproc → V4L2 解码器 → 解码测试 | v4l2-ctl/ffmpeg 硬解实际帧、CPU 占用下降 | 未开始 |
+| 10 | #10 重力感应 / 自动旋转 | 传感器驱动/IIO → 读 x/y/z → GNOME/iio-sensor-proxy 自动旋转 | 多方向重力方向一致，旋转正确 | 未开始 |
+| 11 | #11 陀螺仪 | 同一传感器栈，角速度数据/融合 | IIO 读数/应用 | 未开始 |
+| 12 | #12 光线传感器 | 只做 ALS 驱动与只读接口；**不接自动背光** | 可读 ALS 值，backlight 不被自动改 | 未开始 |
+| 13 | 全量回归 | #1 PD、#3 GPU、#4 WiFi、#5 BT、#6 24-bit、#9 4K60、#14/#15、启动时间/内存对比 | 关键功能全通过；记录新基线 | 待执行 |
 
 说明：#16–#18（相机/Modem/GPS）已从今天的队列和后置项中移除；不要再把它们列入
-今日目标。此表是“全部做完”的执行拆解；截至本次提交，只有 S1 的本地构建完成，
+今日目标。**USB 串口只在最初 bring-up 调试使用，现在网络可用，已退出需求/不回归**，
+因此不在队列中。此表是“全部做完”的执行拆解；截至本次提交，只有 S1 的本地构建完成，
 其余需要设备入口或新的驱动工作，不能把计划当成已完成。
 
 ## 今日目标范围内的缺口与下一轮验收
@@ -150,6 +155,10 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 
 ## 已通过项的边界（不能夸大）
 
+- **#0 boot 日志 / USB 串口**：boot 日志（`console=tty0`）已验证。USB 串口
+  （`g_serial`/`console=ttyGS0`）只是最初内核 bring-up 的调试通道；现在已有网络
+  连接（SSH），用户 2026-12-25 07:33 明确**不再需要、不回归**。v31 起 cmdline
+  已无 `console=ttyGS0` 不再算缺口，不要把 USB 串口列为待回归或未完成。
 - **#1 PD**：27W 是 9V/3A 固定 PDO 合约，不是电池端恒定功率；显示器只有
   15W（5V/3A）。**禁止重新公告 12V/2.25A**；PPS、Warp/私有快充未实现。
 - **#5 蓝牙**：仅控制器 `hci0`，不是蓝牙音频完成。

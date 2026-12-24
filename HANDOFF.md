@@ -9,9 +9,11 @@
 > [README.md](README.md) 与 [docs/driver-roadmap.md](docs/driver-roadmap.md)，另有
 > [AGENTS.md](AGENTS.md) §1.1。**07:23 用户修订**：相机/Modem/GPS（#16–#18）后置，
 > 不算今天目标；今天目标 = #0–#15 全部 + 系统优化（参考 Y700：启动速度、资源开销、
-> 静态 C init）。v147 现状（#0–#15）：6 完成 / 5 部分或待回归 / 5 未开始；
+> 静态 C init）。v147 现状（#0–#15）：7 完成 / 4 部分或待回归 / 5 未开始；
 > **尚未达成**。可执行拆解/顺序见 [docs/driver-roadmap.md](docs/driver-roadmap.md)
 > “今日执行队列”，系统优化见 [docs/system-optimization.md](docs/system-optimization.md)。
+> **07:33 用户确认**：USB 串口只用于最初内核 bring-up 调试，现在已有网络连接，
+> 完全不需要、不列为需求、不回归。
 
 ## 1. 当前状态（设备 + 代码）
 
@@ -109,10 +111,10 @@
     #10–#12 重力/陀螺仪/光线传感器、#16–#18 相机/Modem/GPS 均未开始。
     v55 的 Phosh 时代证据不能直接算当前完成；`rootfs/overlay/` 里还有 Phosh
     时代电源策略文件（设备上 screen-toggle 已删），不要再启用 Phosh helper。
-11. **#0 USB 串口要在 v147 复测**：从 v147 boot header 读到的 cmdline 是
-    `console=ttyMSM0,... console=tty0 earlycon=... ... logo.nologo ...`，**没有**
-    早期 v17–v20 的 `console=ttyGS0`。`g_serial` 仍在 config，但没有当前 v147
-    的 `/dev/ttyGS0`/getty/串口登录证据，所以 #0 已改为 🟡 待回归。
+11. **USB 串口已退役，不是需求/不回归**：用户 2026-12-25 07:33 说明 USB 串口只是
+    最初内核 bring-up 的调试通道；现在已有网络连接（SSH），完全不需要。v147
+    cmdline 没有 `console=ttyGS0` 是预期状态，不是缺口；#0 的 boot 日志
+    （`console=tty0`）已验证，状态为 ✅。不要再为 USB 串口安排回归。
 12. **系统优化 S1 静态 C init 候选（本地，未刷机未验证）**：`initramfs/init.c`
     → static aarch64 `/init` 532,328 B，替换 BusyBox；initramfs-v45 9,755,055 B
     （-776,664 B / -7.4%），firmware 树与 v44 相同；候选
