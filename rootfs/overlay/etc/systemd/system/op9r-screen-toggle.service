@@ -1,0 +1,14 @@
+[Unit]
+Description=OnePlus 9R backlight idle and power-key screen toggle
+After=graphical.target
+Wants=graphical.target
+
+[Service]
+Type=simple
+EnvironmentFile=-/etc/default/op9r-screen
+ExecStart=/usr/bin/python3 /usr/local/sbin/op9r-screen-toggle.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=graphical.target

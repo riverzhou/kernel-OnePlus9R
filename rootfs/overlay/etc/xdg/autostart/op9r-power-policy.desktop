@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=OnePlus 9R power policy
+Comment=Single-owner 180 s backlight blanking; manual s2idle only
+Exec=/usr/lib/op9r/op9r-power-policy.sh
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

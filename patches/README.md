@@ -30,10 +30,12 @@ The authoritative working tree is WSL `/home/river/op9r/linux`, branch
 | `58637f296` | `fix: pin QCA6390 WiFi MAC to factory mail from DT local-mac-address` |
 | `6f9e05cb5` | `fix: align remaining exact-605 USB2/3 and PCIe PHY tuning` |
 | `525c71a93` | `arm64: dts: qcom: lemonades: complete R10 parent supplies` |
+| `af2693ca2` | `drm: panel-samsung-amb655x: retain initialized power rails across unprepare` |
+| `394e45a01` | `power: supply: mp2650: skip charger policy I/O while suspended` |
 
 Files:
 
-- `op9r-7.3.10-bringup-full.patch` — all twenty-four commits from upstream v7.3.10.
+- `op9r-7.3.10-bringup-full.patch` — all twenty-six commits from upstream v7.3.10.
 - `op9r-7.3.10-display-touch-usb-charge-wifi-bt.patch` — commits after
   `4f76d7114` only (display, touch, USB3, charging/PD policy, WiFi/BT, power key,
   TCPM protocol fixes, Adreno GPU, CPU DVFS, power key DTS, BT debug, v50
@@ -54,6 +56,14 @@ Files:
   `vreg_bob` min to the exact-605 `qcom,init-voltage` 3312000 µV (mainline min
   constraint). Built (WSL `525c71a93`) but not flashed. This is
   community-inferred topology, not a 605 claim: `docs/r10-parent-supply-research.md`.
+- **v51/v52 userland power policy** — `docs/power-suspend-y700-align.md`.
+  The kernel gets two Y700 r5 structural ports: AMB655X retains initialized panel
+  rails across unprepare (no voltage/order change) and MP2650 skips charger
+  policy I2C while suspended. The rootfs overlay adds the 9R screen-toggle
+  daemon (180 s bl_power blank, touch/power-key wake, awake power-key toggle),
+  logind ignore keys, GSettings idle-delay=0/idle-dim=false/screensaver
+  idle+lock=false, and a manual desktop "Sleep" launcher. Built as v52
+  (`af2693ca2`, `394e45a01`), **not flashed**; 9R s2idle hardware test pending.
 
 - **Display / DSI / DPU / optional GPU regulators** — adapted from
   `minhtritt1996/lemonades-linux` patches 0002 (panel-samsung-amb655x),

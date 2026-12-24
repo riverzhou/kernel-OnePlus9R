@@ -1,0 +1,5 @@
+# Seconds of no touch/keyboard/mouse input before turning the backlight off.
+# 0 disables automatic blanking.  Power key still toggles the screen on/off.
+IDLE_TIMEOUT=180
+# sysfs backlight directory (OnePlus 9R AMB655X panel).
+BACKLIGHT_DIR=/sys/class/backlight/ae94000.dsi.0
