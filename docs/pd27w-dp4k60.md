@@ -1,12 +1,14 @@
-# USB-C DP 4K60 + PD 15W/27W（v111）
+# USB-C DP 4K60 + PD 15W/27W + 原厂非 PD（v116）
 
 日期：2026-12-24（Asia/Shanghai）
-状态：**实机验证通过，作为当前版本（v111）保留**。
+状态：**v116 为当前版本**：v111 的 DP 4K60 / PD 15W&27W 已验证结果保留，
+v116 再把无 PD 分支按 605 原厂 normal 值补齐。12V 已定位到 PM8150B
+Type-C 的硬件 `VBUS_ERROR_STATUS`，不是软件选档；最终不公告 12V。
 相关：`docs/dp-investigation-notes.md`、`docs/status.md`、`docs/gnome-coldboot-plane-ownership.md`。
 
 ## 1. 结果
 
-v111 在同一台 ViewSonic VG2781-4K 显示器上同时做到：
+v111/v116 在同一台 ViewSonic VG2781-4K 显示器上同时做到：
 
 - **USB-C DisplayPort Alt Mode 4K60**：3840x2160@60，
   HBR2 5.4GHz（`rate=540000`），4 lanes，pixel clock 533.28MHz，bpp 30。
@@ -19,6 +21,12 @@ v111 在同一台 ViewSonic VG2781-4K 显示器上同时做到：
 - **GNOME 51 可用**：Mutter DisplayConfig 的 DP-1 当前模式为
   `3840x2160@60.000`，登录后 `Page flip failed` 计数为 0。
 - **5V/3A = 15W** 固定 PDO 仍在同一公告列表中；没有改成私有 PPS/Warp。
+- **非 PD 5V（v116 新增，按原厂 605）**：无 PD 且 TCPM 报告 USB online、
+  BQ 在 16–45°C 时，取 `qcom,input_current_charger_ma=2000`、
+  `qcom,qc_input_current_charger_ma=2000`、`qcom,temp_normal_fastchg_current_ma=1100`：
+  **输入限流 2A、电池快充 1.1A**（不超过 TCPM 报告的 CURRENT_MAX）。
+  非 PD 普通头不是 3A 快充；3A 是 Type-C Rp3A / PD 5V3A 的能力，而 9R
+  原厂非 PD normal 策略只写 2A/1.1A。
 
 标准三档（`5V/3A`、`9V/3A`、`12V/2.25A`）是原厂 605 的
 `qcom,default-sink-caps`；但是 **12V 档在 9R 实机上不能作为可用充电档公告**，
@@ -64,7 +72,7 @@ PDO_FIXED(9000, 3000, DUAL_ROLE | USB_COMM | DATA_SWAP)
 
 `5V/3A` 的 15W 档与原 v110 一致；`9V/3A` 的 27W 档为本轮恢复并实测。
 
-## 3. v112：加入 12V/2.25A 失败，故回滚
+## 3. v112–v115：加入 12V/2.25A 失败，定位到 PM8150B 硬件 VBUS_ERROR
 
 在 v111 上唯一增加 `PDO_FIXED(12000, 2250, …)` 得到 v112
 （boot SHA-256 `5d128ca9…d62cc297`，DTB `0bbd8a5b…b322fd`）。
@@ -86,7 +94,43 @@ v111 同一硬件/显示器/线材的 9V/3A 则正常 `SNK_READY`、DP Enter Mod
 CHG_EN=1 且 BQ 正向充电。故问题特定于 12V，不是 4K60 带宽、DP 角色交换或通用
 PD 栈的问题。
 
-### 3.1 为什么最终不公告 12V
+### 3.1 后续对照：不是轮询滞后，也不是负载/充电使能
+
+- **v113**：MP2650 增加 power-supply notifier 响应 TCPM 的 `CURRENT_MAX`
+  变化。实测 Accept 后约 4ms 已把 REG00/REG0F 从 3A 降到 500mA
+  （TCPM 要求的 pSnkStdby），12V 仍在约 40ms 后掉 VBUS。
+- **v114**：在 v113 基础上，TCPM 处于 `5V/500mA` 的 pSnkStdby 窗口时
+  实际把 MP2650 `CHG_EN=0`（原厂 `oplus_chg_suspend_charger()` 的结构），
+  原始 I2C 读回观测到 `REG08.CHG_EN=0` 后才掉 VBUS；12V 仍然失败。
+- **v115**：在 12V 失败复现时打印 PM8150B Type-C 的
+  `TYPEC_MISC_STATUS`（只打印，寄存器地址 0x0B，bit4=`VBUS_ERROR_STATUS`、
+  bit5=`VBUS_DETECT`）：
+
+  ```
+  hw_misc=0x000000b9  -> vbus_detect=1 vbus_error=1
+  hw_misc=0x000000c1  -> vbus_detect=0 vbus_error=0
+  ```
+
+  即 **12V 尝试时 PMIC 先报 `VBUS_ERROR`，随后 VBUS_DETECT 掉 0，
+  内核 TCPM 只是按标准状态机 detach**。MP2650 自己的只读 VBUS ADC
+  （REG1C/1D，官方 driver 的每 100mV+25mV 解码）在整个窗口只读到
+  5V 后归零，未读到 12V；到目前没有证据表明是 MP2650 的输入限流/OTG
+  或充电策略引起。
+
+**归因层级**：`TYPEC_VBUS_ERROR_STATUS` 是 PM8150B Type-C 硬件块的
+状态位；`qcom,pmic-typec` 驱动只是读取 `TYPEC_MISC_STATUS`，当前主line
+驱动只把 `VBUS_DETECT` 交给 TCPM，**不处理 VBUS_ERROR**；内核没有任何
+“看到 12V 就拒绝”的策略（我们已把 12V PDO 公告出来并让 TCPM 标准请求）。
+因此系统侧可见的首个异常是 **PMIC 硬件 VBUS 错误/过压类保护状态**，不是
+firmware、TCPM 选档或用户态。尚未有 PM8150B 该位的阈值文档/本机原理图，
+所以还不能区分是 PMIC 自身 OVP 阈值动作，还是显示器源先掉电后 PMIC
+报 VBUS error；但硬件状态位和失败时间顺序已足以作为 12V 不公告的依据。
+**同一台 ViewSonic 显示器在 Y700 上已实测 12V/2.25A `SNK_READY` 且正常充电**
+（见 `docs/y700-pd27w-research.md`），所以显示器源本身有 12V 能力，不能把
+12V 失败归因为“显示器不支持 12V”；异常在 9R 侧。即使源整体支持 12V，仍可能被
+9R 的输入瞬态触发源保护，这需要 VBUS 波形/9R 输入路径原理图来区分。
+
+### 3.2 为什么最终不公告 12V
 
 - 原厂 605 的 `qcom,default-sink-caps` 确实列出 12V/2.25A，但**“公告”不等于
   “原厂会选它”**。
@@ -100,6 +144,9 @@ PD 栈的问题。
 - 同 MP2650 架构的 OnePlus 8T 主线社区 PR（armbian/build#11753）说明该板
   **input maximum 9.9V**，因此它只公告 5V/9V、不公告 12V/15V。这是同架构的
   社区参照，不是 9R 本机原文；9R 的硬件证据是实际 12V 请求即刻掉 VBUS。
+- 对照：同一台显示器在 Y700 上走 12V/2.25A 正常。因此 9R 的 12V 失败是
+  **9R 侧输入路径**的特例，不是显示器源能力不足；这也是不能把 Y700 的参数
+  直接当 9R 可用的理由。
 - 如果继续公告 12V，TCPM 在容量相同的 9V/3A 与 12V/2.25A 中会选 PDO2
   （12V），结果就是 v112 的掉电循环：**27W 与 4K60 全失去**。
 
@@ -108,7 +155,7 @@ PD 栈的问题。
 必须先用本机更直接的原厂证据（充电策略/硬件输入上限）证明 12V 是被原厂使用
 且安全的，再做受控实验；目前证据指向不支持。
 
-## 4. 实机验证快照（v111，2026-12-24 22:07:55）
+## 4. 实机验证快照（v111，2026-12-24 22:07:55；v116 的 PD/DP 路径相同）
 
 ```
 tcpm: online=1 voltage_now=9000000 current_max=3000000
@@ -139,14 +186,20 @@ v111 产物：
 - v110 回滚：`artifacts/bringup-v110/boot-v110.img`；设备
   `/root/boot-v110-fallback.img`；v111 也留在 `/root/boot-v111.img`。
 - v112 试验产物仅在 `artifacts/bringup-v112/`，**未留在设备 boot 分区**。
+- **v116 当前产物**：`artifacts/bringup-v116/boot-v116.img`，SHA-256
+  `eed28a0fde7b7737007fdec7540799a42e0f6f69977cc3499fff4bea2e36a852`；
+  Image `28a6202fe0b97f97d26d4f43904fac3f4844047024cb2387cdddf7be9f6640d9`，
+  DTB `a2067c8b…b962`（与 v111 相同）。已刷 `/dev/sde11` 并回读校验；
+  9V/3A、DP 4K60、无 Page flip、`hw_charge_enabled=1`。
+  实机非 PD 充电器物理插拔后的 2A/1.1A 验证待补。
 
 ## 5. 边界
 
 - 没有实现 PPS、Warp/超级闪充、私有协议或任何未审计的电压/电流寄存器。
 - 9V/3A 下 BQ 看到的电池电流低于 3A，是因为当前 SOC/系统负载与充电器环路；
   27W 是固定 PDO 合约与输入电流上限，不等价于全程 27W 进电池。
-- **普通的非 PD 5V 充电**：现有驱动在无 PD 时仍维持保守的 probe 值
-  （1.5A ICL / 0.3A FCC）；本轮没有把非 PD 输入提到 3A，也没有声称非 PD 15W。
-  这里验证并保留的是标准 PD `5V/3A` 15W 固定 PDO。若需要非 PD 口也跑满
-  15W，应另行按官方 `qcom,input_current_charger_ma`/
-  `qcom,temp_normal_fastchg_current_ma` 值和温区审计，而不是直接改限额。
+- **普通的非 PD 5V 充电（v116）**：按原厂 605 normal 值实现为
+  **2A 输入 / 1.1A 电池快充**，并使用 TCPM 的 CURRENT_MAX 钳制；
+  这不是 3A/15W。标准 PD `5V/3A=15W` 另由 5V 固定 PDO + PD 分支处理。
+  非 PD 物理充电器本轮尚未实插，需补一次 5V 普通头实测；
+  v111 的保守 probe 值（1.5A/0.3A）已不再是无 PD normal 的最终行为。

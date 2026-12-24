@@ -1,15 +1,25 @@
 # OnePlus 9R kernel patch series (Linux 7.3.10)
 
-> **v111 addendum (2026-12-24)**: the table and verified notes below are the
-> historical v55 series.  Current state is v111; see `docs/status.md`,
+> **v116 addendum (2026-12-24)**: the table and verified notes below are the
+> historical v55 series.  Current state is v116; see `docs/status.md`,
 > `docs/pd27w-dp4k60.md` and `docs/gnome-coldboot-plane-ownership.md`.
 >
-> - `v111-dp4k60-pd27w-gate.patch` — **incremental v110 → v111**, not a patch
->   against bare v7.3.10.  DTS: sink 5V/3A + 9V/3A (15W + 27W; 12V deliberately
->   not advertised, v112 test dropped VBUS at 12V).  MP2650: gate charging on
->   TCPM's power-sink `ONLINE` property instead of the USB data role, because
->   4K60 DP Alt Mode is host+sink.  Flashed as v111 boot
->   `56594030…356a3d48`; 9V/3A, DP 4K60 and BQ Charging verified together.
+> - `v116-dp4k60-pd15-27w-nonpd-stock.patch` — **incremental v110 → v116**,
+>   not a patch against bare v7.3.10.  DTS: sink 5V/3A + 9V/3A (15W + 27W;
+>   12V deliberately not advertised).  MP2650: gate charging on TCPM's
+>   power-sink `ONLINE` property instead of the USB data role (DP Alt Mode is
+>   host+sink); non-PD normal-temp path now uses official 605
+>   `input_current_charger_ma=2000` / `temp_normal_fastchg_current_ma=1100`
+>   (clamped to TCPM CURRENT_MAX).  Flashed as v116 boot
+>   `eed28a0f…e2e36a852`; PD 9V/3A + DP 4K60 verified, non-PD physical test
+>   pending.  v111 (boot `56594030…356a3d48`) is the prior verified PD/DP
+>   baseline; its patch file remains as `v111-dp4k60-pd27w-gate.patch`.
+> - **12V root cause (v115 debug)**: request 12V makes PM8150B Type-C
+>   `TYPEC_MISC_STATUS` report `VBUS_ERROR=1` (`hw_misc=0xb9`) then
+>   `VBUS_DETECT=0` (`0xc1`); TCPM only follows VBUS off.  Fast 500mA standby
+>   (v113) and `CHG_EN=0` during transition (v114) do not help.  PM8150B
+>   hardware VBUS error/protection state — not a Linux PDO-selection policy;
+>   exact OVP threshold vs source-side cutoff still needs datasheet/schematic.
 > - `mutter-51-mr5055-plane-ownership.patch` — **userspace**, not a kernel
 >   patch.  Exact upstream Mutter MR !5055 (commit `09ba0354…`) applied to
 >   Ubuntu 26.10's mutter 51.0-1ubuntu3, built locally as

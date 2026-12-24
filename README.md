@@ -11,17 +11,22 @@
 
 ## 当前状态
 
-### 最新（v111，2026-12-24 22:07）
+### 最新（v116，2026-12-24 22:30）
 
-OnePlus 9R LE2100 现运行 **v111**：Ubuntu 26.10 + **GNOME 51 / GDM Wayland**（Phosh 已移除，
+OnePlus 9R LE2100 现运行 **v116**：Ubuntu 26.10 + **GNOME 51 / GDM Wayland**（Phosh 已移除，
 自动登录已关闭）。同一台 ViewSonic VG2781-4K 上实测 **USB-C DP Alt Mode 4K60** 与
 **PD 9V/3A=27W** 同时工作：`rate=540000` HBR2、4 lanes、533.28MHz、Mutter
 `3840x2160@60.000 is-current=true`；Type-C host+sink，`CHG_EN=1`，BQ `Charging`。
 **标准 PD 5V/3A=15W 固定 PDO 保留**；**不公告 12V/2.25A**（v112 实测请求 12V 后
-49ms 掉 VBUS、0 次 `SNK_READY`，已回滚；原厂 msm8250 充电策略也只选择 5V/9V）。
+49ms 掉 VBUS、0 次 `SNK_READY`，已回滚；v115 读 PM8150B `TYPEC_MISC_STATUS`
+在 12V 时出现 `VBUS_ERROR=1` 后 `VBUS_DETECT=0`，是 PM8150B 硬件 VBUS 错误/
+过压类保护，不是 Linux 选档策略；原厂 msm8250 充电策略也只选择 5V/9V；
+**同一台显示器在 Y700 上 12V/2.25A 正常**，异常在 9R 侧，不是显示器无能力）。
+**非 PD 5V 已按原厂 normal 值 2A 输入 / 1.1A 电池快充**（v116；不超过 TCPM
+CURRENT_MAX，物理非 PD 头待实插确认）；PD 15W/27W 由 5V/3A 与 9V/3A 自动协商。
 当前 boot SHA-256
-`56594030f59eaa29d6a4e5adf1b34f78f793e66605830da92f9db228356a3d48`，回滚为设备
-`/root/boot-v110-fallback.img`。GNOME 冷启动空白由关闭自动登录 +
+`eed28a0fde7b7737007fdec7540799a42e0f6f69977cc3499fff4bea2e36a852`，回滚为设备
+`/root/boot-v110-fallback.img` / `/root/boot-v111.img`。GNOME 冷启动空白由关闭自动登录 +
 `libmutter-51-0 51.0-1ubuntu3+op9r1`（上游 MR !5055）修复；详见
 [docs/pd27w-dp4k60.md](docs/pd27w-dp4k60.md) 与
 [docs/gnome-coldboot-plane-ownership.md](docs/gnome-coldboot-plane-ownership.md)。

@@ -1,28 +1,36 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-24 22:20（Asia/Shanghai）
+最后更新：2026-12-24 22:35（Asia/Shanghai）
 
-## 最新（2026-12-24 22:07 实机快照）：v111 —— DP 4K60 + PD 15W/27W，GNOME 冷启动已修
+## 最新（2026-12-24 22:30 实机快照）：v116 —— DP 4K60 + PD 15W/27W + 原厂非 PD；GNOME 冷启动已修
 
-- **当前运行 v111**（`7.3.10-lemonades-bringup`），`/dev/sde11` 为
-  `artifacts/bringup-v111/boot-v111.img`，SHA-256
-  `56594030f59eaa29d6a4e5adf1b34f78f793e66605830da92f9db228356a3d48`
+- **当前运行 v116**（`7.3.10-lemonades-bringup`），`/dev/sde11` 为
+  `artifacts/bringup-v116/boot-v116.img`，SHA-256
+  `eed28a0fde7b7737007fdec7540799a42e0f6f69977cc3499fff4bea2e36a852`
   （29,274,112 B）；Image
-  `d6c6461307bb64a347cb712b5d01c3a47fb2c22af9c69f4e956765165e0fe1a5`，
-  DTB `a2067c8b58aa2d51b46a7db7d3f6005fce263985ee81e186132a2eb1a6f4b962`。
+  `28a6202fe0b97f97d26d4f43904fac3f4844047024cb2387cdddf7be9f6640d9`，
+  DTB `a2067c8b58aa2d51b46a7db7d3f6005fce263985ee81e186132a2eb1a6f4b962`
+  （与 v111 相同）。v116 在 v111 上只补了官方非 PD normal-temp 策略；
+  PD/DP 行为与 v111 相同。
   同一台 ViewSonic VG2781-4K 上同时：**DP 4K60**（HBR2 540000、4 lanes、
   533280kHz、bpp30、Mutter `3840x2160@60.000 is-current=true`）、**PD 9V/3A
   = 27W**、host+sink、`CHG_EN=1`、BQ `Charging` +680mA/74%/39.0°C；
   登录后 GNOME `Page flip failed` 计数 0。**5V/3A=15W 固定 PDO 保留**。
+- **v116 非 PD 原厂对齐**：无 PD 且 TCPM online、BQ 16–45°C 时，
+  `qcom,input_current_charger_ma=2000`、`qcom,qc_input_current_charger_ma=2000`、
+  `qcom,temp_normal_fastchg_current_ma=1100` → **输入 2A / 电池快充 1.1A**，
+  并用 TCPM 实际 `CURRENT_MAX` 做上限。标准 Type-C 的 3A Rp / PD 5V3A 是
+  三种 PD 档里的 `5V/3A=15W`；非 PD 原厂 normal 只写 2A/1.1A。**该非 PD 物理头
+  实插仍待补测**（代码/编译已通过，初版 v116 已刷入）。
 - v111 两处内核改动：① MP2650 的充电允许条件由 **USB role switch=DEVICE**
   改为 **TCPM `POWER_SUPPLY_PROP_ONLINE`**（只有真的作为 sink 取电才为真）。
   DP Alt Mode 是 host+sink（v110 时该错误门控令 `hw_charge_enabled=0`，所以
   4K60 时反而不充电）；OTG/NIC 的 host+source 时 TCPM offline，仍禁 CHG_EN。
   未新增电压/电流数值，仍只写审计过的 REG00/REG0F/REG02。② `sink-pdos` 恢复
-  `5V/3A` + `9V/3A`；**不公告 12V/2.25A**。补丁
-  `patches/v111-dp4k60-pd27w-gate.patch`，详见
+  `5V/3A` + `9V/3A`；**不公告 12V/2.25A**。v116 最终补丁
+  `patches/v116-dp4k60-pd15-27w-nonpd-stock.patch`，详见
   [docs/pd27w-dp4k60.md](pd27w-dp4k60.md)。
-- **12V 试验失败（v112，已回滚 v111）**：在 v111 上仅加
+- **12V 试验失败（v112；v113-115 进一步定位）**：在 v111 上仅加
   `PDO_FIXED(12000,2250)` 得到 v112（boot SHA `5d128ca9…d62cc297`）。显示器
   源本已给 9V/3A，TCPM 却因同容量而选 PDO2：`Requesting PDO 2: 12000 mV,
   2250 mA` → Accept 后 **49ms `VBUS off`** → `SNK_TRANSITION_SINK →
@@ -32,7 +40,19 @@
   `oplus_chg_set_pd_config()` 只调用 `oplus_pdo_select(5000,2000)` 和
   `(9000,2000)`；整棵 `charger_ic` 没有 12V/15V/20V 请求路径；同 MP2650 的
   8T 社区 PR 也写板输入上限 9.9V。继续公告 12V 只会让 27W+4K60 全部失效。
-  故最终 15W 走 5V/3A、27W 走 9V/3A；(9V/12V 中的) 12V 明确**不支持/不公告**。
+  v113 加 TCPM power-supply notifier（Accept 后约 4ms 把 ICL 3A→500mA）、
+  v114 在 pSnkStdby 窗口实测 `CHG_EN=0`（MP2650 REG08 读回），12V 仍失败。
+  **v115 诊断** 读 PM8150B `TYPEC_MISC_STATUS`：12V Accept 后
+  `hw_misc=0xb9`（`VBUS_DETECT=1, VBUS_ERROR=1`）→ `0xc1`
+  （`VBUS_DETECT=0`），TCPM 才看到 `VBUS off→SNK_UNATTACHED`。
+  MP2650 VBUS ADC 全程只读到 5V 后归零。**这是 PM8150B Type-C 硬件
+  VBUS_ERROR/过压类状态位，不是 Linux 选档策略，也不是主line 驱动主动拦的**；
+  `qcom,pmic-typec` 只读位、当前驱动不处理 VBUS_ERROR，TCPM 按标准 VBUS off
+  反应。未拿到 PM8150B 该位阈值/本机原理图，故还不能细分 PMIC 自身 OVP 还是
+  源先掉电后报错；但硬件 VBUS_ERROR 是首个异常。**同一台显示器在 Y700 上
+  实测 12V/2.25A 正常**，故不是显示器不支持 12V，异常在 9R 侧（仍可能是 9R
+  输入瞬态触发源保护）。最终 15W 走 5V/3A、27W 走
+  9V/3A，12V **不公告**；设备 v116 已回读 boot hash 正确。
 - **GNOME 冷启动双屏空白已修**：与 PD 改动无关，回滚 v110 同样复现。外接屏
   开机前就接上时，Mutter 51 分到与 fbdev 相反的 primary plane，第一笔 atomic
   commit 试图直接换 CRTC → DRM core `switching CRTC directly` → `Page flip
@@ -47,11 +67,12 @@
   关闭自动登录后 greeter 4K 正常；打补丁后手动登录用户会话 4K、内外屏、dock
   正常，多次冷启动/重启 `Page flip failed` 均为 0。
 - 回滚：设备 `/root/boot-v110-fallback.img`（v110，SHA `1125ff04…b3cd4`）与
-  `/root/boot-v111.img`（v111）。Mutter 原库备份
+  `/root/boot-v111.img`（v111）；v116 也在 `/root/boot-v116.img`。Mutter 原库备份
   `/root/mutter-backup/libmutter-51.so.0.0.0.upstream`。v112 只在
-  `artifacts/bringup-v112/`，未留在 boot 分区。
-- 边界：**没有**实现 PPS/Warp；**非 PD 5V 充电**仍走 probe 保守值
-  （1.5A ICL/0.3A FCC），未声称非 PD 15W；这里验证的 15W 是标准 PD 5V/3A。
+  `artifacts/bringup-v112/`；v113/v114/v115 只在 `artifacts/bringup-v113…115/`，
+  均未留在 boot 分区。
+- 边界：**没有**实现 PPS/Warp；非 PD 5V 原厂 normal 2A/1.1A 已写入 v116，
+  待普通头实插确认；非 PD 并不是 3A/15W。标准 PD 5V/3A 15W 正常。
   27W 是固定 PDO 输入上限，实际电池电流随 SOC/负载/温度变化。`dmesg -l
   err,warn` 有旧已知 `typec_displayport -71` 与显示器 hub 的
   `usb1-port1 connect-debounce failed`，无电源/DPU/GPU 崩溃。
