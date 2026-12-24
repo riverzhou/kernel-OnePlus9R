@@ -78,7 +78,12 @@ patch 保存在 `patches/mutter-51-mr5055-plane-ownership.patch`
 4. 备份原库
    `/usr/lib/aarch64-linux-gnu/libmutter-51.so.0.0.0` 到
    `/root/mutter-backup/libmutter-51.so.0.0.0.upstream`；
-   安装本地包 `libmutter-51-0_51.0-1ubuntu3+op9r1_arm64.deb`，重启 GDM。
+   安装本地包 `libmutter-51-0_51.0-1ubuntu3+op9r1_arm64.deb`，**同时安装配套的
+   `gir1.2-mutter-51_51.0-1ubuntu3+op9r1_arm64.deb`**，重启 GDM。
+   （只装 libmutter 不装 gir 会留下依赖损坏：stock `gir1.2-mutter-51
+   51.0-1ubuntu3` 仍要求 `libmutter-51-0 (= 51.0-1ubuntu3)`，而实际安装的是
+   `+op9r1`；`apt-get check` 失败，GNOME 右上角会出现“安装包损坏/要求更新”的
+   指示。2026-12-25 的实际情况与修复见下文“APT 依赖损坏的修复”。）
 
 补丁的核心：`MetaKmsPlane` 记录创建时的 `drm_plane->crtc_id`；
 `find_unassigned_plane()` 重用同一 CRTC 的活跃 primary plane、跳过仍活跃于
@@ -87,6 +92,9 @@ patch 保存在 `patches/mutter-51-mr5055-plane-ownership.patch`
 ## 验证
 
 - `dpkg-query -W libmutter-51-0` → `51.0-1ubuntu3+op9r1`。
+- `dpkg-query -W gir1.2-mutter-51` → `51.0-1ubuntu3+op9r1`（只有两包版本一致时
+  `apt-get check` 才不报未满足依赖）。本地 gir 与 stock gir 的 4 个 typelib
+  SHA-256 相同，安装它只修正版本元数据、不改变运行内容。
 - 关闭自动登录后多次冷启动/重启，GDM greeter 都以 3840x2160@60 显示；
   手动登录后用户 `gnome-shell` 可在内屏和外屏正常渲染、dock 出现。
 - 登录后 `journalctl -b _COMM=gnome-shell | grep -c "Page flip failed"` = **0**
@@ -102,7 +110,8 @@ patch 保存在 `patches/mutter-51-mr5055-plane-ownership.patch`
 
 - 原库备份：`/root/mutter-backup/libmutter-51.so.0.0.0.upstream`；
   恢复后重启 `gdm3` 即可。也可用 apt 降级到原 Ubuntu 版本
-  `libmutter-51-0=51.0-1ubuntu3`（`--allow-downgrades`）。
+  `libmutter-51-0=51.0-1ubuntu3` 和 `gir1.2-mutter-51=51.0-1ubuntu3`
+  （`--allow-downgrades`），**两包要同时降级**，否则同样会报错。
 - 源码与本地 deb 留在 `/root/mutter-src/`（含备份）。
 - 自动登录若要恢复，可把 `AutomaticLoginEnable` 改回 `true` 并恢复
   `AutomaticLogin = river`；**不建议**，因为用户要求关闭，而且自动登录不是
@@ -115,3 +124,33 @@ patch 保存在 `patches/mutter-51-mr5055-plane-ownership.patch`
 `libmutter-51-0` 会被替换并可能重新出现冷启动问题。升级 GNOME 后要重跑
 “接显示器冷启动 → GDM → 手动登录 → 检查 Page flip 与 4K 模式”的验证；
 若复发，重新将 MR !5055 对应的 plane ownership 逻辑移植到新版本。
+
+## APT 依赖损坏的修复（2026-12-25）
+
+**症状**：GNOME 右上角出现“安装包损坏/要求更新”的指示；`dpkg --audit` 无半安装包，
+但 `apt-get check` 报：
+
+```text
+gir1.2-mutter-51 : 依赖: libmutter-51-0 (= 51.0-1ubuntu3) 但是 51.0-1ubuntu3+op9r1 已经安装
+```
+
+**原因**：本地 mutter 构建产物齐全（`/root/mutter-src/` 有
+`gir1.2-mutter-51_51.0-1ubuntu3+op9r1_arm64.deb`），但之前只 `dpkg -i` 了
+`libmutter-51-0`，没装配套 gir；这不是 MR !5055 补丁破坏了 mutter，而是包版本
+关系不一致，update-notifier/APT 把系统标成 broken。
+
+**修复（已执行）**：确认本地 gir 的 4 个 typelib 与 stock 文件 SHA-256 完全相同后：
+
+```sh
+dpkg -i /root/mutter-src/gir1.2-mutter-51_51.0-1ubuntu3+op9r1_arm64.deb
+apt-get check                 # 返回0
+dpkg --audit                  # 无输出
+apt-get -s upgrade            # 0 个待升级
+```
+
+`apt-get install` 当时会被已有的 broken 状态先拦住，所以用 `dpkg -i` 装配套包；
+装完 `apt-get check` 返回0。之后以 river 重启 `update-notifier` 刷新顶栏
+（`pkill -u river -x update-notifier`，再用
+`XDG_RUNTIME_DIR=/run/user/1001 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1001/bus
+update-notifier --force &` 启动；`/var/lib/update-notifier/updates-available`
+显示 0 个更新）。修复不需要回退 Mutter 补丁，也不需要重启 GDM/内核。

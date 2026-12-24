@@ -65,7 +65,8 @@
 - **GNOME 冷启动黑屏**：外屏开机前就接着时，Mutter 51 会第一笔提交直接更换仍活跃的
   primary plane 所属 CRTC，DRM core 报 `switching CRTC directly`，`Page flip` 持续
   `EINVAL`。已本地安装从 Ubuntu 源码 + 上游 Mutter MR !5055 构建的
-  **`libmutter-51-0 51.0-1ubuntu3+op9r1`**，并关闭 GDM 自动登录；详见
+  **`libmutter-51-0` 与配套 `gir1.2-mutter-51` 同为 `51.0-1ubuntu3+op9r1`**
+  （2026-12-25 补齐 gir 修复 APT broken，两包必须同版本），并关闭 GDM 自动登录；详见
   [docs/gnome-coldboot-plane-ownership.md](docs/gnome-coldboot-plane-ownership.md)。
 - **host+sink 不充电**：DP Alt Mode 的数据角色是 host，旧门控要求
   `USB_ROLE_DEVICE` 会把 `CHG_EN` 关掉；v111 改为使用 TCPM 的 `ONLINE`（power sink）。

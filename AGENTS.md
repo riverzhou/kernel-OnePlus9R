@@ -276,3 +276,9 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
     卡住到20s timeout。之后 v144–v146 不再做该读取，多次 S24_3LE 播放/录音/
     双向同时流未再重启。重启因果未证实，但按高风险操作避免；读 codec 寄存器要
     用明确单设备文件并 timeout。详见 [docs/audio-24bit-v146.md](docs/audio-24bit-v146.md)。
+16. **自编译 mutter 必须连 `gir1.2-mutter-51` 一起装**：本地
+    `51.0-1ubuntu3+op9r1` 的 `libmutter-51-0` 已装但 stock gir 仍要求 `=51.0-1ubuntu3`
+    时，`apt-get check` 失败、GNOME 顶栏出现“安装包损坏/要求更新”。2026-12-25 已装
+    本地 `/root/mutter-src/gir1.2-mutter-51_…+op9r1_arm64.deb`（typelib 与 stock
+    SHA相同，只修版本），`apt-get check` 返回0；以后升级/回滚两包必须同版本。
+    见 [docs/gnome-coldboot-plane-ownership.md](docs/gnome-coldboot-plane-ownership.md)。
