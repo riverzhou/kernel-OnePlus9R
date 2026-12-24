@@ -1,7 +1,10 @@
 # Y700 PD 27W / 9R 27W 充电恢复研究笔记
 
 日期：2026-12-24（Asia/Shanghai）
-状态：**只做了只读研究，尚未在 9R 上恢复 9V/12V sink PDO**。
+状态：**本文是与 v104/v110 对应的只读研究底稿。后续结果见
+[docs/pd27w-dp4k60.md](pd27w-dp4k60.md)：v111 已实测 9V/3A=27W 与 DP 4K60
+同时工作；v112 的 12V/2.25A 实测 Accept 后掉 VBUS、无法 SNK_READY，已回滚；
+最终只公告 5V/3A 与 9V/3A，不公告 12V。**
 相关：`docs/dp-investigation-notes.md`、`docs/status.md`、Y700 仓库
 `docs/lessons-learned.md` §17.5、`docs/status.md` PD 段、`docs/charging.md`。
 

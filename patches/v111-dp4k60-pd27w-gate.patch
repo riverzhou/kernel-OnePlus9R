@@ -1,0 +1,95 @@
+--- a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
++++ b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+@@ -759,14 +759,21 @@
+ 			       PDO_FIXED_USB_COMM |
+ 			       PDO_FIXED_DATA_SWAP)>;
+ 		/*
+-		 * Baseline v109: 9R repeatedly sees VBUS drop after accepting
+-		 * PDO2 12V/2.25A (tcpm log: 17x PDO2 request, 0 SNK_READY).
+-		 * Advertise only the 5V/3A sink PDO that already worked, so TCPM
+-		 * can reach SNK_READY, run VDM discovery and accept DR_SWAP.
++		 * v111 final: 5V/3A (15W) + 9V/3A (27W) fixed sink PDOs.
++		 * The stock 605 qcom,default-sink-caps tuple also lists
++		 * 12V/2.25A, but the stock msm8250 charger policy never
++		 * requests 12V: oplus_chg_set_pd_config() only selects
++		 * 5000 mV or 9000 mV.  v112 (adding 12V/2.25A) dropped VBUS
++		 * 49 ms after Accept and never reached SNK_READY; see
++		 * docs/pd27w-dp4k60.md.  Do not advertise 12V here.
+ 		 */
+ 		sink-pdos = <PDO_FIXED(5000, 3000,
+ 			     PDO_FIXED_DUAL_ROLE |
+ 			     PDO_FIXED_USB_COMM |
++			     PDO_FIXED_DATA_SWAP)
++			     PDO_FIXED(9000, 3000,
++			     PDO_FIXED_DUAL_ROLE |
++			     PDO_FIXED_USB_COMM |
+ 			     PDO_FIXED_DATA_SWAP)>;
+ 
+ 		/*
+--- a/drivers/power/supply/mps_mp2650_charger.c
++++ b/drivers/power/supply/mps_mp2650_charger.c
+@@ -160,6 +160,29 @@
+  * window.  Float voltage is deliberately NOT changed by this driver.
+  * Outside that window (or without PD) restore the values read at probe.
+  */
++/*
++ * True only while TCPM says it is drawing power as a USB-PD/Type-C sink.
++ * The USB data-role switch cannot be used for this decision: with DP Alt
++ * Mode the phone is the USB data host (DFP) while still power sink, and
++ * charging must stay allowed in that state.  In the OTG/NIC case the data
++ * role is also host, but TCPM reports offline (it is the VBUS source), so
++ * charging remains inhibited there.
++ */
++static bool mp2650_tcpm_online(void)
++{
++	struct power_supply *tcpm;
++	union power_supply_propval val;
++	int ret;
++
++	tcpm = power_supply_get_by_name(TCPM_PSY_NAME);
++	if (!tcpm)
++		return false;
++	ret = power_supply_get_property(tcpm, POWER_SUPPLY_PROP_ONLINE, &val);
++	power_supply_put(tcpm);
++
++	return ret == 0 && val.intval != 0;
++}
++
+ static int mp2650_apply_power_policy_locked(struct mp2650_charger *chg,
+ 					    bool *changed)
+ {
+@@ -198,9 +221,13 @@
+ 	     usb_type == POWER_SUPPLY_USB_TYPE_PD_PPS_SPR_AVS;
+ 
+ 	temp = mp2650_read_battery_temp();
++	/*
++	 * TCPM's ONLINE property is non-zero only when it is sinking power
++	 * (vbus_charge).  Do not require the USB data role to be DEVICE:
++	 * DisplayPort Alt Mode is host+sink (online == 1).
++	 */
+ 	fast = online && pd && temp >= MP2650_BASE_TEMP_MIN &&
+-	       temp < MP2650_BASE_TEMP_MAX &&
+-	       usb_role_switch_get_role(chg->role_sw) == USB_ROLE_DEVICE;
++	       temp < MP2650_BASE_TEMP_MAX;
+ 
+ 	if (fast && current_max_known && max_ua >= 500000) {
+ 		/* Stay within the advertised contract and the 3 A sink PDO. */
+@@ -299,12 +326,13 @@
+ 	}
+ 
+ 	/*
+-	 * OnePlus 9R: the same USB-C port is also the USB3 host (NIC) port.
+-	 * In that mode the PMIC supplies VBUS and MP2650 VIN_PG still reads 1;
+-	 * enabling CHG_EN would try to charge from our own VBUS.  Only allow
+-	 * charging when DWC3's role switch reports USB_ROLE_DEVICE (sink).
++	 * OnePlus 9R: in USB3 host / OTG (NIC) mode the PMIC supplies VBUS
++	 * and MP2650 VIN_PG still reads 1, so charging must be inhibited.
++	 * Use TCPM's power-sink ONLINE state, not the USB data role: DP Alt
++	 * Mode is host+sink and must keep charging enabled, while OTG host+
++	 * source reports offline.  No power is drawn from our own VBUS.
+ 	 */
+-	if (usb_role_switch_get_role(chg->role_sw) != USB_ROLE_DEVICE)
++	if (!mp2650_tcpm_online())
+ 		want_enable = false;
+ 
+ 	/* Set by the policy: unknown / <500 mA PD contract cannot be met. */

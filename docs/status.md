@@ -1,8 +1,62 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-24 21:22（Asia/Shanghai）
+最后更新：2026-12-24 22:20（Asia/Shanghai）
 
-## 最新：Ubuntu 26.10 + GNOME 51（2026-12-24 21:10 实机状态）
+## 最新（2026-12-24 22:07 实机快照）：v111 —— DP 4K60 + PD 15W/27W，GNOME 冷启动已修
+
+- **当前运行 v111**（`7.3.10-lemonades-bringup`），`/dev/sde11` 为
+  `artifacts/bringup-v111/boot-v111.img`，SHA-256
+  `56594030f59eaa29d6a4e5adf1b34f78f793e66605830da92f9db228356a3d48`
+  （29,274,112 B）；Image
+  `d6c6461307bb64a347cb712b5d01c3a47fb2c22af9c69f4e956765165e0fe1a5`，
+  DTB `a2067c8b58aa2d51b46a7db7d3f6005fce263985ee81e186132a2eb1a6f4b962`。
+  同一台 ViewSonic VG2781-4K 上同时：**DP 4K60**（HBR2 540000、4 lanes、
+  533280kHz、bpp30、Mutter `3840x2160@60.000 is-current=true`）、**PD 9V/3A
+  = 27W**、host+sink、`CHG_EN=1`、BQ `Charging` +680mA/74%/39.0°C；
+  登录后 GNOME `Page flip failed` 计数 0。**5V/3A=15W 固定 PDO 保留**。
+- v111 两处内核改动：① MP2650 的充电允许条件由 **USB role switch=DEVICE**
+  改为 **TCPM `POWER_SUPPLY_PROP_ONLINE`**（只有真的作为 sink 取电才为真）。
+  DP Alt Mode 是 host+sink（v110 时该错误门控令 `hw_charge_enabled=0`，所以
+  4K60 时反而不充电）；OTG/NIC 的 host+source 时 TCPM offline，仍禁 CHG_EN。
+  未新增电压/电流数值，仍只写审计过的 REG00/REG0F/REG02。② `sink-pdos` 恢复
+  `5V/3A` + `9V/3A`；**不公告 12V/2.25A**。补丁
+  `patches/v111-dp4k60-pd27w-gate.patch`，详见
+  [docs/pd27w-dp4k60.md](pd27w-dp4k60.md)。
+- **12V 试验失败（v112，已回滚 v111）**：在 v111 上仅加
+  `PDO_FIXED(12000,2250)` 得到 v112（boot SHA `5d128ca9…d62cc297`）。显示器
+  源本已给 9V/3A，TCPM 却因同容量而选 PDO2：`Requesting PDO 2: 12000 mV,
+  2250 mA` → Accept 后 **49ms `VBUS off`** → `SNK_TRANSITION_SINK →
+  SNK_UNATTACHED` → source hard reset，10 次请求 **0 次 SNK_READY**，
+  DP disconnected、电池放电。根因方向：原厂 605 的
+  `qcom,default-sink-caps` 虽含 12V，但官方 msm8250 charger policy 的
+  `oplus_chg_set_pd_config()` 只调用 `oplus_pdo_select(5000,2000)` 和
+  `(9000,2000)`；整棵 `charger_ic` 没有 12V/15V/20V 请求路径；同 MP2650 的
+  8T 社区 PR 也写板输入上限 9.9V。继续公告 12V 只会让 27W+4K60 全部失效。
+  故最终 15W 走 5V/3A、27W 走 9V/3A；(9V/12V 中的) 12V 明确**不支持/不公告**。
+- **GNOME 冷启动双屏空白已修**：与 PD 改动无关，回滚 v110 同样复现。外接屏
+  开机前就接上时，Mutter 51 分到与 fbdev 相反的 primary plane，第一笔 atomic
+  commit 试图直接换 CRTC → DRM core `switching CRTC directly` → `Page flip
+  failed: drmModeAtomicCommit: 无效的参数`，Mutter 不重试；旧 fbcon 画面或黑屏、
+  dock 消失。修法：**关闭 GDM 自动登录**（`/etc/gdm3/custom.conf` 现为
+  `AutomaticLoginEnable=false`；也解决用户 Chrome keyring 每次要密码）＋
+  从 Ubuntu 源码给 Mutter 51 加 [upstream MR !5055](https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/5055)
+  （保留 kernel plane ownership），本地装 **`libmutter-51-0
+  51.0-1ubuntu3+op9r1`**。补丁在
+  `patches/mutter-51-mr5055-plane-ownership.patch`，完整过程/回滚见
+  [docs/gnome-coldboot-plane-ownership.md](gnome-coldboot-plane-ownership.md)。
+  关闭自动登录后 greeter 4K 正常；打补丁后手动登录用户会话 4K、内外屏、dock
+  正常，多次冷启动/重启 `Page flip failed` 均为 0。
+- 回滚：设备 `/root/boot-v110-fallback.img`（v110，SHA `1125ff04…b3cd4`）与
+  `/root/boot-v111.img`（v111）。Mutter 原库备份
+  `/root/mutter-backup/libmutter-51.so.0.0.0.upstream`。v112 只在
+  `artifacts/bringup-v112/`，未留在 boot 分区。
+- 边界：**没有**实现 PPS/Warp；**非 PD 5V 充电**仍走 probe 保守值
+  （1.5A ICL/0.3A FCC），未声称非 PD 15W；这里验证的 15W 是标准 PD 5V/3A。
+  27W 是固定 PDO 输入上限，实际电池电流随 SOC/负载/温度变化。`dmesg -l
+  err,warn` 有旧已知 `typec_displayport -71` 与显示器 hub 的
+  `usb1-port1 connect-debounce failed`，无电源/DPU/GPU 崩溃。
+
+## 历史：Ubuntu 26.10 + GNOME 51（2026-12-24 21:10 实机状态；已被 v111 取代）
 
 - OS 已由 **Ubuntu 26.04.1 LTS** 升级到 **Ubuntu 26.10 (stonking)**；主要组件：
   **GNOME Shell 51.0-2ubuntu3**、GDM 51.0-0ubuntu1.3、ubuntu-session 51.0、

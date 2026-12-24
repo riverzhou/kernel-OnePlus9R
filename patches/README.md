@@ -1,5 +1,22 @@
 # OnePlus 9R kernel patch series (Linux 7.3.10)
 
+> **v111 addendum (2026-12-24)**: the table and verified notes below are the
+> historical v55 series.  Current state is v111; see `docs/status.md`,
+> `docs/pd27w-dp4k60.md` and `docs/gnome-coldboot-plane-ownership.md`.
+>
+> - `v111-dp4k60-pd27w-gate.patch` — **incremental v110 → v111**, not a patch
+>   against bare v7.3.10.  DTS: sink 5V/3A + 9V/3A (15W + 27W; 12V deliberately
+>   not advertised, v112 test dropped VBUS at 12V).  MP2650: gate charging on
+>   TCPM's power-sink `ONLINE` property instead of the USB data role, because
+>   4K60 DP Alt Mode is host+sink.  Flashed as v111 boot
+>   `56594030…356a3d48`; 9V/3A, DP 4K60 and BQ Charging verified together.
+> - `mutter-51-mr5055-plane-ownership.patch` — **userspace**, not a kernel
+>   patch.  Exact upstream Mutter MR !5055 (commit `09ba0354…`) applied to
+>   Ubuntu 26.10's mutter 51.0-1ubuntu3, built locally as
+>   `libmutter-51-0 51.0-1ubuntu3+op9r1`.  Fixes GNOME cold-boot primary-plane
+>   ownership (`switching CRTC directly` → Page flip EINVAL).  Patch SHA-256
+>   `bccabedfab0ca9d58101c1680f403a445f9bb1a36eb199cde1660ebd7372acf9`.
+
 All patches apply on a clean upstream `v7.3.10` (`ea5adf2e9e93`) clone.
 The authoritative working tree is WSL `/home/river/op9r/linux`, branch
 `op9r-7.3.10`, with these commits:

@@ -1,7 +1,8 @@
 # OnePlus 9R（lemonades）Linux 主线移植
 
 目标：把一台闲置的 **OnePlus 9R / `lemonades`（LE2100，SM8250-AC / Snapdragon 870）**
-从 Android 带到主线 Linux，再接上 **Ubuntu 26.04.1 LTS ARM64** 与 **最新版 Phosh**。
+从 Android 带到主线 Linux，再接上 **Ubuntu ARM64** 与 **GNOME 51 / GDM Wayland**
+（历史阶段曾使用 Ubuntu 26.04.1 LTS + Phosh）。
 
 > **最高原则：绝不能把硬件搞坏。** 任何电压、电流、充电档位、时钟/PLL、GPIO、上电/复位
 > 时序、PDO、VBUS、背光或校准参数，必须逐项由本机原厂 DTBO/固件/官方源码证据核对，
@@ -10,7 +11,23 @@
 
 ## 当前状态
 
-**当前实机状态（2026-12-24 10:14，v55，Linux 7.3.10-lemonades-bringup #38）**：OnePlus 9R LE2100 运行自建
+### 最新（v111，2026-12-24 22:07）
+
+OnePlus 9R LE2100 现运行 **v111**：Ubuntu 26.10 + **GNOME 51 / GDM Wayland**（Phosh 已移除，
+自动登录已关闭）。同一台 ViewSonic VG2781-4K 上实测 **USB-C DP Alt Mode 4K60** 与
+**PD 9V/3A=27W** 同时工作：`rate=540000` HBR2、4 lanes、533.28MHz、Mutter
+`3840x2160@60.000 is-current=true`；Type-C host+sink，`CHG_EN=1`，BQ `Charging`。
+**标准 PD 5V/3A=15W 固定 PDO 保留**；**不公告 12V/2.25A**（v112 实测请求 12V 后
+49ms 掉 VBUS、0 次 `SNK_READY`，已回滚；原厂 msm8250 充电策略也只选择 5V/9V）。
+当前 boot SHA-256
+`56594030f59eaa29d6a4e5adf1b34f78f793e66605830da92f9db228356a3d48`，回滚为设备
+`/root/boot-v110-fallback.img`。GNOME 冷启动空白由关闭自动登录 +
+`libmutter-51-0 51.0-1ubuntu3+op9r1`（上游 MR !5055）修复；详见
+[docs/pd27w-dp4k60.md](docs/pd27w-dp4k60.md) 与
+[docs/gnome-coldboot-plane-ownership.md](docs/gnome-coldboot-plane-ownership.md)。
+**以下 v55 及更早的段落保留为历史记录。**
+
+**历史状态（2026-12-24 10:14，v55，Linux 7.3.10-lemonades-bringup #38）**：OnePlus 9R LE2100 运行自建
 主线 Linux 7.3.10（WSL 树提交 `bd2eb6d90` → `4f76d7114` → `5b00df775` → `7d04ceb16` → `d86f072ff` → `acdf040e1` → `3a6b6fe91` → `03481605e` → `400889e73` → `962e1c78b` → `2e3289891` → `fa5ca531f` → `3a346ecf6` → `8ef553fbd` → `acf4d7083` → `de181606e` → `e11b44d4d` → `037134e1c` → `45fe7f037` → `d20fb0096` → `81d461d10` → `58637f296` → `6f9e05cb5` → `525c71a93` → `af2693ca2` → `394e45a01` → `c1606a869` → `2af252a6f` → `597f944c2`）
 与 Ubuntu 26.04.1 LTS arm64 rootfs（userdata 219G）。图形栈已从自编译 Phosh 0.59 切回
 **Ubuntu archive apt 官方 `phosh 0.54.0` / `phoc 0.54.0` / `phosh-osk-stevia 0.53.0` /

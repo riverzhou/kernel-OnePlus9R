@@ -1,0 +1,197 @@
+From 09ba03540e0a318c0015deba536a7f6fbe12c7bd Mon Sep 17 00:00:00 2001
+From: Devanshi Bansal <devanshi@qti.qualcomm.com>
+Date: Mon, 4 May 2026 19:44:33 +0530
+Subject: [PATCH] backends/native: Preserve kernel plane ownership on startup
+
+When fbdev emulation or another DRM client has already initialized
+the display pipeline before Mutter starts, the kernel has existing
+plane-to-CRTC bindings that Mutter must respect.
+
+Previously, find_unassigned_plane() had no knowledge of the kernel's
+current plane state. It would iterate the plane list in order and
+assign the first matching plane to each CRTC. On a two-display setup
+this could result in each primary plane being assigned to the wrong
+CRTC, requiring the kernel to move a plane directly from one CRTC to
+another in the first atomic commit. The kernel rejects this with:
+
+  'switching CRTC directly'
+
+causing a failed modeset and a black screen on boot.
+
+Fix this by storing drm_plane->crtc_id into a new current_crtc_id
+field on MetaKmsPlane at plane creation time, and exposing it via
+meta_kms_plane_get_current_crtc_id(). Update find_unassigned_plane()
+to use this information:
+
+ - If a plane is already active on the same kernel CRTC being
+   assigned, reuse it immediately without scanning further.
+ - If a plane is active on a different kernel CRTC, skip it to
+   avoid a forbidden direct CRTC switch.
+ - If a previously compositor-assigned plane is still active on a
+   different kernel CRTC, do not reuse it and fall through to scan.
+
+Fixes boot failure with dual-display when fbdev emulation
+ pre-initializes the DRM plane state.
+
+Signed-off-by: Devanshi Bansal <devanshi@qti.qualcomm.com>
+---
+ src/backends/native/meta-crtc-kms.c          | 52 ++++++++++----------
+ src/backends/native/meta-kms-plane-private.h |  2 +
+ src/backends/native/meta-kms-plane.c         |  9 ++++
+ 3 files changed, 37 insertions(+), 26 deletions(-)
+
+diff --git a/src/backends/native/meta-crtc-kms.c b/src/backends/native/meta-crtc-kms.c
+index f65ca5607f9..33047a51180 100644
+--- a/src/backends/native/meta-crtc-kms.c
++++ b/src/backends/native/meta-crtc-kms.c
+@@ -29,6 +29,7 @@
+ #include "backends/native/meta-output-kms.h"
+ #include "backends/native/meta-kms-device.h"
+ #include "backends/native/meta-kms-mode.h"
++#include "backends/native/meta-kms-plane-private.h"
+ #include "backends/native/meta-kms-plane.h"
+ #include "backends/native/meta-kms-update.h"
+ #include "backends/native/meta-kms.h"
+@@ -277,29 +278,30 @@ crtc_assigned_plane (MetaCrtcKms      *crtc_kms,
+ }
+ 
+ static gboolean
+-is_plane_active (MetaKmsDevice *kms_device,
+-                 MetaKmsPlane  *kms_plane)
++is_plane_active (MetaKmsDevice  *kms_device,
++                 MetaKmsPlane   *kms_plane,
++                 MetaKmsCrtc   **owner_kms_crtc)
+ {
+-  MetaKmsPlaneType kms_plane_type = meta_kms_plane_get_plane_type (kms_plane);
++  uint32_t current_crtc_id = meta_kms_plane_get_current_crtc_id (kms_plane);
+   GList *l;
+ 
++  *owner_kms_crtc = NULL;
++
++  if (current_crtc_id == 0)
++    return FALSE;
++
+   for (l = meta_kms_device_get_crtcs (kms_device); l; l = l->next)
+     {
+       MetaKmsCrtc *kms_crtc = l->data;
+-      MetaCrtcKms *crtc_kms = meta_crtc_kms_from_kms_crtc (kms_crtc);
+ 
+-      if (crtc_assigned_plane (crtc_kms, kms_plane_type) == kms_plane)
+-        {
+-          meta_topic (META_DEBUG_KMS,
+-                      "Plane %u is currently active as %s for CRTC %u\n",
+-                      meta_kms_plane_get_id (kms_plane),
+-                      meta_kms_plane_type_to_string(kms_plane_type),
+-                      meta_kms_crtc_get_id (kms_crtc));
+-          return TRUE;
+-        }
++      if (meta_kms_crtc_get_id (kms_crtc) != current_crtc_id)
++        continue;
++
++      *owner_kms_crtc = kms_crtc;
++      return TRUE;
+     }
+ 
+-  return FALSE;
++  return TRUE;
+ }
+ 
+ static MetaKmsPlane *
+@@ -312,18 +314,17 @@ find_unassigned_plane (MetaCrtcKms      *crtc_kms,
+   MetaKmsPlane *assigned_plane = crtc_assigned_plane (crtc_kms, kms_plane_type);
+   GList *l;
+ 
+-  if (assigned_plane)
++  if (assigned_plane &&
++      (meta_kms_plane_get_current_crtc_id (assigned_plane) == 0 ||
++       meta_kms_plane_get_current_crtc_id (assigned_plane) == meta_kms_crtc_get_id (kms_crtc)))
+     {
+-      meta_topic (META_DEBUG_KMS, "Reusing assigned %s plane %u for CRTC %u\n",
+-                  meta_kms_plane_type_to_string (kms_plane_type),
+-                  meta_kms_plane_get_id (assigned_plane),
+-                  meta_kms_crtc_get_id (kms_crtc));
+       return assigned_plane;
+     }
+ 
+   for (l = meta_kms_device_get_planes (kms_device); l; l = l->next)
+     {
+       MetaKmsPlane *kms_plane = l->data;
++      MetaKmsCrtc *active_kms_crtc = NULL;
+ 
+       if (meta_kms_plane_get_plane_type (kms_plane) != kms_plane_type)
+         continue;
+@@ -335,14 +336,13 @@ find_unassigned_plane (MetaCrtcKms      *crtc_kms,
+                              crtc_assignments))
+         continue;
+ 
+-      if (is_plane_active (kms_device, kms_plane))
+-        continue;
++      if (is_plane_active (kms_device, kms_plane, &active_kms_crtc))
++        {
++          if (active_kms_crtc == kms_crtc)
++            return kms_plane;
+ 
+-      meta_topic (META_DEBUG_KMS,
+-                  "Plane %u is unassigned and can be used as %s for CRTC %u\n",
+-                  meta_kms_plane_get_id (kms_plane),
+-                  meta_kms_plane_type_to_string (kms_plane_type),
+-                  meta_kms_crtc_get_id (kms_crtc));
++          continue;
++        }
+ 
+       return kms_plane;
+     }
+diff --git a/src/backends/native/meta-kms-plane-private.h b/src/backends/native/meta-kms-plane-private.h
+index c34488ec91c..18885fd6716 100644
+--- a/src/backends/native/meta-kms-plane-private.h
++++ b/src/backends/native/meta-kms-plane-private.h
+@@ -90,3 +90,5 @@ uint64_t meta_kms_plane_get_prop_drm_value (MetaKmsPlane     *plane,
+ 
+ MetaKmsPropType meta_kms_plane_get_prop_internal_type (MetaKmsPlane     *plane,
+                                                        MetaKmsPlaneProp  prop);
++
++uint32_t meta_kms_plane_get_current_crtc_id (MetaKmsPlane *plane);
+diff --git a/src/backends/native/meta-kms-plane.c b/src/backends/native/meta-kms-plane.c
+index 268981a2a17..c7c9175e43c 100644
+--- a/src/backends/native/meta-kms-plane.c
++++ b/src/backends/native/meta-kms-plane.c
+@@ -46,6 +46,7 @@ struct _MetaKmsPlane
+   gboolean is_fake;
+ 
+   uint32_t id;
++  uint32_t current_crtc_id;
+ 
+   uint32_t possible_crtcs;
+ 
+@@ -97,6 +98,12 @@ meta_kms_plane_get_plane_type (MetaKmsPlane *plane)
+   return plane->type;
+ }
+ 
++uint32_t
++meta_kms_plane_get_current_crtc_id (MetaKmsPlane *plane)
++{
++  return plane->current_crtc_id;
++}
++
+ const MetaKmsPlaneCursorSizeHints *
+ meta_kms_plane_get_cursor_size_hints (MetaKmsPlane *plane)
+ {
+@@ -758,6 +765,7 @@ meta_kms_plane_new (MetaKmsPlaneType         type,
+   plane = g_object_new (META_TYPE_KMS_PLANE, NULL);
+   plane->type = type;
+   plane->id = drm_plane->plane_id;
++  plane->current_crtc_id = drm_plane->crtc_id;
+   plane->possible_crtcs = drm_plane->possible_crtcs;
+   plane->device = meta_kms_impl_device_get_device (impl_device);
+ 
+@@ -793,6 +801,7 @@ meta_kms_plane_new_fake (MetaKmsPlaneType  type,
+   plane = g_object_new (META_TYPE_KMS_PLANE, NULL);
+   plane->type = type;
+   plane->is_fake = TRUE;
++  plane->current_crtc_id = meta_kms_crtc_get_id (crtc);
+   plane->possible_crtcs = 1 << meta_kms_crtc_get_idx (crtc);
+   plane->device = meta_kms_crtc_get_device (crtc);
+ 
+-- 
+GitLab
+
