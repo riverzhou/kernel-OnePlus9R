@@ -23,9 +23,9 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 - **今日目标**：准备阶段 #0 + 第一、二、三阶段（#1–#15）全部达到验收，并完成
   系统优化（参考 Y700：提高启动速度、降低资源开销、静态 C init）。
   #16–#18 按用户要求**后置，不在今天目标里**（不是“今天可选”）。
-- **当前状态（08:52）**：**#0–#15 共 16 项中 12 项已完成
-  （0、1、2、3、4、5、6、8、9、13、14、15）、0 项部分/待回归、4 项未开始
-  （7、10、11、12）**；#16–#18 后置。今天目标还差 4 项，**不能声称已经全部完成**。
+- **当前状态（09:15）**：**#0–#15 共 16 项中 12 项已完成
+  （0、1、2、3、4、5、6、8、9、13、14、15）、1 项部分/阻塞（7）、3 项未开始
+  （10、11、12）**；#16–#18 后置。今天目标还差 4 项，**不能声称已经全部完成**。
 - **08:45 实机进展**：S1 static-init 已刷机验证（v148）；S2/S3 单次基线完成
   （5.096s、failed 0、enabled 63→51、used 2026→1920MB）；**#13/#14/#15 通过**：
   170s 校准→180.629s 关屏；物理电源键 idle 唤醒/亮屏短按熄屏；s2idle 物理电源键
@@ -37,6 +37,13 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
   Lenovo SL700 1TB（`/dev/sdg` 读64MB OK）；**#8** HUAWEI FreeBuds 4E
   a2dp-sink/sbc 默认 sink，`pw-play` 1kHz 2s rc=0，用户确认实际出声。
   仅剩 #7、#10–#12。详见 [docs/status.md](status.md) 顶部。
+- **09:15 #7/#10–12 审计**：#7 用 runtime overlay 启用 video-codec，Iris/Venus
+  都能 match 并创建 /dev/video0/1，但都在 `error -22 initializing firmware`
+  （PAS/TZ SCM）；试上游 PAS migration+use_tzmem、旧 Venus 仍 -22，无可用解码，
+  已清理试验并恢复 WSL tree。详见
+  [docs/video-sensor-investigation-2026-12-25.md](video-sensor-investigation-2026-12-25.md)。
+  #10–12 无 IIO，官方 DT 是 OPLUS sensor-devinfo，依赖 SLPI/sensor hub；无
+  SLPI firmware，同型号参考也未出 accel/gyro → 未开始。
 - **USB 串口（#0 的调试通道）**：只是最初 bring-up 的调试手段，现已有网络，用户
   2026-12-25 07:33 确认不再需要、不回归。#0 的 boot 日志由 `console=tty0` 已验证；
   v31 起 cmdline 无 `console=ttyGS0` 不再是缺口。
@@ -53,12 +60,12 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 | 第一阶段 | 4 | WiFi | ✅ 已完成 | QCA6390 ath11k `wlp1s0` 自动连接/自动重连；DT 固定本机 MAC；无有线冷启动可回连 |
 | 第一阶段 | 5 | 蓝牙 | ✅ 控制器（音频见 #8） | QCA6390 UART `hci0` UP RUNNING；只验证到控制器，A2DP/耳机/通话未验证 |
 | 第二阶段 | 6 | 声音（24-bit 全链路） | ✅ 已完成（有残余） | v146/v147：PipeWire/UCM 播放+录音 FE S24_3LE → BE S24_LE，真实 24-bit WAV、1kHz 回环、GNOME 声道测试通过；残余：录音头 ~6–8ms 瞬态、只测 48k、无 USB-C 耳机可测 |
-| 第二阶段 | 7 | 硬件视频解码 | ⬜ 未开始 | 内核配置快照没有 Venus/视频解码相关项，DTS 未启用 video-codec，无固件与 V4L2 解码验证 |
+| 第二阶段 | 7 | 硬件视频解码 | 🟡 阻塞（试验未通过） | live config MEDIA/VENUS/IRIS=m；DT disabled。runtime overlay 启用后 Iris/Venus match，但 SCM PAS init_image 返回 -22；PAS migration+use_tzmem 也 -22；无 /dev/video、无解码 |
 | 第二阶段 | 8 | 蓝牙音乐 | ✅ 已完成（08:52） | HUAWEI FreeBuds 4E 已连接；WirePlumber sink id69 a2dp-sink/sbc 默认；`pw-play` 1kHz 2s rc=0，用户确认耳机实际出声正常 |
 | 第二阶段 | 9 | USB 视频输出 4K60F | ✅ 已完成 | USB-C DP Alt Mode：ViewSonic VG2781-4K 3840x2160@60，HBR2 540000 / 4 lanes / bpp30；同会话充电，GNOME 冷启动正常 |
-| 第三阶段 | 10 | 重力感应（自动旋转屏幕，对齐重力方向） | ⬜ 未开始 | 无加速度计驱动/传感器栈，无自动旋转 |
-| 第三阶段 | 11 | 陀螺仪 | ⬜ 未开始 | 无驱动/数据通路 |
-| 第三阶段 | 12 | 光线传感器（先实现驱动，但先不自动调整背光） | ⬜ 未开始 | 无 ALS 驱动；也未接自动背光逻辑 |
+| 第三阶段 | 10 | 重力感应（自动旋转屏幕，对齐重力方向） | ⬜ 未开始（已定位依赖） | 无 IIO；官方 DT OPLUS sensor-devinfo（BMI260/ICM4X6XX），依赖 SLPI/sensor hub；rootfs 无 SLPI firmware |
+| 第三阶段 | 11 | 陀螺仪 | ⬜ 未开始（已定位依赖） | 同 #10；同型号参考 SLPI 尚未通过 ssccli 看见 accel/gyro |
+| 第三阶段 | 12 | 光线传感器（先实现驱动，但先不自动调整背光） | ⬜ 未开始（已定位依赖） | 官方 DT STK33502（bus5/irq122）；无 IIO 驱动/SLPI firmware；未接自动背光 |
 | 第三阶段 | 13 | 电源键功能（无输入 3 分钟关闭显示系统：背光 + GPU 显示链路；按电源键恢复；亮屏短按亦可熄屏） | ✅ 已完成（08:45） | 15s idle 全链路关；`idle-delay` 170s 校准→**180.629s** 关屏；物理电源键 08:33:32 唤醒、08:34:25 亮屏短按→熄；uinput 唤醒 0.405s；新守护 `op9r-powerkey-toggle`；suspend_stats 不自动增长 |
 | 第三阶段 | 14 | CPU 性能调度优化（充分利用 CPU 性能；可正常现代休眠） | ✅ 已完成（08:45） | 三簇 schedutil；单线程 cpu7 与 8 核 3s/15s 达 1.8048/2.4192/3.1872GHz 峰值；15s 全核热峰 84.1°C；s2idle 通过；未改调频参数 |
 | 第三阶段 | 15 | 现代休眠（GNOME 系统菜单“休眠”进入 s2idle；电源键可唤醒；手动触发不自动休眠；响应灵敏） | ✅ 已完成（08:45） | RTC 3 轮 success=3/0；物理电源键 s2idle 唤醒（stats 2/0，RTC wakealarm pending→非 RTC）；resume 后 GNOME/显示恢复、idle 正常；菜单 Suspend 中文标签已改“休眠” |
@@ -81,10 +88,10 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 | 6 | #15 现代休眠 | 重跑 `systemctl suspend`（s2idle）+ 物理电源键唤醒 + `suspend_stats`；GNOME 手动 Sleep 入口与 sleep-inactive 关闭；resume 后显示/音频/WiFi | 进入/退出日志、success/fail、恢复后功能 | **✅ 08:45 通过（RTC 3/0 + 物理电源键唤醒）** |
 | 7 | #14 CPU 性能调度 | 读 governor/OPP/热状态；评估 schedutil/uclamp；跑性能+热+长时负载并与 s2idle 组合回归 | 性能数字、无热/休眠回归；不关温控 | **✅ 08:45 通过（schedutil 达三簇峰值；s2idle 正常）** |
 | 8 | #8 蓝牙音乐 | BlueZ 配对 → WirePlumber/PipeWire A2DP sink → 播放测试（需要蓝牙音频设备） | A2DP 在耳机/音箱实际出声 | **✅ 08:52 通过**（FreeBuds 4E a2dp-sink/sbc） |
-| 9 | #7 硬件视频解码 | 本机 605 Venus 固件/资源审计 → DTS remoteproc → V4L2 解码器 → 解码测试 | v4l2-ctl/ffmpeg 硬解实际帧、CPU 占用下降 | 未开始 |
-| 10 | #10 重力感应 / 自动旋转 | 传感器驱动/IIO → 读 x/y/z → GNOME/iio-sensor-proxy 自动旋转 | 多方向重力方向一致，旋转正确 | 未开始 |
-| 11 | #11 陀螺仪 | 同一传感器栈，角速度数据/融合 | IIO 读数/应用 | 未开始 |
-| 12 | #12 光线传感器 | 只做 ALS 驱动与只读接口；**不接自动背光** | 可读 ALS 值，backlight 不被自动改 | 未开始 |
+| 9 | #7 硬件视频解码 | 本机 605 Venus 固件/资源审计 → DTS remoteproc → V4L2 解码器 → 解码测试 | v4l2-ctl/ffmpeg 硬解实际帧、CPU 占用下降 | **🟡 已审计/试验：节点可启用，Iris/Venus 都 SCM -22；无解码** |
+| 10 | #10 重力感应 / 自动旋转 | 传感器驱动/IIO → 读 x/y/z → GNOME/iio-sensor-proxy 自动旋转 | 多方向重力方向一致，旋转正确 | 未开始（依赖 SLPI/OPLUS sensor hub） |
+| 11 | #11 陀螺仪 | 同一传感器栈，角速度数据/融合 | IIO 读数/应用 | 未开始（同上） |
+| 12 | #12 光线传感器 | 只做 ALS 驱动与只读接口；**不接自动背光** | 可读 ALS 值，backlight 不被自动改 | 未开始（同上） |
 | 13 | 全量回归 | #1 PD、#3 GPU、#4 WiFi、#5 BT、#6 24-bit、#9 4K60、#14/#15、启动时间/内存对比 | 关键功能全通过；记录新基线 | 待执行 |
 
 说明：#16–#18（相机/Modem/GPS）已从今天的队列和后置项中移除；不要再把它们列入
@@ -165,11 +172,22 @@ Y700 可参考“单一熄屏执行器 + GNOME ScreenSaver 使 Mutter 进入 DPM
   `powerprofilesctl` 当前 balanced（仅 balanced/power-saver）；s2idle 正常。
   未改 governor/freq 参数；未做长时（小时级）热压力。
 
-### #7 硬件视频解码 — 未开始
+### #7 硬件视频解码 — 🟡 PAS/TZ 阻塞（09:15 试验未通过）
 
-- 内核配置快照与 DTS 没有 Venus/VPU 驱动或 video-codec 节点启用，没有 Venus
-  固件加载或 V4L2 解码验证。需要先做本机 605 证据/固件/资源审计，再决定是否
-  启用；不能照搬其它机型的 Venus 参数。
+- live config 有 `CONFIG_MEDIA_SUPPORT=m`、`CONFIG_VIDEO_DEV=m`、
+  `VIDEO_QCOM_VENUS=m`、`VIDEO_QCOM_IRIS=m`；rootfs 原先无 `.ko`。DT 节点
+  `/soc@0/video-codec@aa00000` `status=disabled`；9R 的 video_mem 5MiB 在。
+- 已安装 Venus 依赖闭包 + `fastrpc.ko` 到 `/lib/modules`；解压
+  `qcom/vpu/vpu20_p4.mbn.zst`→plain。写 out-of-tree overlay 模块
+  (`of_overlay_fdt_apply`) 把 status 置 okay：成功、出现 iommu group 与
+  /dev/video0/1。
+- 但 Iris 与 Venus 都在 `error -22 initializing firmware`（SCM PAS init_image）
+  失败；试上游 Sep-2026 `qcom_mdt_pas_load()+qcom_pas_prepare_and_auth_reset`
+  + use_tzmem 仍 -22；试旧 Venus driver（临时打开 gating）也 -22。
+- 未找到 605 stock VPU blob；已清理 runtime overlay、WSL 树恢复 clean（尝试 patch
+  在 ignored `artifacts/venus-test/venus-iris-attempted.patch`）。
+- 详文与 upstream 对照：
+  [docs/video-sensor-investigation-2026-12-25.md](video-sensor-investigation-2026-12-25.md)。
 
 ### #8 蓝牙音乐 — 通过（08:52）
 
@@ -179,11 +197,14 @@ Y700 可参考“单一熄屏执行器 + GNOME ScreenSaver 使 Mutter 进入 DPM
   `pw-play --target=69 /tmp/bt_tone.wav`（2s 1kHz）返回 0，用户确认耳机实际
   出声正常。只测 A2DP sink；HFP/通话未测。
 
-### #10–#12 重力感应、陀螺仪、光线传感器 — 未开始
+### #10–#12 重力感应、陀螺仪、光线传感器 — 未开始（已定位依赖）
 
-- 内核配置/DTS 没有加速度计、陀螺仪、ALS 的 IIO 设备或驱动，也没有传感器
-  协处理器（SLPI 等）启用证据。光线传感器要求“先实现驱动但不自动调整背光”：
-  先有可读的驱动数据，**不要**接自动背光。
+- 没有 IIO 设备/驱动；官方 605 `kona-20828-sensor.dtsi` 是 OPLUS
+  `sensor-devinfo`（BMI260/ICM4X6XX、AKM0991X/MMC5603、STK33502、SX9324、
+  TCS3408），依赖 OPLUS sensor hub/SLPI/SSC。rootfs 无 SLPI firmware；同型号
+  参考 `op9r-ref-lemonades-linux` 也还没有通过 ssccli 看到物理 accel/gyro。
+- 光线传感器要求“先实现驱动但不自动调整背光”：先有可读数据，**不要**接
+  自动背光。详见 [docs/video-sensor-investigation-2026-12-25.md](video-sensor-investigation-2026-12-25.md)。
 
 ### #16–#18 相机、Modem、GPS — 后置，不在今天目标，均未开始
 

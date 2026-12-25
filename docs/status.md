@@ -1,6 +1,33 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-25 08:52（Asia/Shanghai）
+最后更新：2026-12-25 09:15（Asia/Shanghai）
+
+## 调查记录（2026-12-25 09:15）：#7 硬解尝试被 PAS/TZ -22 拒绝，传感器依赖 SLPI
+
+- **#7 硬件视频解码 → 🟡 阻塞，未通过**。live config 有 MEDIA/VIDEO_DEV/
+  VIDEO_QCOM_VENUS/VIDEO_QCOM_IRIS=m，但 rootfs 原无 `.ko`；`video-codec`
+  节点 disabled。为试验编译 modules（只装 Venus 依赖闭包 11 个 `.ko` + fastrpc，
+  /lib/modules/7.3.10-lemonades-bringup，约7MB）、解压
+  `qcom/vpu/vpu20_p4.mbn` plain；写 runtime overlay 模块成功把节点改 okay
+  （`of_overlay_fdt_apply ret=0 id=1`，/dev/video0/1 出现）。但 Iris 和
+  开启 gating 的旧 Venus 均在 `qcom_pas_init_image` 失败：
+  `qcom-iris ... error -22 initializing firmware qcom/vpu/vpu20_p4.mbn` /
+  `qcom-venus ... error -22 initializing firmware qcom/vpu-1.0/venus.mbn`。
+  试 upstream Sep-2026 PAS context migration
+  (`devm_qcom_pas_context_alloc`+`qcom_mdt_pas_load`+
+  `qcom_pas_prepare_and_auth_reset`) 和 `use_tzmem=true` 仍 -22。
+  vendor-9r-605.img / odm-605.img / super 未见 vpu 文件；无 stock VPU blob。
+  与社区 Radxa Q6A 同现象（iris 7.x -22；建议关 UEFI HypervisorOverride，但
+  手机无该开关）。**已清理 runtime overlay，节点回 disabled，/dev/video*
+  消失；WSL kernel tree 恢复 clean，尝试 patch 在 ignored
+  artifacts/venus-test/venus-iris-attempted.patch。**
+- **#10–#12 → ⬜ 未开始（已定位）**：无 IIO 设备、无 SLPI firmware；官方
+  605 DT 是 OPLUS sensor-devinfo（BMI260/ICM4X6XX、STK33502、SX9324、
+  TCS3408 等）; iio-sensor-proxy 已装但无 IIO。同型号参考
+  op9r-ref-lemonades-linux 的 SLPI 也还没通过 ssccli 看见 accel/gyro。
+  详见 [docs/video-sensor-investigation-2026-12-25.md](video-sensor-investigation-2026-12-25.md)。
+- 当前 #0–#15：**12 完成、1 部分/阻塞（#7）、3 未开始（#10–12）**；
+  今天目标还差 4 项。设备仍在运行，无硬件参数改动。
 
 ## 实机验证（2026-12-25 08:52）：#2 USBHUB/USB3/NIC、#8 蓝牙音乐通过
 

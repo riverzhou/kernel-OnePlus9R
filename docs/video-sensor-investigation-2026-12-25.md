@@ -1,0 +1,113 @@
+# #7 视频解码与 #10–#12 传感器：2026-12-25 可行性试验记录
+
+结论先写：**两者都还没有达到可用验收，不能标记完成。** 本文记录已读到的
+本机证据、跑过的试验、失败点和后续方向；硬件参数未改变。
+
+## #7 硬件视频解码（Venus / SM8250 VPU）— 🟡 阻塞：PAS/TZ 固件认证返回 -22
+
+### 已读证据
+
+- live `/proc/config.gz` 有 `CONFIG_MEDIA_SUPPORT=m`、`CONFIG_VIDEO_DEV=m`、
+  `CONFIG_MEDIA_CONTROLLER=y`、`CONFIG_V4L2_MEM2MEM_DEV=m`、
+  `CONFIG_VIDEO_QCOM_VENUS=m`、`CONFIG_VIDEO_QCOM_IRIS=m`。但 rootfs 原来
+  **没有 `/lib/modules/7.3.10-lemonades-bringup`，没有安装任何 `*.ko`**。
+- DTS `/soc@0/video-codec@aa00000` 对应 `compatible = qcom,sm8250-venus`，
+  `status=disabled`；9R DTS 没有覆盖它。9R 的 `video_mem` 5 MiB
+  (`0x8e800000`) 已在板上 DTS 里；`sm8250_res.fwname` 在当前树为
+  `qcom/vpu/vpu20_p4.mbn`（较新命名；旧名 `qcom/vpu-1.0/venus.mbn` 是同一
+  firmware 包的 symlink）。
+- 设备 rootfs 的 linux-firmware 有
+  `/usr/lib/firmware/qcom/vpu/vpu20_p4.mbn.zst`（1980084 B 解压后 ELF32
+  Xtensa），以及 `qcom/vpu-1.0/venus.mbn.zst` symlink；内核
+  `CONFIG_FW_LOADER_COMPRESS` 未开，需解压出平文件才能用。
+  在 `artifacts/vendor-9r-605.img`（EROFS，已解到 WSL 临时目录）和
+  `artifacts/stock-odm-605/odm-605.img` 中没找到 `vpu*`/`venus*` 文件；
+  `grep -a 'vpu20_p4' /dev/sda13`（super）也无命中。未找到 605 原厂 VPU blob。
+- 相关 upstream：`[PATCH v8 10/11] media: qcom: iris: use new firmware name for SM8250`
+  (https://lkml.iu.edu/hypermail/linux/kernel/2603.2/07727.html) 改的正是
+  `qcom/vpu-1.0/venus.mbn` → `qcom/vpu/vpu20_p4.mbn`；当前树已是新名字。
+  `[PATCH 3/8] media: iris: migrate firmware loading to qcom_mdt_pas_load()...`
+  (https://lore.kernel.org/linux-media/20260925155737.4161358-4-mukesh.ojha@oss.qualcomm.com/raw)
+  说明旧 `qcom_mdt_load()+qcom_pas_auth_and_reset()` 未做 shmbridge prepare。
+
+### 实际做过的试验（都是 runtime，可回滚；内核树已恢复 clean）
+
+1. 用现有 `.config` 全量 `make modules` 并 `modules_install` 到 staging；只取
+   Venus 依赖闭包（venus-core/dec/enc、v4l2-mem2mem、videobuf2-*、videodev、mc）
+   + `fastrpc` 共 11 个 `.ko`（约 7 MB）+ `modules.*`，装到设备
+   `/lib/modules/7.3.10-lemonades-bringup`；`depmod`、`modprobe venus-dec/venc/fastrpc`
+   返回 0。`/dev/fastrpc-adsp` 才出现（之前 CONFIG=m 但无模块文件）。
+2. 将 `qcom/vpu/vpu20_p4.mbn.zst` 解压到同目录 `vpu20_p4.mbn`（不改 `.zst`）；
+   同样解压 `qcom/vpu-1.0/venus.mbn`。
+3. 上游 mainline 没有 OF configfs overlay 接口（`/sys/kernel/config/device-tree`
+   不存在）；写成 out-of-tree `venus_overlay.ko`（`request_firmware` 读
+   `/usr/lib/firmware/venus-enable.dtbo` → `of_overlay_fdt_apply(..., NULL)`）。
+   tiny DTBO 只把 `/soc@0/video-codec@aa00000` 的 `status` 设为 `okay`。
+   `of_overlay_fdt_apply ret=0 id=1`，节点变 `okay`，`platform aa00000.video-codec:
+   Adding to iommu group 14`；overlay 模块加载成功。**这证明节点可以运行时启用**。
+4. `CONFIG_VIDEO_QCOM_IRIS=m` 时 Venus 的 `qcom,sm8250-venus` 匹配项被
+   `#if (!IS_ENABLED(CONFIG_VIDEO_QCOM_IRIS))` 屏蔽，设备实际匹配 Iris
+   (`qcom-iris`)。设备与 `/dev/video0` `/dev/video1` 被创建，但 probe 报：
+   ```
+   qcom-iris aa00000.video-codec: error -22 initializing firmware qcom/vpu/vpu20_p4.mbn
+   qcom-iris aa00000.video-codec: firmware download failed
+   qcom-iris aa00000.video-codec: core init failed
+   ```
+   （来自 `qcom_mdt_load()` → `qcom_pas_init_image()` 的 SCM 返回；metadata
+   `qcom_mdt_read_metadata` 成功，`qcom_mdt_get_size` 通过，video_mem 5MiB 足够。）
+5. 试验移植上述 Sep-2026 `iris` PAS migration：`devm_qcom_pas_context_alloc()` +
+   `qcom_mdt_pas_load()` + `qcom_pas_prepare_and_auth_reset()`，并尝试
+   `pas_ctx->use_tzmem = true`。重新编译/绑定后仍是 **-22**（所以这次不是旧
+   API 缺失 shmbridge 的单一原因，或设备 TZ/hypervisor 仍拒绝）。
+6. 又尝试旧 Venus 驱动：本地把 `VENUS`/`IRIS2` 相关 gate 临时打开，重新
+   `venus-core.ko`（modinfo 确认有 `qcom,sm8250-venus` alias），unbind iris 后
+   手动 bind 到 qcom-venus：
+   ```
+   qcom-venus aa00000.video-codec: non legacy binding
+   qcom-venus ... error -22 initializing firmware qcom/vpu-1.0/venus.mbn
+   qcom-venus ... fail to load video firmware
+   qcom-venus ... probe with driver qcom-venus failed with error -22
+   ```
+   两种驱动都卡在 SCM 的 PAS init_image -22；不是 DTS 节点或 driver match 问题。
+7. 同一现象在社区有记录：Radxa Q6A/QCS6490 Linux 7.x 的 iris 报相同 -22，
+   6.18.2 的 venus 可用；帖子建议关掉 UEFI HypervisorOverride，但这是手机
+   Android 固件，没有该 UEFI 开关
+   (https://forum.radxa.com/t/q6a-260120-7-0-11-5-6-qcom-iris-vpu-firmware-download-fails-22-einval-6-18-2-3-venus-works-on-the-same-board/31427)。
+   该帖与我们的试验一致：iris 的 SHM bridge/TZ 路径在当前 hypervisor 下不过。
+8. **清理**：unbind、`modprobe -r venus-core venus_overlay`，节点回 `disabled`，
+   `/dev/video*` 消失；WSL 内核树 4 个临时改动已 `git checkout --` 恢复，
+   `git status` clean。尝试的 patch 仅保存在 ignored
+   `artifacts/venus-test/venus-iris-attempted.patch`。设备 `/lib/modules` 中
+   保留本次安装的模块文件和解压后的 firmware（无自动加载，节点 disabled）。
+
+### 还缺什么（验收不能算通过）
+
+- 拿到能通过本机 PAS/TZ 认证的 VPU 固件/hypervisor 配对，或找到本机允许的
+  安全加载方式；目前 SCM 直接 EINVAL。
+- 通过后再做 V4L2 M2M 认证和实际 H.264/HEVC 帧解码、CPU 占用对比。
+  目前无可用硬解。
+
+## #10–#12 传感器（加速度/陀螺仪/ALS）— ⬜ 未开始，依赖 OPLUS sensor hub
+
+### 本机证据
+
+- live kernel 无 `/sys/bus/iio/devices`、无 `/dev/iio*`、无加速度/陀螺/ALS
+  IIO 驱动；`CONFIG_QCOM_FASTRPC=m` 但 rootfs 原先无模块（本次为 Venus 试验
+  把它编进了 `/lib/modules`，并已 `modprobe fastrpc`，产生 `/dev/fastrpc-adsp`；
+  **没有 sensor daemon**）。
+- `/usr/lib/firmware/qcom/sm8250` 有 adsp/cdsp 固件，但**没有 SLPI firmware**
+  （没有 `slpi*` 文件）。启动 dmesg 只起 `adsp`、`cdsp` 未见 SLPI。
+- 官方 605 DT `kona-20828-sensor.dtsi` 是 OPLUS `sensor-devinfo`：
+  - `gsensor@0` BMI260 / `gsensor@1` ICM4X6XX（加速度）
+  - `msensor` AKM0991X / MMC5603
+  - `lsensor`/`psensor` STK33502（ALS/ proximity，bus 5，irq 122）
+  - `ssensor` SX9324 SAR；`cctrsensor` TCS3408；`sensor_fb`/smem-id 608
+  这些不是 mainline IIO 设备描述；没有 OPLUS sensor hub/devinfo 驱动。
+- 本机参考 `D:/GitHub/op9r-ref-lemonades-linux` 也做 SLPI：README 写 SLPI 可
+  启动（`fastrpc_mem` CMA + fastrpc revert + `hexagonrpcd`/registry），但 TODO
+  仍是 “`ssccli` 没看到 accel/gyro，需要对照 sensor registry/QMI SSC 配置”。
+  即同型号参考还没有完成物理传感器。Y700 的 hexagonrpcd+libssc+IIO 可作结构
+  参考，不能照抄 9R 参数/固件。
+- 结论：需要先使 SLPI/sensor PD 与 ssc/hexagonrpcd 用户态、sensor registry
+  完整工作，再为 BMI260/ICM4X6XX/STK33502 提供 IIO 驱动或合适的 ssc 子栈。
+  **今天没有实现/验收 #10–#12；不把 iio-sensor-proxy 已安装当作可用。**

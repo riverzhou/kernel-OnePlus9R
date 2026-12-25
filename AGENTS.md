@@ -35,7 +35,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 7. 真机刷写/启动必须让用户明确知道**目标分区、镜像 SHA-256、风险和回滚镜像**，并取得
    当次授权。没有授权只在本地构建/静态检查/文档工作。详细规则见 §5。
 
-## 1. 当前状态（2026-12-25 08:24，v148 static-init boot；内核 v147 回归基线）
+## 1. 当前状态（2026-12-25 09:15，v148 static-init boot；内核 v147 回归基线）
 
 - **设备**：OnePlus 9R / `lemonades` / LE2100 / SM8250-AC，8GB；Bootloader 解锁，保持解锁。
   精确 605 OTA、官方 605 源码、参数审计、全部失败历史见 [docs/status.md](docs/status.md)。
@@ -123,8 +123,9 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   [docs/audio-24bit-v146.md](docs/audio-24bit-v146.md)、
   [docs/audio-mic-v142.md](docs/audio-mic-v142.md) 与
   [docs/audio-speaker-v135.md](docs/audio-speaker-v135.md)。
-  相机、Modem 蜂窝、GPS 后置（未开始）；硬件视频解码、重力/陀螺仪/光线传感器
-  未开始；**蓝牙音频 #8 已 08:52 通过（FreeBuds 4E A2DP/sbc 实听）**。
+  相机、Modem 蜂窝、GPS 后置（未开始）；硬件视频解码 #7 已试验但 PAS/TZ -22
+  阻塞；重力/陀螺仪/光线传感器未开始（依赖 OPLUS sensor hub/SLPI）；
+  **蓝牙音频 #8 已 08:52 通过（FreeBuds 4E A2DP/sbc 实听）**。
   厂商快充 MCU 未启用。逐项状态见 §1.1。
 - **Phosh 已彻底清理（2026-12-24 晚）**：删除遗留的 `op9r-screen-toggle.service`、
   `/usr/local/sbin/op9r-screen-toggle.py` 和 wants 链接；`op9r-firstboot.service`、
@@ -152,7 +153,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 | --- | --- | --- | --- |
 | 准备阶段 | 0（USB 串口退役，不回归） | — | — |
 | 第一阶段 | 1、2、3、4、5（5 仅控制器） | — | — |
-| 第二阶段 | 6（有残余）、8、9 | — | 7（硬件视频解码） |
+| 第二阶段 | 6（有残余）、8、9 | 7（硬件视频解码，PAS/TZ -22 阻塞） | — |
 | 第三阶段 | 13（电源键/3 分钟熄屏）、14（CPU 调优）、15（现代休眠） | — | 10（重力感应）、11（陀螺仪）、12（光线传感器） |
 | 第四阶段 | — | — | 16（相机，后置） |
 | 第五阶段 | — | — | 17（modem，后置）、18（GPS，后置） |
@@ -170,8 +171,18 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 - #8 蓝牙音乐：**✅ 08:52 通过**。HUAWEI FreeBuds 4E 已配对/连接；WirePlumber
   sink 69 `api.bluez5.profile=a2dp-sink`、codec=sbc，默认 sink；`pw-play` 2s
   1kHz 测试音返回0，用户确认耳机实际出声正常。
-- #7 硬件视频解码、#10 重力感应、#11 陀螺仪、#12 光线传感器：
-  **未开始**（没有驱动/配置/验证）；光线传感器只做驱动读取，**不接自动背光**。
+- #7 硬件视频解码：**🟡 09:15 已审计/做 runtime 试验，阻塞**。live config 有
+  MEDIA/VIDEO_QCOM_VENUS/IRIS=m 但 rootfs 原无模块；DT video-codec disabled。
+  用临时 overlay 模块把它启用后 Iris/Venus 都能 match，`/dev/video0/1` 能被
+  创建，但两者都报 `error -22 initializing firmware`（PAS/TZ SCM）。试上游
+  PAS context migration + use_tzmem、旧 Venus 驱动仍 -22；无可用解码。
+  未找到 stock VPU blob；已清理 runtime overlay、恢复 WSL 树 clean。详见
+  [docs/video-sensor-investigation-2026-12-25.md](docs/video-sensor-investigation-2026-12-25.md)。
+- #10 重力感应、#11 陀螺仪、#12 光线传感器：**⬜ 未开始（已定位依赖）**。
+  无 IIO 设备/驱动；官方 DT 是 OPLUS `sensor-devinfo`（BMI260/ICM4X6XX、
+  STK33502 等），依赖 OPLUS sensor hub (SLPI/SSC)，rootfs 无 SLPI firmware；
+  同型号参考 `op9r-ref-lemonades-linux` 也还没通过 ssccli 看见物理 accel/gyro。
+  光线传感器仍只允许只读，**不接自动背光**。详见同一调查文档。
 - #13 电源键 / 3 分钟熄屏：**✅ 08:45 通过**。15s idle 完整关闭链路
   （bl_power=4/DPMS Off/DSI+display-controller+GPU suspended/PLL 0）；
   `idle-delay` 170s 校准后实测 **180.629s** 关屏（原 180s 设定→190.619s）；
@@ -191,7 +202,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 - #16–#18 相机/Modem/GPS 按 07:23 要求**后置，不在今天目标**，均未开始；
   应用能打开 ≠ 硬件可用。
 - 当前统计：#0–#15 中 **12 项完成（0、1、2、3、4、5、6、8、9、13、14、15）、
-  0 项部分、4 项未开始（7、10、11、12）**；今天目标还差 4 项。
+  1 项部分/阻塞（7）、3 项未开始（10、11、12）**；今天目标还差 4 项。
 - 注意：`rootfs/overlay/` 仍保留 Phosh 时代的 `op9r-screen-toggle.*` 与
   `op9r-power-policy.*`（设备上 screen-toggle 已删）；不要把它当作当前 GNOME 51
   已部署/已验证的策略，也不要重装 Phosh helper。
