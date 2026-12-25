@@ -1,5 +1,15 @@
 # OnePlus 9R kernel patch series (Linux 7.3.10)
 
+> **v153 Lemonades Kernel name (2026-12-25 14:30)**: WSL commit
+> `a06b32262` sets `CONFIG_LOCALVERSION="-lemonades"`; the rebuilt Image
+> self-reports `Linux version 7.3.10-lemonades`. Tag `v153-lemonades-name`.
+> Local candidate `artifacts/bringup-v153/boot-v153-lemonades.img` SHA
+> `dc0328ed…`; matching modules installed for `7.3.10-lemonades` in
+> `/lib/modules/`, not yet flashed (current boot still v152). Also added
+> `tools/vk4k-test` (Vulkan 1.3 4K fullscreen test, 59.81 FPS at 3840x2160)
+> and `tools/internal-panel-toggle` (backlight-only internal panel toggle
+> with DP safety). See docs/vulkan-4k-external-display.md.
+>
 > **v152 sensor-devinfo audit (2026-12-25 14:10)**: WSL HEAD
 > `cd85cbf1a` (48 commits from v7.3.10), tags `v152-sensor-devinfo` and
 > `audit-2026-12-25-v152`. Four audited commits: `ff66ca08c` binding,

@@ -1,0 +1,1 @@
+ACTION=="change", SUBSYSTEM=="drm", KERNEL=="card0-DP-1", RUN+="/usr/local/sbin/op9r-dp-hotplug.sh"

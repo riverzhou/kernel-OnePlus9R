@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+BL=/sys/class/backlight/ae94000.dsi.0/bl_power
+DP=/sys/class/drm/card0-DP-1/status
+case "${1:-toggle}" in
+off)
+	[ "$(cat "$DP")" = connected ] || exit 3
+	echo 4 > "$BL"
+	;;
+on)
+	echo 0 > "$BL"
+	;;
+toggle)
+	if [ "$(cat "$BL")" = 0 ]; then
+		[ "$(cat "$DP")" = connected ] || exit 3
+		echo 4 > "$BL"
+	else
+		echo 0 > "$BL"
+	fi
+	;;
+*)
+	exit 2
+	;;
+esac

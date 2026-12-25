@@ -2,6 +2,19 @@
 
 最后更新：2026-12-25 14:10（Asia/Shanghai）
 
+## 2026-12-25 14:30 外接 4K Vulkan 1.3、内屏单独开关与 Lemonades Kernel 命名
+
+- `tools/vk4k-test` 原生 Vulkan 1.3 全屏 4K 3D 测试：Turnip Adreno 650 API 1.3.354，
+  dynamic rendering/synchronization2/timeline semaphore/push constants/D32 depth；
+  X11 全屏 3840x2160、swapchain 4 images；10 s **599 frames, 59.81 FPS**。当前内核不用
+  扩大 Vulkan buffer/CMA。详见 docs/vulkan-4k-external-display.md。
+- 新增“OnePlus 9R 内屏开关”应用项：仅在 DP 连接时通过 systemd/polkit 写内置背光
+  `bl_power 0<->4`，实测 DP-1 dpms 保持 On；udev 在 DP 拔出时自动恢复内屏背光。
+  这是背光级单独关闭（内屏 DSI dpms 节点只读），不是完整 DSI CRTC powerdown。
+- 正式命名 **Lemonades Kernel**，release `7.3.10-lemonades`；WSL config commit
+  `a06b32262`，本地构建 v153 候选 `dc0328ed…` + 对应 modules。当前运行仍为
+  v152 `7.3.10-lemonades-bringup`，**未在未授权下刷机**；新 boot 回滚为 v152。
+
 ## 2026-12-25 14:10 最终补丁/配置审核与整理
 
 - 内核 v152 sensor-devinfo 系列重整为 4 个干净提交（binding / driver / 9R DTS / config），

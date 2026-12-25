@@ -1,0 +1,7 @@
+[Unit]
+Description=OnePlus 9R internal-panel backlight-only toggle (external display stays on)
+Documentation=file:///usr/local/sbin/op9r-internal-panel
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/op9r-internal-panel toggle

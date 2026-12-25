@@ -60,3 +60,11 @@ re-flashed.
 
 Userspace sensor patches/helpers (iio-sensor-proxy, libssc, mouse-mode
 autorotate, rotation app) are organized under `patches/userspace/`.
+
+
+## Follow-up (14:30)
+
+After the v152 audit, commit `a06b32262` only changes the config comment/release
+suffix to the formal name **Lemonades Kernel** (`CONFIG_LOCALVERSION="-lemonades"`,
+self-reported `7.3.10-lemonades`). No code or hardware parameters changed.
+The audited v152 tag remains `cd85cbf1a`; the new tag is `v153-lemonades-name`.

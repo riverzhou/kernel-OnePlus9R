@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=OnePlus 9R 内屏开关
+Comment=仅关闭手机内置屏幕背光；外接显示器继续工作（需接 DP）
+Exec=/usr/local/bin/op9r-panel-toggle
+Icon=video-display-symbolic
+Terminal=false
+Categories=Settings;System;
+StartupNotify=false
