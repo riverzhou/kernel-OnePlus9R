@@ -37,3 +37,26 @@ mode when supported (default is FIFO).
 Verified on 2026-12-25 with Turnip Adreno 650, Vulkan 1.3.354:
 **3840x2160 swapchain, 300 frames, 5 s, 59.90 fps** (max frame 86.4 ms,
 min 2.16 ms). No kernel buffer/CMA change was needed.
+
+
+## GNOME app-list entry and SDL decorations
+
+Install the libdecor plugins so SDL Wayland has client-side decoration support:
+
+```
+sudo apt install libdecor-0-plugin-1-gtk libdecor-0-plugin-1-cairo
+```
+
+This removes the `Couldn't open plugin directory` / `No plugins found` warnings.
+
+The test also has a GNOME application-list entry:
+
+- Desktop file: `/usr/share/applications/op9r-vk4k.desktop`
+- Icon: `/usr/share/icons/hicolor/scalable/apps/op9r-vk4k.svg`
+- Name: **OnePlus 9R 4K Vulkan 测试**
+- Exec: `/usr/local/bin/vk4k-test --seconds 30`
+
+Launching it with `gio launch /usr/share/applications/op9r-vk4k.desktop` was
+verified (started `/usr/local/bin/vk4k-test --seconds 30`).  When launched from
+GNOME the inherited session already has `WAYLAND_DISPLAY`/`XDG_RUNTIME_DIR`, so
+it starts on the native Wayland 4K display without extra environment variables.

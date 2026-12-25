@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=OnePlus 9R 4K Vulkan 测试
+Comment=全屏 4K Vulkan 1.3 3D 场景（原生 Wayland）
+Exec=/usr/local/bin/vk4k-test --seconds 30
+Icon=op9r-vk4k
+Terminal=false
+Categories=Graphics;3DGraphics;
+StartupNotify=false
+TryExec=/usr/local/bin/vk4k-test

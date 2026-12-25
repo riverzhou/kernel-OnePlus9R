@@ -116,3 +116,15 @@ DSI/display-controller 电源域。没有使用历史验证会崩的 Mutter Disp
 - 运行：`WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1001
   DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1001/bus /usr/local/bin/vk4k-test
   --seconds 10`。需要 X11 时加 `--x11`（配 `DISPLAY=:0`/XAUTHORITY）。
+
+
+## 14:53 SDL libdecor 补全与 GNOME 图标
+
+- 安装 `libdecor-0-plugin-1-gtk` 和 `libdecor-0-plugin-1-cairo`；再次原生 Wayland
+  运行 vk4k-test，SDL 的 `Couldn't open plugin directory` / `No plugins found` 警告消失，
+  4K 全屏测试照常。
+- 新增 GNOME 系统应用列表入口 `/usr/share/applications/op9r-vk4k.desktop`
+  （**OnePlus 9R 4K Vulkan 测试**），图标
+  `/usr/share/icons/hicolor/scalable/apps/op9r-vk4k.svg`，Exec 为
+  `/usr/local/bin/vk4k-test --seconds 30`；`update-desktop-database` / 图标缓存已刷新。
+- `gio launch /usr/share/applications/op9r-vk4k.desktop` 已实测启动成功（进程持有）。

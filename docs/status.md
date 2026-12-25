@@ -2,6 +2,13 @@
 
 最后更新：2026-12-25 14:10（Asia/Shanghai）
 
+## 2026-12-25 14:53 vk4k-test 原生 Wayland 丰富场景、libdecor 与 GNOME 图标
+
+- 安装 libdecor GTK/Cairo 插件，SDL Wayland 警告消失；vk4k-test 原生 Wayland 4K
+  实例化场景 477 frames / 8 s，59.57 fps。
+- 新增 `op9r-vk4k.desktop` + SVG 图标，GNOME 应用列表显示 **OnePlus 9R 4K Vulkan 测试**；
+  gio launch 已验证启动。
+
 ## 2026-12-25 14:45 内屏开关 GTK 拨片、DP-only 联锁、电源键外屏模式
 
 - `op9r-panel-app` GTK4 拨片窗口；未接 DP 时开关禁用，CLI/root helper 也拒绝无外屏
