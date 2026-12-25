@@ -147,3 +147,16 @@ DSI/display-controller 电源域。没有使用历史验证会崩的 Mutter Disp
   polkit 只允许 river(1001) 启动这两个 unit 和旧 toggle unit。
   实测切换 `bl_power 0→4→0` 两次成功，期间 DP-1 保持 On/connected；GTK app 启动保持运行。
   当前状态保留 bl_power=0（内屏亮）。
+
+
+## 15:06 实时 FPS HUD 与 V 键切换垂直同步
+
+- vk4k-test 新增屏幕叠加 HUD：用同一实例化立方体网格拼出七段数码管，左上角显示
+  `FPS xxx  SYNC ON/OFF`，每 0.5 s 刷新；单独无深度测试的 HUD pipeline，使用 identity
+  clip-space 矩阵；不增加新 buffer 或依赖（MAX_INSTANCES 64→256）。
+- 按 **V** 在 FIFO（垂直同步 ON）与 MAILBOX（垂直同步 OFF）间切换；切换时重建
+  swapchain（保留设备、队列、timeline semaphore），并重新读取实际 present mode。
+  窗口标题含 `[ESC 退出 | V 垂直同步]`。
+- 实测（原生 Wayland 4K，uinput 注入 V 两次）：`present mode: FIFO (vsync on)` →
+  `vsync toggle: present mode = MAILBOX (OFF)`，打印 FPS 从约 57 升到 155；第二次 V
+  回到 `FIFO (ON)`；无崩溃，RESULT `3840x2160 frames=1111 seconds=10.02`。

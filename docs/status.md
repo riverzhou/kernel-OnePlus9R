@@ -2,6 +2,13 @@
 
 最后更新：2026-12-25 14:10（Asia/Shanghai）
 
+## 2026-12-25 15:06 vk4k-test 实时 FPS HUD 与 V 键垂直同步切换
+
+- 左上角七段数码 HUD：`FPS xxx  SYNC ON/OFF`，0.5s 刷新，独立 HUD pipeline（无深度测试）；`MAX_INSTANCES` 256。
+- **V** 键在 FIFO(vsync on)/MAILBOX(vsync off) 切换并重建 swapchain。原生 Wayland 4K 实测
+  FIFO → MAILBOX → FIFO，打印 FPS 从 ~57 升至 ~155，再回 FIFO；无崩溃。
+- 修复 vk4k.c 中文标题的 UTF-8 编码，Pango invalid UTF-8 警告消失。
+
 ## 2026-12-25 14:58 vk4k-test ESC 退出与内屏开关异步状态修复
 
 - vk4k-test 窗口标题带 `[ESC 退出]`；uinput KEY_ESC 实测 60s 测试在 2.56s 提前退出，rc=0。

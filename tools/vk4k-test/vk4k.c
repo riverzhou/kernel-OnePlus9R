@@ -25,7 +25,7 @@ extern unsigned int cube_vert_spv_len;
 extern unsigned char cube_frag_spv[];
 extern unsigned int cube_frag_spv_len;
 
-#define MAX_INSTANCES 64
+#define MAX_INSTANCES 256
 
 typedef struct {
 	SDL_Window *window;
@@ -37,7 +37,11 @@ typedef struct {
 	uint32_t queue_family;
 	VkSurfaceKHR surface;
 	VkFormat format;
+	VkColorSpaceKHR color_space;
 	VkExtent2D extent;
+	VkPresentModeKHR present_mode;
+	VkBool32 has_mailbox;
+	VkBool32 has_immediate;
 	VkSwapchainKHR swapchain;
 	uint32_t image_count;
 	VkImage *images;
@@ -47,6 +51,8 @@ typedef struct {
 	VkImageView depth_view;
 	VkPipelineLayout layout;
 	VkPipeline pipeline;
+	VkPipeline hud_pipeline;
+	uint32_t scene_count;
 	VkShaderModule vert_mod;
 	VkShaderModule frag_mod;
 	VkCommandPool pool;
@@ -239,6 +245,55 @@ static void build_scene(App *a, float t)
 	}
 	put_instance(d, &n, 0, -2.55f, 0, 6.8f, 0.06f, 6.8f,
 		     0, 0, 0, 0.07f, 0.13f, 0.20f);
+	a->scene_count = n;
+	a->inst_count = n;
+}
+
+
+static int seven_seg(char c)
+{
+	switch (c) {
+	case '0': return 0x3F; case '1': return 0x06; case '2': return 0x5B;
+	case '3': return 0x4F; case '4': return 0x66; case '5': return 0x6D;
+	case '6': return 0x7D; case '7': return 0x07; case '8': return 0x7F;
+	case '9': return 0x6F; case 'F': return 0x71; case 'P': return 0x73;
+	case 'S': return 0x6D; case 'Y': return 0x6E; case 'N': return 0x37;
+	case 'C': return 0x39; case 'O': return 0x3F; default: return 0;
+	}
+}
+
+static void put_hud_char(float *d, uint32_t *n, char c, float x, float y,
+			 float w, float h, float r, float g, float b)
+{
+	int m = seven_seg(c);
+	if (!m) return;
+	float th = h * 0.16f, tv = w * 0.20f;
+	float sxh = w * 0.5f, syh = th * 0.5f;
+	float sxv = tv * 0.5f, syv = h * 0.25f;
+	if (m & 1) put_instance(d, n, x + w * 0.5f, y + h - th * 0.5f, 0, sxh, syh, 0.02f, 0, 0, 0, r, g, b);
+	if (m & 2) put_instance(d, n, x + w - tv * 0.5f, y + h * 0.75f, 0, sxv, syv, 0.02f, 0, 0, 0, r, g, b);
+	if (m & 4) put_instance(d, n, x + w - tv * 0.5f, y + h * 0.25f, 0, sxv, syv, 0.02f, 0, 0, 0, r, g, b);
+	if (m & 8) put_instance(d, n, x + w * 0.5f, y + th * 0.5f, 0, sxh, syh, 0.02f, 0, 0, 0, r, g, b);
+	if (m & 16) put_instance(d, n, x + tv * 0.5f, y + h * 0.25f, 0, sxv, syv, 0.02f, 0, 0, 0, r, g, b);
+	if (m & 32) put_instance(d, n, x + tv * 0.5f, y + h * 0.75f, 0, sxv, syv, 0.02f, 0, 0, 0, r, g, b);
+	if (m & 64) put_instance(d, n, x + w * 0.5f, y + h * 0.5f, 0, sxh, syh, 0.02f, 0, 0, 0, r, g, b);
+}
+
+static void build_hud(App *a, int fps, int vsync_on)
+{
+	char text[32];
+	uint32_t n = a->scene_count;
+	float x = -0.95f, y = 0.84f, w = 0.045f, h = 0.095f, step = 0.056f;
+	if (fps > 999) fps = 999;
+	if (fps < 0) fps = 0;
+	snprintf(text, sizeof(text), "FPS %3d  SYNC %s", fps, vsync_on ? "ON" : "OFF");
+	for (int i = 0; text[i]; i++) {
+		float cr = vsync_on ? 0.82f : 1.0f;
+		float cg = vsync_on ? 1.0f : 0.64f;
+		float cb = vsync_on ? 0.84f : 0.72f;
+		put_hud_char((float *)a->inst_map, &n, text[i], x, y, w, h, cr, cg, cb);
+		x += step;
+	}
 	a->inst_count = n;
 }
 
@@ -389,12 +444,17 @@ static void create_context(App *a, int window_w, int window_h)
 	VK_CHK(vkGetPhysicalDeviceSurfacePresentModesKHR(a->phys, a->surface, &npres, NULL));
 	VkPresentModeKHR *pm = calloc(npres, sizeof(*pm));
 	VK_CHK(vkGetPhysicalDeviceSurfacePresentModesKHR(a->phys, a->surface, &npres, pm));
-	VkPresentModeKHR want = VK_PRESENT_MODE_FIFO_KHR;
-	if (getenv("VK4K_MAILBOX")) {
-		for (uint32_t i = 0; i < npres; i++)
-			if (pm[i] == VK_PRESENT_MODE_MAILBOX_KHR) want = pm[i];
+	a->has_mailbox = VK_FALSE;
+	a->has_immediate = VK_FALSE;
+	for (uint32_t i = 0; i < npres; i++) {
+		if (pm[i] == VK_PRESENT_MODE_MAILBOX_KHR) a->has_mailbox = VK_TRUE;
+		if (pm[i] == VK_PRESENT_MODE_IMMEDIATE_KHR) a->has_immediate = VK_TRUE;
 	}
+	VkPresentModeKHR want = VK_PRESENT_MODE_FIFO_KHR;
+	if (getenv("VK4K_MAILBOX") && a->has_mailbox) want = VK_PRESENT_MODE_MAILBOX_KHR;
 	free(pm);
+	a->color_space = cs;
+	a->present_mode = want;
 	uint32_t images = caps.minImageCount + 1;
 	if (caps.maxImageCount && images > caps.maxImageCount) images = caps.maxImageCount;
 	VkSwapchainCreateInfoKHR sci = {
@@ -408,6 +468,7 @@ static void create_context(App *a, int window_w, int window_h)
 		.presentMode = want, .clipped = VK_TRUE,
 	};
 	VK_CHK(vkCreateSwapchainKHR(a->dev, &sci, NULL, &a->swapchain));
+	printf("present mode: %s\n", want == VK_PRESENT_MODE_MAILBOX_KHR ? "MAILBOX (vsync off)" : "FIFO (vsync on)");
 	VK_CHK(vkGetSwapchainImagesKHR(a->dev, a->swapchain, &a->image_count, NULL));
 	a->images = calloc(a->image_count, sizeof(*a->images));
 	a->views = calloc(a->image_count, sizeof(*a->views));
@@ -443,6 +504,52 @@ static void create_context(App *a, int window_w, int window_h)
 		.subresourceRange = { VK_IMAGE_ASPECT_DEPTH_BIT, 0, 1, 0, 1 },
 	};
 	VK_CHK(vkCreateImageView(a->dev, &dvi, NULL, &a->depth_view));
+}
+
+
+static void recreate_swapchain(App *a, VkPresentModeKHR mode)
+{
+	VK_CHK(vkDeviceWaitIdle(a->dev));
+	for (uint32_t i = 0; i < a->image_count; i++)
+		vkDestroyImageView(a->dev, a->views[i], NULL);
+	free(a->views);
+	free(a->images);
+	a->views = NULL;
+	a->images = NULL;
+	vkDestroySwapchainKHR(a->dev, a->swapchain, NULL);
+	a->swapchain = VK_NULL_HANDLE;
+
+	VkSurfaceCapabilitiesKHR caps;
+	VK_CHK(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(a->phys, a->surface, &caps));
+	uint32_t images = caps.minImageCount + 1;
+	if (caps.maxImageCount && images > caps.maxImageCount) images = caps.maxImageCount;
+	VkSwapchainCreateInfoKHR sci = {
+		.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
+		.surface = a->surface, .minImageCount = images, .imageFormat = a->format,
+		.imageColorSpace = a->color_space, .imageExtent = a->extent,
+		.imageArrayLayers = 1, .imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
+		.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE,
+		.preTransform = caps.currentTransform,
+		.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
+		.presentMode = mode, .clipped = VK_TRUE,
+	};
+	VK_CHK(vkCreateSwapchainKHR(a->dev, &sci, NULL, &a->swapchain));
+	VK_CHK(vkGetSwapchainImagesKHR(a->dev, a->swapchain, &a->image_count, NULL));
+	a->images = calloc(a->image_count, sizeof(*a->images));
+	a->views = calloc(a->image_count, sizeof(*a->views));
+	VK_CHK(vkGetSwapchainImagesKHR(a->dev, a->swapchain, &a->image_count, a->images));
+	for (uint32_t i = 0; i < a->image_count; i++) {
+		VkImageViewCreateInfo vi = {
+			.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO, .image = a->images[i],
+			.viewType = VK_IMAGE_VIEW_TYPE_2D, .format = a->format,
+			.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 },
+		};
+		VK_CHK(vkCreateImageView(a->dev, &vi, NULL, &a->views[i]));
+	}
+	a->present_mode = mode;
+	printf("vsync toggle: present mode = %s\n",
+	       mode == VK_PRESENT_MODE_FIFO_KHR ? "FIFO (ON)" :
+	       mode == VK_PRESENT_MODE_MAILBOX_KHR ? "MAILBOX (OFF)" : "IMMEDIATE (OFF)");
 }
 
 static void create_pipeline(App *a)
@@ -538,6 +645,13 @@ static void create_pipeline(App *a)
 		.layout = a->layout, .renderPass = VK_NULL_HANDLE,
 	};
 	VK_CHK(vkCreateGraphicsPipelines(a->dev, VK_NULL_HANDLE, 1, &gpi, NULL, &a->pipeline));
+	VkPipelineDepthStencilStateCreateInfo hds = ds;
+	hds.depthTestEnable = VK_FALSE;
+	hds.depthWriteEnable = VK_FALSE;
+	hds.depthCompareOp = VK_COMPARE_OP_ALWAYS;
+	VkGraphicsPipelineCreateInfo hgpi = gpi;
+	hgpi.pDepthStencilState = &hds;
+	VK_CHK(vkCreateGraphicsPipelines(a->dev, VK_NULL_HANDLE, 1, &hgpi, NULL, &a->hud_pipeline));
 }
 
 static void create_resources(App *a)
@@ -604,7 +718,7 @@ static void image_barrier(VkCommandBuffer cmd, VkImage image,
 	vkCmdPipelineBarrier2(cmd, &d);
 }
 
-static void record_frame(App *a, uint32_t index, float angle)
+static void record_frame(App *a, uint32_t index, float angle, int fps, int vsync_on)
 {
 	VK_CHK(vkResetCommandBuffer(a->cmd, 0));
 	VkCommandBufferBeginInfo bi = {
@@ -644,15 +758,23 @@ static void record_frame(App *a, uint32_t index, float angle)
 	VkRect2D sc = { { 0, 0 }, a->extent };
 	vkCmdSetViewport(a->cmd, 0, 1, &vp);
 	vkCmdSetScissor(a->cmd, 0, 1, &sc);
-	vkCmdBindPipeline(a->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, a->pipeline);
 	build_scene(a, angle);
+	build_hud(a, fps, vsync_on);
 	VkDeviceSize offsets[2] = { 0, 0 };
 	VkBuffer bufs[2] = { a->vb, a->inst_buf };
 	vkCmdBindVertexBuffers(a->cmd, 0, 2, bufs, offsets);
+	vkCmdBindPipeline(a->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, a->pipeline);
 	float vpm[16];
 	make_viewproj(vpm, a->extent.width, a->extent.height);
 	vkCmdPushConstants(a->cmd, a->layout, VK_SHADER_STAGE_VERTEX_BIT, 0, 64, vpm);
-	vkCmdDraw(a->cmd, 36, a->inst_count, 0, 0);
+	vkCmdDraw(a->cmd, 36, a->scene_count, 0, 0);
+
+	/* Screen-space HUD: identity clip-space matrices and no depth test. */
+	float ident[16];
+	mat4_identity(ident);
+	vkCmdBindPipeline(a->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, a->hud_pipeline);
+	vkCmdPushConstants(a->cmd, a->layout, VK_SHADER_STAGE_VERTEX_BIT, 0, 64, ident);
+	vkCmdDraw(a->cmd, 36, a->inst_count - a->scene_count, 0, a->scene_count);
 	vkCmdEndRendering(a->cmd);
 	image_barrier(a->cmd, a->images[index], VK_IMAGE_ASPECT_COLOR_BIT,
 		      VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
@@ -706,7 +828,7 @@ int main(int argc, char **argv)
 	SDL_GetDisplayBounds(chosen, &bounds);
 	SDL_DisplayMode dm0;
 	SDL_GetDesktopDisplayMode(chosen, &dm0);
-	SDL_Window *win = SDL_CreateWindow("vk4k-test  [ESC �˳�]", SDL_WINDOWPOS_CENTERED_DISPLAY(chosen),
+	SDL_Window *win = SDL_CreateWindow("vk4k-test  [ESC 退出 | V 垂直同步]", SDL_WINDOWPOS_CENTERED_DISPLAY(chosen),
 					   SDL_WINDOWPOS_CENTERED_DISPLAY(chosen),
 					   dm0.w, dm0.h,
 					   SDL_WINDOW_SHOWN | SDL_WINDOW_VULKAN |
@@ -742,13 +864,41 @@ int main(int argc, char **argv)
 	unsigned frames = 0;
 	uint64_t frame_serial = 0;
 	int quit = 0;
+	int do_toggle = 0;
+	int fps_cur = 0;
+	uint64_t fps_start = t0;
+	unsigned fps_window = 0;
 	while (!quit) {
 		SDL_Event ev;
+		do_toggle = 0;
 		while (SDL_PollEvent(&ev)) {
-			if (ev.type == SDL_QUIT || (ev.type == SDL_KEYDOWN && ev.key.keysym.sym == SDLK_ESCAPE))
+			if (ev.type == SDL_QUIT) {
 				quit = 1;
+			} else if (ev.type == SDL_KEYDOWN) {
+				if (ev.key.keysym.sym == SDLK_ESCAPE)
+					quit = 1;
+				else if (ev.key.keysym.sym == SDLK_v)
+					do_toggle = 1;
+			}
 		}
 		if (quit) break;
+		if (do_toggle) {
+			VkPresentModeKHR next;
+			if (app.present_mode == VK_PRESENT_MODE_FIFO_KHR) {
+				if (app.has_mailbox)
+					next = VK_PRESENT_MODE_MAILBOX_KHR;
+				else if (app.has_immediate)
+					next = VK_PRESENT_MODE_IMMEDIATE_KHR;
+				else
+					next = VK_PRESENT_MODE_FIFO_KHR;
+			} else {
+				next = VK_PRESENT_MODE_FIFO_KHR;
+			}
+			if (next != app.present_mode)
+				recreate_swapchain(&app, next);
+			else
+				printf("vsync toggle: no alternative present mode\n");
+		}
 		uint32_t idx;
 		VkResult ar = vkAcquireNextImageKHR(app.dev, app.swapchain, 1000000000ULL,
 						    app.img_avail, VK_NULL_HANDLE, &idx);
@@ -757,7 +907,7 @@ int main(int argc, char **argv)
 			break;
 		}
 		float angle = (float)frame_serial / 60.0f;
-		record_frame(&app, idx, angle);
+		record_frame(&app, idx, angle, fps_cur, app.present_mode == VK_PRESENT_MODE_FIFO_KHR);
 		frame_serial++;
 		VkSemaphoreSubmitInfo wait = {
 			.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
@@ -808,6 +958,13 @@ int main(int argc, char **argv)
 		}
 		if (ms > max_ms) max_ms = ms;
 		frames++;
+		fps_window++;
+		if ((double)(now - fps_start) / (double)freq >= 0.5) {
+			fps_cur = (int)lround((double)fps_window * (double)freq /
+					      (double)(now - fps_start));
+			fps_window = 0;
+			fps_start = now;
+		}
 		t0 = now;
 		if ((double)(now - tl_start) / (double)freq >= seconds) break;
 		if (frames % 60 == 0)
