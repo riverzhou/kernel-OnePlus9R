@@ -105,3 +105,28 @@ dconf 默认仍会 20 分钟后 suspend。修复：
 `#10/#11/#12` 仍 🟡 部分/阻塞：SLPI、fastrpc、hexagonrpcd、registry、config
 都起来了，但 `ssccli` 看不到加速度计/光传感器，无 IIO 设备、无读数、无自动旋转。
 不得把“栈已启动”写成“传感器功能通过”。
+
+
+## 5. 09:58 verbose hexagonrpcd 检查：文件都送达 DSP，仍无 accel
+
+临时用 `-Dhexagonrpcd_verbose=true` 重建/重启 hexagonrpcd 并重启 SLPI，然后
+`ssccli -v --sensor accelerometer`。日志确认（不是“路径没送到”）：
+
+- 打开 `/vendor/etc/sensors/config` 并逐个读 84 个 JSON（成功，`openat -> 4`）；
+- 打开 `/odm/etc/sensor/config` 并逐个读 14 个 JSON（成功，`openat -> 4`）；
+- 读 `/sys/devices/soc0/{soc_id,hw_platform,platform_version,platform_subtype,
+  platform_subtype_id,revision}`、`/vendor/etc/sensors/sns_reg_config`、505 条
+  registry（`opendir`/`readdir` 成功），并在失败尝试后能看到 temp.json `write` 成功；
+  此时不再有之前的 `Could not read from directory` / rename 权限错误；
+- 仍只有 `sns_bring_to_ear.so`、`wigig_sensing.so`、`oemconfig.so`、
+  `/mnt/vendor/persist/engineermode/cali_coe` 的 open ENOENT。
+- 又试了 socinfo 值去掉换行（soc_id=356、hw_platform=MTP 等）以及 hw_platform
+  临时设为 QRD 后重启 SLPI：ssccli 仍 `No accel sensor available`/UNKNOWN。已恢复
+  `356
+`、`MTP
+`、65536 等原值，并把 hexagonrpcd 恢复为非 verbose release 构建
+  （active，SLPI running）。
+
+结论：现在不是缺 sensor config 路径；DSP 读到了配置但 sensor discovery 仍未出现物理
+accel/light。下一步需要更多证据：配置过滤结果、SSC sensor registry 条目格式/
+初始化失败点，或动态库缺项是否参与 sensor driver probe。
