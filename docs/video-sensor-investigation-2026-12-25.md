@@ -223,3 +223,17 @@
   hexagonrpcd active、normal systemd failed=0。没有再次重启。
 - 说明 Y700 的成功不只是“换个大 blob”可在 9R 复现；可能涉及 Y700 的 TZ/授权或
   不同的 TZ 状态。继续需要权威 9R 的 TZ/PAS 证据或元宝/社区的可验证补丁。
+
+
+## 2026-12-25 10:26 追加：元宝联网调研的 #7 结论
+
+- 元宝搜索到 24 条来源，没有确证的 SM8250 OnePlus 8T/9R/9RT/K40S no-TZ 成功案例；
+  Radxa PR #607（2026-12-18 [PATCH 08/11] iris: boot the firmware without
+  TrustZone）面向 **EL2/无 TZ/hypervisor** 的平台，与 PAS 互斥；我们的 9R 有
+  TZ/hyp，增加 `video-firmware` 只会改走 no-TZ 路径，并不能修复 TZ 拒绝 metadata。
+  这解释了本轮用推断 SID 的 no-TZ 尝试为什么不可继续。
+- 公开资料里同款 -22 的已知解是固件签名/驱动代际：X1E 用 linux-firmware 的
+  test-key 签名固件换成正确签名后可解码；Dragon Q6A 上 7.0.11 iris 报 -22 而
+  LTS 的旧 Venus 能启动。SM8250 主节点 `iommus = <&apps_smmu 0x2100 0x0400>`
+  确认，但 `video-firmware` 专用 SID 没有公开已验证值。
+- 结论：#7 继续阻塞；不要再试推断 SID 或把 Y700/其它机型的签名固件当 9R 解法。

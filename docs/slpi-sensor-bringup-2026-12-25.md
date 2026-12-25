@@ -130,3 +130,34 @@ dconf 默认仍会 20 分钟后 suspend。修复：
 结论：现在不是缺 sensor config 路径；DSP 读到了配置但 sensor discovery 仍未出现物理
 accel/light。下一步需要更多证据：配置过滤结果、SSC sensor registry 条目格式/
 初始化失败点，或动态库缺项是否参与 sensor driver probe。
+
+
+## 6. 10:26 元宝联网调研 + 空 registry A/B（无效，已恢复 505 条）
+
+Browser MCP 恢复后读到元宝搜索结果（24 条来源）：
+
+- 没有找到 9R/9RT/8T/kona 在 Linux 下用 ssccli 看到 accel 的公开成功案例，也没有
+  SM8250 上已公开验证的 no-TZ Iris SID。Y700 那条 `qcom,non-secure-domain` 是
+  **Y700 四代 SM8750**（TB322FC），不是 SM8250 的 Y700，和 9R sdsp 无关。
+- 最近邻的实机成功是 SM8150（OnePlus 7T Pro/Redmi K20 Pro）的一行补丁
+  `misc: fastrpc: Fix SMMU context fault on sensors PD`（LKML v2:
+  https://lkml.iu.edu/2610.0/05977.html ；patch https://lkml.iu.edu/2610.0/05978.html ）：
+  `if (ctx->fl->sctx->sid)` 改为 `... && ctx->fl->pd != SENSORS_PD`，让 sensors PD
+  用 remote heap。我们当前 dmesg 没有看到 `arm-smmu Unhandled context fault` 或
+  `sensor_process crash`，所以这是待验证线索，本轮没有给 fastrpc 打这个补丁。
+- 元宝提示一个设备特定反例：HUAWEI gaokun3 的
+  `device/huawei/gaokun3/etc/hexagonrpcd-empty-registry` 说 registry 要 0 字节空文件，
+  预生成 142 条反而使 accel 全失效；但 gaokun3 的 `sns_reg.conf` 是 ~400B version=1
+  的文本而我们的 vendor `sns_reg.conf` 是 589B version=10；这是设备相关，不能直接套用。
+- 按元宝建议做了最小 A/B（只动一个变量）：
+  1. `systemctl stop hexagonrpcd.service op9r-hexagonrpcd-launch.timer`
+  2. 把 `/var/lib/hexagonrpcd/registry`（505 条）移为 `registry.505bak`，新建空的
+     fastrpc 所有 755 目录；
+  3. `systemctl start hexagonrpcd.service`，等 **53 秒**；
+  4. 目录仍 `files=0`，`ssccli --sensor accelerometer --timeout 10` 仍
+     `Unable to initialize accelerometer sensor: UNKNOWN`。
+- 已恢复原 505 条 registry 目录（`entries=505`）、重启 hexagonrpcd 和 launch timer；
+  `hex=active`、`slpi=running`、failed=0；`ssccli` 仍 UNKNOWN。未改 `sns_reg_version`，
+  未做“registry 0 字节普通文件”方案（元宝明确说对目录/可写 registry 设备风险更高）。
+- 下一步若继续：先检查 fastrpc SMMU/sensor_process 日志是否出现，再考虑那 1 行
+  fastrpc sensors-PD 补丁；或需要 9R 的 SSC 初始化 trace。
