@@ -100,3 +100,19 @@ DSI/display-controller 电源域。没有使用历史验证会崩的 Mutter Disp
   `WAYLAND_DISPLAY=wayland-0`、`XDG_SESSION_TYPE=wayland`。同时有 `Xwayland :0` 和
   `DISPLAY=:0` 供 X11 应用，`vk4k-test` 的 4K 全屏走的是 XWayland（X11）兼容路径，
   不是原生 Wayland surface。
+
+
+## 14:50 原生 Wayland 与更丰富的 3D 场景
+
+- vk4k-test 默认在 `WAYLAND_DISPLAY` 存在时使用 SDL **Wayland** 后端（可用 `--x11` 强制
+  XWayland，`--wayland` 强制原生）。实测 `SDL video displays: 2 (driver=wayland)`，
+  display 0 为 **3840x2160@60**，display 1 为 1080x2400@120；在 Wayland 下直接创建
+  全屏 4K swapchain，无需 XAUTHORITY。
+- 场景升级为 instancing：一个旋转主角立方体、两圈共 20 个环绕小立方体、底部地面，
+  共 22 个 instance；顶点法线 + 方向光 + rim + 高光；深度缓冲；动态渲染 + sync2 +
+  timeline semaphore；按 3D 多种颜色/尺寸/轨道旋转。
+- 原生 Wayland 结果：**3840x2160，477 frames / 8 s，59.57 fps**（min 2.956 ms，
+  max 114.282 ms，rc=0）；SDL 报 libdecor 无插件、回退无装饰，但全屏 4K 正常。
+- 运行：`WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1001
+  DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1001/bus /usr/local/bin/vk4k-test
+  --seconds 10`。需要 X11 时加 `--x11`（配 `DISPLAY=:0`/XAUTHORITY）。

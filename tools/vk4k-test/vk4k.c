@@ -25,6 +25,8 @@ extern unsigned int cube_vert_spv_len;
 extern unsigned char cube_frag_spv[];
 extern unsigned int cube_frag_spv_len;
 
+#define MAX_INSTANCES 64
+
 typedef struct {
 	SDL_Window *window;
 	VkInstance instance;
@@ -54,6 +56,10 @@ typedef struct {
 	VkSemaphore timeline;
 	VkBuffer vb;
 	VkDeviceMemory vb_mem;
+	VkBuffer inst_buf;
+	VkDeviceMemory inst_mem;
+	void *inst_map;
+	uint32_t inst_count;
 } App;
 
 static void die_vk(VkResult r, const char *what)
@@ -91,18 +97,64 @@ static void mat4_mul(float *o, const float *a, const float *b)
 	memcpy(o, t, sizeof(t));
 }
 
-static void mat4_rotation(float *m, float angle)
+static void mat4_identity(float *m)
 {
-	float cy = cosf(angle), sy = sinf(angle);
-	float cx = cosf(angle * 0.63f), sx = sinf(angle * 0.63f);
-	float ry[16] = { cy, 0, -sy, 0, 0, 1, 0, 0, sy, 0, cy, 0, 0, 0, 0, 1 };
-	float rx[16] = { 1, 0, 0, 0, 0, cx, sx, 0, 0, -sx, cx, 0, 0, 0, 0, 1 };
-	mat4_mul(m, ry, rx);
+	memset(m, 0, 16 * sizeof(float));
+	m[0] = m[5] = m[10] = m[15] = 1.0f;
 }
 
-static void make_mvp(float *mvp, uint32_t w, uint32_t h, float angle)
+static void mat4_translate(float *m, float x, float y, float z)
 {
-	float proj[16] = {0}, view[16] = {0}, model[16], vp[16], pv[16];
+	mat4_identity(m);
+	m[12] = x; m[13] = y; m[14] = z;
+}
+
+static void mat4_scale(float *m, float x, float y, float z)
+{
+	mat4_identity(m);
+	m[0] = x; m[5] = y; m[10] = z;
+}
+
+static void mat4_rot_x(float *m, float a)
+{
+	float c = cosf(a), s = sinf(a);
+	float r[16] = {1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1};
+	memcpy(m, r, sizeof(r));
+}
+
+static void mat4_rot_y(float *m, float a)
+{
+	float c = cosf(a), s = sinf(a);
+	float r[16] = {c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1};
+	memcpy(m, r, sizeof(r));
+}
+
+static void mat4_rot_z(float *m, float a)
+{
+	float c = cosf(a), s = sinf(a);
+	float r[16] = {c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1};
+	memcpy(m, r, sizeof(r));
+}
+
+static void mat4_model(float *out, float tx, float ty, float tz,
+		       float sx, float sy, float sz,
+		       float rx, float ry, float rz)
+{
+	float t[16], s[16], rx_m[16], ry_m[16], rz_m[16], a[16], b[16], c[16];
+	mat4_translate(t, tx, ty, tz);
+	mat4_scale(s, sx, sy, sz);
+	mat4_rot_x(rx_m, rx);
+	mat4_rot_y(ry_m, ry);
+	mat4_rot_z(rz_m, rz);
+	mat4_mul(a, t, ry_m);
+	mat4_mul(b, a, rx_m);
+	mat4_mul(c, b, rz_m);
+	mat4_mul(out, c, s);
+}
+
+static void make_viewproj(float *vp, uint32_t w, uint32_t h)
+{
+	float proj[16] = {0}, view[16] = {0}, pv[16];
 	float f = 1.0f / tanf(0.5f * 45.0f * 3.14159265358979f / 180.0f);
 	proj[0] = f / ((float)w / (float)h);
 	proj[5] = f;
@@ -110,20 +162,15 @@ static void make_mvp(float *mvp, uint32_t w, uint32_t h, float angle)
 	proj[11] = -1.0f;
 	proj[14] = (2.0f * 100.0f * 0.1f) / (0.1f - 100.0f);
 	view[0] = view[5] = view[10] = view[15] = 1.0f;
-	view[14] = -5.0f;
-	mat4_rotation(model, angle);
+	view[13] = 0.35f;
+	view[14] = -9.5f;
 	mat4_mul(pv, proj, view);
-	mat4_mul(vp, pv, model);
-	memcpy(mvp, vp, 16 * sizeof(float));
+	memcpy(vp, pv, 16 * sizeof(float));
 }
 
-/* A cube with per-face colours; 36 vertices. */
-static void make_cube(float *v)
+/* Cube mesh: position + face normal, 36 non-indexed vertices. */
+static void make_cube_mesh(float *v)
 {
-	static const float c[6][3] = {
-		{0.95f, 0.25f, 0.15f}, {0.20f, 0.85f, 0.35f}, {0.20f, 0.55f, 0.95f},
-		{0.95f, 0.80f, 0.20f}, {0.80f, 0.35f, 0.95f}, {0.20f, 0.90f, 0.90f},
-	};
 	static const float p[6][4][3] = {
 		{{-1,-1, 1},{ 1,-1, 1},{ 1, 1, 1},{-1, 1, 1}},
 		{{ 1,-1,-1},{-1,-1,-1},{-1, 1,-1},{ 1, 1,-1}},
@@ -132,15 +179,67 @@ static void make_cube(float *v)
 		{{-1, 1, 1},{ 1, 1, 1},{ 1, 1,-1},{-1, 1,-1}},
 		{{-1,-1,-1},{ 1,-1,-1},{ 1,-1, 1},{-1,-1, 1}},
 	};
+	static const float n[6][3] = {
+		{0,0,1}, {0,0,-1}, {1,0,0}, {-1,0,0}, {0,1,0}, {0,-1,0},
+	};
 	static const int idx[6] = {0, 1, 2, 0, 2, 3};
 	int k = 0;
-	for (int f = 0; f < 6; f++)
+	for (int f = 0; f < 6; f++) {
 		for (int i = 0; i < 6; i++) {
 			int q = idx[i];
 			memcpy(&v[k * 6], p[f][q], 3 * sizeof(float));
-			memcpy(&v[k * 6 + 3], c[f], 3 * sizeof(float));
+			memcpy(&v[k * 6 + 3], n[f], 3 * sizeof(float));
 			k++;
 		}
+	}
+}
+
+static void put_instance(float *d, uint32_t *n, float tx, float ty, float tz,
+			 float sx, float sy, float sz,
+			 float rx, float ry, float rz,
+			 float cr, float cg, float cb)
+{
+	if (*n >= MAX_INSTANCES) return;
+	float *o = d + (*n) * 20;
+	mat4_model(o, tx, ty, tz, sx, sy, sz, rx, ry, rz);
+	o[16] = cr; o[17] = cg; o[18] = cb; o[19] = 1.0f;
+	(*n)++;
+}
+
+/* 22 lit objects: a hero cube, two rings of orbiting cubes and a floor slab. */
+static void build_scene(App *a, float t)
+{
+	static const float pal[7][3] = {
+		{1.00f, 0.22f, 0.16f}, {0.25f, 0.90f, 0.42f}, {0.25f, 0.52f, 1.00f},
+		{1.00f, 0.78f, 0.16f}, {0.86f, 0.29f, 0.95f}, {0.14f, 0.83f, 0.90f},
+		{1.00f, 0.50f, 0.20f},
+	};
+	float *d = (float *)a->inst_map;
+	uint32_t n = 0;
+	put_instance(d, &n, 0, 0, 0, 1.25f, 1.25f, 1.25f,
+		     t * 0.50f, t * 0.80f, t * 0.28f, 1.0f, 0.82f, 0.25f);
+	for (int i = 0; i < 12; i++) {
+		float ang = i * (6.2831853f / 12.0f) + t * 0.35f;
+		float rad = 3.30f + 0.20f * sinf(i * 1.7f);
+		float y = (i & 1) ? 1.35f : -1.35f;
+		float sc = 0.40f + 0.10f * sinf(i * 1.1f);
+		const float *c = pal[i % 7];
+		put_instance(d, &n, cosf(ang) * rad, y, sinf(ang) * rad,
+			     sc, sc, sc, t * 0.9f + i * 0.7f,
+			     t * 0.65f + i * 0.4f, i * 0.9f, c[0], c[1], c[2]);
+	}
+	for (int i = 0; i < 8; i++) {
+		float ang = -t * 0.55f + i * (6.2831853f / 8.0f);
+		float sc = 0.24f + 0.05f * sinf(i * 2.0f);
+		const float *c = pal[(i + 3) % 7];
+		put_instance(d, &n, cosf(ang) * 1.95f, (i & 1) ? 0.62f : -0.62f,
+			     sinf(ang) * 1.95f, sc, sc, sc,
+			     t * 1.2f + i, t * 0.4f + i * 0.9f, t * 0.3f,
+			     c[0], c[1], c[2]);
+	}
+	put_instance(d, &n, 0, -2.55f, 0, 6.8f, 0.06f, 6.8f,
+		     0, 0, 0, 0.07f, 0.13f, 0.20f);
+	a->inst_count = n;
 }
 
 static void make_buffer(App *a, VkDeviceSize size, VkBufferUsageFlags usage,
@@ -371,17 +470,23 @@ static void create_pipeline(App *a)
 		.pushConstantRangeCount = 1, .pPushConstantRanges = &pc,
 	};
 	VK_CHK(vkCreatePipelineLayout(a->dev, &pli, NULL, &a->layout));
-	VkVertexInputBindingDescription bind = {
-		.binding = 0, .stride = 24, .inputRate = VK_VERTEX_INPUT_RATE_VERTEX,
+	VkVertexInputBindingDescription binds[2] = {
+		{ .binding = 0, .stride = 24, .inputRate = VK_VERTEX_INPUT_RATE_VERTEX },
+		{ .binding = 1, .stride = 80, .inputRate = VK_VERTEX_INPUT_RATE_INSTANCE },
 	};
-	VkVertexInputAttributeDescription attrs[2] = {
+	VkVertexInputAttributeDescription attrs[7] = {
 		{ .location = 0, .binding = 0, .format = VK_FORMAT_R32G32B32_SFLOAT, .offset = 0 },
 		{ .location = 1, .binding = 0, .format = VK_FORMAT_R32G32B32_SFLOAT, .offset = 12 },
+		{ .location = 2, .binding = 1, .format = VK_FORMAT_R32G32B32A32_SFLOAT, .offset = 0 },
+		{ .location = 3, .binding = 1, .format = VK_FORMAT_R32G32B32A32_SFLOAT, .offset = 16 },
+		{ .location = 4, .binding = 1, .format = VK_FORMAT_R32G32B32A32_SFLOAT, .offset = 32 },
+		{ .location = 5, .binding = 1, .format = VK_FORMAT_R32G32B32A32_SFLOAT, .offset = 48 },
+		{ .location = 6, .binding = 1, .format = VK_FORMAT_R32G32B32A32_SFLOAT, .offset = 64 },
 	};
 	VkPipelineVertexInputStateCreateInfo vi = {
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
-		.vertexBindingDescriptionCount = 1, .pVertexBindingDescriptions = &bind,
-		.vertexAttributeDescriptionCount = 2, .pVertexAttributeDescriptions = attrs,
+		.vertexBindingDescriptionCount = 2, .pVertexBindingDescriptions = binds,
+		.vertexAttributeDescriptionCount = 7, .pVertexAttributeDescriptions = attrs,
 	};
 	VkPipelineInputAssemblyStateCreateInfo ia = {
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
@@ -438,7 +543,7 @@ static void create_pipeline(App *a)
 static void create_resources(App *a)
 {
 	float *cube = calloc(36 * 6, sizeof(float));
-	make_cube(cube);
+	make_cube_mesh(cube);
 	make_buffer(a, 36 * 6 * sizeof(float), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
 		    VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
 		    &a->vb, &a->vb_mem);
@@ -447,6 +552,13 @@ static void create_resources(App *a)
 	memcpy(p, cube, 36 * 6 * sizeof(float));
 	vkUnmapMemory(a->dev, a->vb_mem);
 	free(cube);
+	make_buffer(a, (VkDeviceSize)MAX_INSTANCES * 20 * sizeof(float),
+		    VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+		    VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
+		    &a->inst_buf, &a->inst_mem);
+	VK_CHK(vkMapMemory(a->dev, a->inst_mem, 0,
+			   (VkDeviceSize)MAX_INSTANCES * 20 * sizeof(float), 0, &a->inst_map));
+	a->inst_count = 1;
 
 	VkSemaphoreCreateInfo si = { .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO };
 	VK_CHK(vkCreateSemaphore(a->dev, &si, NULL, &a->img_avail));
@@ -533,12 +645,14 @@ static void record_frame(App *a, uint32_t index, float angle)
 	vkCmdSetViewport(a->cmd, 0, 1, &vp);
 	vkCmdSetScissor(a->cmd, 0, 1, &sc);
 	vkCmdBindPipeline(a->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, a->pipeline);
-	VkDeviceSize off = 0;
-	vkCmdBindVertexBuffers(a->cmd, 0, 1, &a->vb, &off);
-	float mvp[16];
-	make_mvp(mvp, a->extent.width, a->extent.height, angle);
-	vkCmdPushConstants(a->cmd, a->layout, VK_SHADER_STAGE_VERTEX_BIT, 0, 64, mvp);
-	vkCmdDraw(a->cmd, 36, 1, 0, 0);
+	build_scene(a, angle);
+	VkDeviceSize offsets[2] = { 0, 0 };
+	VkBuffer bufs[2] = { a->vb, a->inst_buf };
+	vkCmdBindVertexBuffers(a->cmd, 0, 2, bufs, offsets);
+	float vpm[16];
+	make_viewproj(vpm, a->extent.width, a->extent.height);
+	vkCmdPushConstants(a->cmd, a->layout, VK_SHADER_STAGE_VERTEX_BIT, 0, 64, vpm);
+	vkCmdDraw(a->cmd, 36, a->inst_count, 0, 0);
 	vkCmdEndRendering(a->cmd);
 	image_barrier(a->cmd, a->images[index], VK_IMAGE_ASPECT_COLOR_BIT,
 		      VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
@@ -556,11 +670,15 @@ int main(int argc, char **argv)
 		if (!strcmp(argv[i], "--display") && i + 1 < argc) display = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "--seconds") && i + 1 < argc) seconds = atof(argv[++i]);
 		else if (!strcmp(argv[i], "--mailbox")) setenv("VK4K_MAILBOX", "1", 1);
+		else if (!strcmp(argv[i], "--x11")) setenv("SDL_VIDEODRIVER", "x11", 1);
+		else if (!strcmp(argv[i], "--wayland")) setenv("SDL_VIDEODRIVER", "wayland", 1);
 		else if (!strcmp(argv[i], "--help")) {
 			printf("usage: %s [--display N] [--seconds N] [--mailbox]\n", argv[0]);
 			return 0;
 		}
 	}
+	if (!getenv("SDL_VIDEODRIVER") && getenv("WAYLAND_DISPLAY"))
+		setenv("SDL_VIDEODRIVER", "wayland", 1);
 	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0) {
 		fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
 		return 1;
@@ -638,7 +756,7 @@ int main(int argc, char **argv)
 			fprintf(stderr, "vkAcquireNextImageKHR: %d\n", ar);
 			break;
 		}
-		float angle = 0.45f * (float)frame_serial;
+		float angle = (float)frame_serial / 60.0f;
 		record_frame(&app, idx, angle);
 		frame_serial++;
 		VkSemaphoreSubmitInfo wait = {

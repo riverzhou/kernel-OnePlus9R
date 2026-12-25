@@ -2,7 +2,12 @@
 
 Small native Vulkan 1.3 3D test written for the OnePlus 9R external 4K display. It
 uses dynamic rendering, synchronization2, timeline semaphores, push constants,
-a depth buffer and a fullscreen swapchain, and renders a rotating RGB cube.
+a depth buffer, instancing and a fullscreen swapchain. The scene has 22 lit
+instances: a rotating hero cube, two rings of orbiting small cubes and a floor.
+Vertex normals drive directional light, rim light and specular highlights.
+
+The program prefers the native SDL **Wayland** backend when `WAYLAND_DISPLAY` is
+set; `--x11` forces XWayland (X11) and `--wayland` forces the Wayland backend.
 
 ## Build on the 9R
 
