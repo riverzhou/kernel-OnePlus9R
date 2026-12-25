@@ -296,3 +296,23 @@ Browser MCP 恢复后读到元宝搜索结果（24 条来源）：
 
 
 - 为断电后仍生效：给 `iio-sensor-proxy.service` 建 drop-in（`Restart=always`、`RestartSec=3`、`StartLimitIntervalSec=0`、`After=op9r-slpi-rebind.service`）并在 multi-user.target.wants 建立软链接。再次重启后 boot `86208ed5…`，iio=active、hex=active、slpi=running、failed=0、`HasAccelerometer=true`；`HasAmbientLight=false` 仍 #12 未解。
+
+
+## 12. 12:36 重力方向上下反了 → 加 180° mount matrix；光感继续排查（soc_id 400 试验无果，已回退）
+
+- 用户实测自动旋转：四个方向都**上下反了**。已给 iio-sensor-proxy 3.9 源码打上 Y700 的
+  `0002-ssc-accel-180-mount-matrix.patch`（SSC firmware 全零矩阵→identity 时改成
+  180°），`ninja install` 并重启 iio-sensor-proxy（active）。源码在
+  `/root/iio-sensor-proxy-3.9`，备份/构建 patch 在 ignored artifacts。需要用户重新转动
+  设备确认方向。
+- 光感：`ssccli -v --sensor light` 实际查 `ambient_light`，356 registry 中有
+  `default_sensors.ambient_light`（575 条目）但无 `stk3a5x_0.ambient_light`。
+  发现 vendor `stk3x5x_0.json` 的 config.soc_id 仅列 `400`。将状态 + 临时 config 改为
+  soc_id=400 并用 sscregistrygen 重生成（181 条，出现 `stk3a5x_0.ambient_light`），
+  light 仍 UNKNOWN；再给 `kona_default_sensors.json` 同时加 400（221 条，同时有
+  default+stk3a5x ambient_light）仍 UNKNOWN。已回退 soc_id=356 与原 575 条 registry
+  备份，accel 仍 live、iio HasAccelerometer=true、light 仍 UNKNOWN。
+- 元宝调研结论：registry 有条目 ≠ DSP 发布 SUID；高概率是 SLPI 内 STK3A5X provider
+  没 probe/未发布实例（可能与 DSP-side bus/instance/IRQ、固件是否含驱动或配置匹配
+  有关），不是 iio-sensor-proxy/udev 的问题（ssccli 直接失败）。下一步应对
+  slpi.mbn 做 strings/反汇编或找真正 DSP probe 日志，不是继续改 DTS/iio。
