@@ -192,7 +192,9 @@ Y700 可参考“单一熄屏执行器 + GNOME ScreenSaver 使 Mutter 进入 DPM
 - 但 Iris 与 Venus 都在 `error -22 initializing firmware`（SCM PAS init_image）
   失败；试上游 Sep-2026 `qcom_mdt_pas_load()+qcom_pas_prepare_and_auth_reset`
   + use_tzmem 仍 -22；试旧 Venus driver（临时打开 gating）也 -22。
-- 未找到 605 stock VPU blob；已清理 runtime overlay、WSL 树恢复 clean（尝试 patch
+- 09:56 从只读 `/dev/sde4` 找到 9R 的 `venus.mdt+b00..b10+b19`，拼出 946,028 B
+  原厂 venus.mbn（SHA `4a235988…`）；old Venus/Iris 用它仍 -22；K40S 后期日志
+  也报同一错误。已清理 runtime overlay、WSL 树恢复 clean（尝试 patch
   在 ignored `artifacts/venus-test/venus-iris-attempted.patch`）。
 - 详文与 upstream 对照：
   [docs/video-sensor-investigation-2026-12-25.md](video-sensor-investigation-2026-12-25.md)。

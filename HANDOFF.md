@@ -185,7 +185,9 @@
     - #8：HUAWEI FreeBuds 4E 已连接；WirePlumber sink 69 a2dp-sink/sbc 默认；
       pw-play 2s 1kHz rc=0，用户确认实际出声正常。
     #7：runtime overlay 成功，Iris/Venus probe 均 -22（PAS/TZ 固件认证失败）；
-    未找到 stock VPU blob，已清理。仍缺 #10–#12。详见 docs/status.md 顶部。
+    09:56 从只读 modem 找到 9R 的 venus.mdt+bNN，拼出 946,028 B 原厂
+    venus.mbn（SHA 4a235988…）；old Venus/Iris 用它仍 -22；K40S 后期日志
+    同样 -22。已清理 runtime overlay。仍缺 #10–#12。详见 docs/status.md 顶部。
 
 ## 4. 构建 / 刷写 / 回归命令与路径
 

@@ -177,7 +177,9 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   用临时 overlay 模块把它启用后 Iris/Venus 都能 match，`/dev/video0/1` 能被
   创建，但两者都报 `error -22 initializing firmware`（PAS/TZ SCM）。试上游
   PAS context migration + use_tzmem、旧 Venus 驱动仍 -22；无可用解码。
-  未找到 stock VPU blob；已清理 runtime overlay、恢复 WSL 树 clean。详见
+  09:56 已从只读 modem 分区找到 venus.mdt+bNN 并拼出 946,028 B 的 9R 原厂
+  venus.mbn（SHA 4a235988…）；用它重试 old Venus/Iris 仍 -22；K40S 后期日志
+  也报同一错误，不是已解方案。试验后已清理 runtime overlay，恢复 WSL 树 clean。详见
   [docs/video-sensor-investigation-2026-12-25.md](docs/video-sensor-investigation-2026-12-25.md)。
 - #10 重力感应、#11 陀螺仪、#12 光线传感器：**🟡 09:52 部分（仅底层栈）**。
   v149 已起 `&slpi`+fastrpc_mem+rebind timer、fastrpc client-id 回退，
