@@ -706,7 +706,7 @@ int main(int argc, char **argv)
 	SDL_GetDisplayBounds(chosen, &bounds);
 	SDL_DisplayMode dm0;
 	SDL_GetDesktopDisplayMode(chosen, &dm0);
-	SDL_Window *win = SDL_CreateWindow("vk4k-test", SDL_WINDOWPOS_CENTERED_DISPLAY(chosen),
+	SDL_Window *win = SDL_CreateWindow("vk4k-test  [ESC ÍË³ö]", SDL_WINDOWPOS_CENTERED_DISPLAY(chosen),
 					   SDL_WINDOWPOS_CENTERED_DISPLAY(chosen),
 					   dm0.w, dm0.h,
 					   SDL_WINDOW_SHOWN | SDL_WINDOW_VULKAN |

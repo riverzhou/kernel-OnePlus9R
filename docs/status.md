@@ -2,6 +2,14 @@
 
 最后更新：2026-12-25 14:10（Asia/Shanghai）
 
+## 2026-12-25 14:58 vk4k-test ESC 退出与内屏开关异步状态修复
+
+- vk4k-test 窗口标题带 `[ESC 退出]`；uinput KEY_ESC 实测 60s 测试在 2.56s 提前退出，rc=0。
+- 内屏开关 GTK 改用 Gio.Subprocess 异步 + 切换中禁用来消除 UI 卡顿；新增读取 DSI
+  DPMS，全局熄屏时禁用并提示先按电源键唤醒（避免 bl_power 0 写入 EINVAL）。
+  改为 `op9r-internal-panel@off.service` / `@on.service` 目标态 unit（不再盲 toggle），
+  polkit 限定 UID 1001 启动；实测 0→4→0 成功，DP-1 dpms 保持 On。
+
 ## 2026-12-25 14:53 vk4k-test 原生 Wayland 丰富场景、libdecor 与 GNOME 图标
 
 - 安装 libdecor GTK/Cairo 插件，SDL Wayland 警告消失；vk4k-test 原生 Wayland 4K

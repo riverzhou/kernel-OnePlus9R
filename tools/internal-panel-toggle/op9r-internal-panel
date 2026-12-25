@@ -2,6 +2,8 @@
 set -eu
 BL=/sys/class/backlight/ae94000.dsi.0/bl_power
 DP=/sys/class/drm/card0-DP-1/status
+DPMS=/sys/class/drm/card0-DSI-1/dpms
+[ "$(cat "$DPMS")" = On ] || exit 4
 case "${1:-toggle}" in
 off)
 	[ "$(cat "$DP")" = connected ] || exit 3

@@ -128,3 +128,22 @@ DSI/display-controller 电源域。没有使用历史验证会崩的 Mutter Disp
   `/usr/share/icons/hicolor/scalable/apps/op9r-vk4k.svg`，Exec 为
   `/usr/local/bin/vk4k-test --seconds 30`；`update-desktop-database` / 图标缓存已刷新。
 - `gio launch /usr/share/applications/op9r-vk4k.desktop` 已实测启动成功（进程持有）。
+
+
+## 14:58 ESC 退出与内屏开关反馈修复
+
+- vk4k-test 的 SDL 事件循环原有 SDLK_ESCAPE 退出；已把窗口标题改为 `vk4k-test  [ESC 退出]`。
+  用 uinput 注入 KEY_ESC 实测：60 s 的测试在第 151 帧/2.56 s 提前退出，rc=0。
+- 内屏开关：用户反馈“手动关背光界面仍显示开、连续点击卡顿/偶尔无效”。检查日志发现
+  systemd toggle 每次都执行，但原因有二：
+  1. 旧 GTK app 在 UI 线程里同步 `subprocess.run(systemctl ...)`，阻塞主循环，
+     并且每 500ms 的 refresh 会覆盖开关状态；已改为 **Gio.Subprocess 异步**，切换中
+     disable 开关并显示“切换中…”，结束后 refresh；轮询间隔 200ms。
+  2. GNOME idle ScreenSaver 会把 DSI DPMS 置 Off 且背光为 4，此时写 `bl_power=0`
+     返回 EINVAL；旧 UI 仍允许点击。现已读取 `/sys/class/drm/card0-DSI-1/dpms`：
+     全局熄屏时 disabled，显示“系统已全局息屏：请先按电源键唤醒后再切换”；CLI/root
+     helper 也会拒绝并在需要时提醒。
+- 改为**目标态**模板 unit：`op9r-internal-panel@off.service` / `@on.service`，不再盲 toggle；
+  polkit 只允许 river(1001) 启动这两个 unit 和旧 toggle unit。
+  实测切换 `bl_power 0→4→0` 两次成功，期间 DP-1 保持 On/connected；GTK app 启动保持运行。
+  当前状态保留 bl_power=0（内屏亮）。

@@ -1,8 +1,10 @@
 // Allow the river desktop user to toggle only the internal-panel backlight helper.
 polkit.addRule(function(action, subject) {
-    if (action.id == "org.freedesktop.systemd1.manage-units" &&
-        action.lookup("unit") == "op9r-internal-panel.service" &&
-        subject.uid == 1001) {
-        return polkit.Result.YES;
+    if (action.id == "org.freedesktop.systemd1.manage-units" && subject.uid == 1001) {
+        var unit = action.lookup("unit");
+        if (unit == "op9r-internal-panel.service" ||
+            unit == "op9r-internal-panel@off.service" ||
+            unit == "op9r-internal-panel@on.service")
+            return polkit.Result.YES;
     }
 });

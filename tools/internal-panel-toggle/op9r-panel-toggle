@@ -1,17 +1,24 @@
 #!/bin/sh
 DP=/sys/class/drm/card0-DP-1/status
 BL=/sys/class/backlight/ae94000.dsi.0/bl_power
+DPMS=/sys/class/drm/card0-DSI-1/dpms
 if [ "$(cat "$DP" 2>/dev/null)" != connected ]; then
 	notify-send "OnePlus 9R 内屏开关" "未连接外接显示器，未切换" -i dialog-warning 2>/dev/null || true
 	exit 1
 fi
-if ! systemctl --no-ask-password start op9r-internal-panel.service; then
-	notify-send "OnePlus 9R 内屏开关" "切换失败" -i dialog-error 2>/dev/null || true
+if [ "$(cat "$DPMS")" != On ]; then
+	notify-send "OnePlus 9R 内屏开关" "系统已全局息屏，请先按电源键唤醒" -i dialog-information 2>/dev/null || true
 	exit 1
 fi
 if [ "$(cat "$BL")" = 0 ]; then
-	state="内部屏幕已恢复"
-else
+	want=off
 	state="已单独关闭内屏（外接显示器继续工作）"
+else
+	want=on
+	state="内部屏幕已恢复"
+fi
+if ! systemctl --no-ask-password start "op9r-internal-panel@$want.service"; then
+	notify-send "OnePlus 9R 内屏开关" "切换失败" -i dialog-error 2>/dev/null || true
+	exit 1
 fi
 notify-send "OnePlus 9R 内屏开关" "$state" 2>/dev/null || true

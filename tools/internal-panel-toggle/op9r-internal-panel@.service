@@ -1,0 +1,6 @@
+[Unit]
+Description=OnePlus 9R internal-panel backlight %i (external display stays on)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/op9r-internal-panel %i
