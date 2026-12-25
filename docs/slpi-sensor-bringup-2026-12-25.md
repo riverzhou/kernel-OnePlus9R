@@ -322,3 +322,26 @@ Browser MCP 恢复后读到元宝搜索结果（24 条来源）：
   有 `alsps_stk3a5x_island.c`、`stk33502`、`stk32600`、`ambient_light` 等字符串，
   说明 **SLPI firmware 确实包含 STK3A5X/ALS 驱动代码**，不是完全缺驱动。问题更像
   该 provider 未 probe/未发布 SUID，或缺少正确的 config/board property/DSP 日志。
+
+
+## 13. 13:37 原生旋转广播补丁 + 光感找到真正 sensor：TCS3408 `ambient_light_rear`
+
+- 原生旋转：此前只打了 180° matrix 和 claim patch，**缺 Y700 的 0003 broadcast-presence
+  与 0005 broadcast-orientation**；导致 Mutter 拿不到/收不到 orientation 变化，
+  所以 user 反馈“各方向都不动”。已 apply 两个 patch 到 iio-sensor-proxy 3.9，
+  ninja install、restart iio（active）。现在 HasAccelerometer=true，等待用户再转手机
+  确认方向（180° matrix 保留，预计可修正之前上下颠倒）。
+- 光感：用一个 generic libssc 小测试查询不同 data type，发现
+  `ambient_light_rear` 可创建 `name=tcs3408` 的 SSCSensor，而 `ambient_light` 不存在。
+  9R 实际光感是 TCS3408 的 **rear ambient light**，不是 STK33502 的 ambient_light。
+- 从 Y700 ref 的 libssc-0.4.4 源码，把 `src/libssc-sensor-light.c` 中
+  `SSC_SENSOR_DATA_TYPE, "ambient_light"` 改为 `"ambient_light_rear"`，在设备本地
+  meson build/install libssc（先装 protobuf-compiler/protobuf-c-compiler；旧 libssc.so.2*
+  已备份 /root/）。重启后：
+  - `ssccli --sensor light --timeout 8` → `Light sensor measurement: 0.000000 Lux` rc=0
+  - `busctl ... HasAmbientLight` → **true**；HasAccelerometer=true、HasProximity=true、
+    HasAccelerometer=true；iio active、hex active、slpi running、failed=0。
+  - 读数目前 0.0 Lux（可能环境暗/需遮挡曝光验证）；至少物理 light provider 已发布。
+- **待办**：用户确认旋转方向；确认光感数值随光照变化；确保 GNOME `ambient-enabled`
+  在登录会话里为 false（用户要求先不自动调背光；重启后无 river dconf 目录时设置失败，
+  需要在会话里设置或由 power-policy autostart 写入）。
