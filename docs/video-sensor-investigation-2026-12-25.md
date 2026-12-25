@@ -262,3 +262,25 @@
   DTS diff 到 ignored `artifacts/venus-test/v150-venus-early.dts.diff`，WSL 树
   `git checkout` 回 `9903669b0` clean。**仍未设置 IRIS=y（需要把 Media/V4L2 一并
   内建，尚未做）；若继续，下一步才是复制 Y700 的完整内建配置。**
+
+
+## 2026-12-25 10:47 追加：v151 按 Y700 做 IRIS 内建+关闭 Venus+initramfs 固件——仍 -22，已回滚
+
+- 候选 `artifacts/bringup-v151/boot-v151-iris-builtin-venus.img`，29,450,240 B，
+  SHA-256 `907c16d97f66f5e4e4b6b095b534c30b0228ec8427e06bedb3540c73276cf33e`。
+  kernel Image 61,327,872 B（`-DTC_FLAGS=-@`）；initramfs-v46 10,375,455 B
+  （在 artifacts/initramfs-firmware 加 qcom/sm8250/venus.mbn 后重建）；DTB 173,332 B。
+  配置改成 `MEDIA_SUPPORT=y, MEDIA_CONTROLLER=y, VIDEO_DEV=y, V4L2_MEM2MEM_DEV=y,
+  VIDEO_QCOM_IRIS=y, VIDEOBUF2_*=y`，`VIDEO_QCOM_VENUS` 关闭；board DTS `&venus`
+  okay、firmware-name=qcom/sm8250/venus.mbn。rootfs 新增
+  `/etc/modprobe.d/op9r-disable-venus.conf` blacklist 旧 patched venus 模块。
+- 用户当次授权后写 `/dev/sde11` 回读 `907c16…`，重启（boot `070a3cff…`）正常，
+  failed 0、SLPI/hexagonrpcd active。dmesg 4.493s 起仍反复：
+  `qcom-iris ... error -22 initializing firmware qcom/sm8250/venus.mbn` →
+  `firmware download failed` → `core init failed`；`/dev/video0/1` 名为
+  qcom-iris-decoder/encoder 但 probe 失败。**这说明把 IRIS 内建、固件放 initramfs、
+  禁用 venus 竞争，仍不能复现 Y700 的 TZ/PAS 成功。**
+- 已回滚 v149（回读 `951b4a…`；boot `315dc7de…`）；WSL 源码/配置
+  恢复 v149 基线 clean `9903669b0`。DTS diff 存 ignored `artifacts/venus-test/v151-iris-builtin.dts.diff`。
+- 目前唯一没做的硬件级差异只可能是 9R 与 Y700 的 TZ/firmware 签名状态；在没有
+  9R 原厂 TZ/PAS 证据前，不再改 loader/SID。
