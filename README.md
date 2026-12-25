@@ -27,9 +27,9 @@
 | 第二阶段 | 7 | 硬件视频解码 | 🟡 阻塞（试验未通过） | live config 已有 VIDEO_QCOM_VENUS/IRIS=m（rootfs 原无模块）；DT video-codec disabled。runtime overlay 可启用节点、Iris/Venus 都能 match，但双双在 `initializing firmware` 得到 **-22**（PAS/TZ SCM）；试上游 PAS context migration/use_tzmem 仍 -22；无 /dev/video、无解码。详见 [docs/video-sensor-investigation-2026-12-25.md](docs/video-sensor-investigation-2026-12-25.md) |
 | 第二阶段 | 8 | 蓝牙音乐 | ✅ 已完成（08:52） | HUAWEI FreeBuds 4E 已配对/连接；WirePlumber sink（id 69）`api.bluez5.profile=a2dp-sink`, codec=sbc，默认 sink；`pw-play` 1kHz 2s 返回 0，用户确认耳机实际出声正常 |
 | 第二阶段 | 9 | USB 视频输出 4K60F | ✅ 已完成 | USB-C DP Alt Mode：ViewSonic VG2781-4K 3840x2160@60，HBR2 540000 / 4 lanes / bpp30；同会话充电，GNOME 冷启动正常 |
-| 第三阶段 | 10 | 重力感应（自动旋转屏幕，对齐重力方向） | ⬜ 未开始（已定位依赖） | 无 IIO 设备/驱动；官方 DT 是 OPLUS sensor-devinfo (BMI260/ICM4X6XX)，依赖 sensor hub (SLPI/SSC)；rootfs 无 SLPI firmware；同型号参考 SLPI 仍未出 accel。详见调查记录 |
+| 第三阶段 | 10 | 重力感应（自动旋转屏幕，对齐重力方向） | ⬜ 未开始（已定位依赖） | 无 IIO 设备/驱动；官方 DT 是 OPLUS sensor-devinfo (BMI260/ICM4X6XX)，依赖 sensor hub (SLPI/SSC)；SLPI firmware 已从 modem 分区复制到 rootfs、hexagonrpcd/libssc 已安装；尚无 DTS/&slpi 启用与 sensor registry，同型号参考仍未出 accel。详见调查记录 |
 | 第三阶段 | 11 | 陀螺仪 | ⬜ 未开始（已定位依赖） | 同上；SLPI/sensor hub 栈 + OPLUS sensor registry 尚未打通，无角速度读数 |
-| 第三阶段 | 12 | 光线传感器（先实现驱动，但先不自动调整背光） | ⬜ 未开始（已定位依赖） | 官方 DT 记录 STK33502 ALS（bus5/irq122），但无 IIO 驱动、无 SLPI firmware/daemon；未接自动背光 |
+| 第三阶段 | 12 | 光线传感器（先实现驱动，但先不自动调整背光） | ⬜ 未开始（已定位依赖） | 官方 DT 记录 STK33502 ALS（bus5/irq122），但无 IIO 驱动；SLPI firmware/hexagonrpcd 已就位但尚未启用/无 registry；未接自动背光 |
 | 第三阶段 | 13 | 电源键功能（无输入 3 分钟关闭显示系统：背光 + GPU 显示链路；按电源键恢复；亮屏短按亦可熄屏） | ✅ 已完成（08:45） | 15s idle 全链路关（bl_power=4/DPMS Off/display-controller+DSI+GPU suspended/PLL 0）；`idle-delay` 170s 校准→**180.629s** 关屏；**物理电源键**唤醒/亮屏短按熄屏均通过；uinput 唤醒 0.405s；新守护 `op9r-powerkey-toggle`；suspend_stats 未自动增长 |
 | 第三阶段 | 14 | CPU 性能调度优化（充分利用 CPU 性能；可正常现代休眠） | ✅ 已完成（08:45） | 三簇 `schedutil`，单线程 cpu7 与 8 核 3s/15s 均达 1.8048/2.4192/3.1872 GHz 峰值（15s 全核热峰 84.1°C）；s2idle 3 轮 RTC + 1 次物理电源键唤醒通过；未改调频参数 |
 | 第三阶段 | 15 | 现代休眠（GNOME 系统菜单“休眠”进入 s2idle；电源键可唤醒；手动触发不自动休眠；响应灵敏） | ✅ 已完成（08:45） | s2idle 3 轮 RTC `success=3 fail=0`；**物理电源键从 s2idle 唤醒**（stats 2/0，RTC wakealarm 仍 pending→非 RTC；`PM: suspend exit`；显示/GNOME会话恢复）；GNOME 系统菜单 Suspend 标签改“休眠”；resume 后 idle 熄屏正常；不自自动 suspend |

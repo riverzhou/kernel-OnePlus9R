@@ -180,8 +180,12 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   [docs/video-sensor-investigation-2026-12-25.md](docs/video-sensor-investigation-2026-12-25.md)。
 - #10 重力感应、#11 陀螺仪、#12 光线传感器：**⬜ 未开始（已定位依赖）**。
   无 IIO 设备/驱动；官方 DT 是 OPLUS `sensor-devinfo`（BMI260/ICM4X6XX、
-  STK33502 等），依赖 OPLUS sensor hub (SLPI/SSC)，rootfs 无 SLPI firmware；
-  同型号参考 `op9r-ref-lemonades-linux` 也还没通过 ssccli 看见物理 accel/gyro。
+  STK33502 等），依赖 OPLUS sensor hub (SLPI/SSC)。09:22 已从只读 modem 分区把
+  `slpi.*` (8.1MB) 复制到 rootfs `/usr/lib/firmware/qcom/sm8250/slpi/`，并安装
+  hexagonrpcd 0.4.0/libssc2 0.4.4/libssc-bin/libhexagonrpc0.4；默认 hexagonrpcd
+  service 因没有 `/dev/fastrpc-sdsp` attach EPERM exit4，已 disable 并 reset-failed。
+  还没有 DTS `fastrpc_mem`/`&slpi` 启用和 sensor config/registry；同型号参考
+  `op9r-ref-lemonades-linux` 也还没通过 ssccli 看见物理 accel/gyro。
   光线传感器仍只允许只读，**不接自动背光**。详见同一调查文档。
 - #13 电源键 / 3 分钟熄屏：**✅ 08:45 通过**。15s idle 完整关闭链路
   （bl_power=4/DPMS Off/DSI+display-controller+GPU suspended/PLL 0）；

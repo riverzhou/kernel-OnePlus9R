@@ -111,3 +111,30 @@
 - 结论：需要先使 SLPI/sensor PD 与 ssc/hexagonrpcd 用户态、sensor registry
   完整工作，再为 BMI260/ICM4X6XX/STK33502 提供 IIO 驱动或合适的 ssc 子栈。
   **今天没有实现/验收 #10–#12；不把 iio-sensor-proxy 已安装当作可用。**
+
+## 2026-12-25 09:20 追加：SLPI 传感器栈的第一层准备（仍未实现传感器）
+
+- 只读挂载 `/dev/sde4`（vfat, PARTLABEL=modem）到 `/mnt/op9r-modem-ro`，确认
+  `/image/slpi.mdt` + `slpi.b00`…`slpi.b21` + `slpir.jsn`/`slpius.jsn` 存在
+  （`slpi*` 共约 8.1MB）；该分区未被写入，挂载为 `MS_RDONLY`，已卸载。
+- 将 `slpi.*` 复制到 rootfs `/usr/lib/firmware/qcom/sm8250/slpi/`（24 文件，
+  7.9MB）。这是从本机 modem 分区读取的固件，不涉及写入 modem。
+- 从 Ubuntu 26.10 仓库安装 `hexagonrpcd 0.4.0-1`、`libssc2 0.4.4-2`、
+  `libssc-bin 0.4.4-2`、`libhexagonrpc0.4 0.4.0-1`（apt 依赖解析通过）。
+  `ssccli --help` 可用；`iio-sensor-proxy 3.9` 之前已装但没有 IIO 设备。
+- apt 默认 enabled `hexagonrpcd.service`，但当前无 `/dev/fastrpc-sdsp`（SLPI
+  未启动）、只有 `/dev/fastrpc-adsp`；服务报
+  `Could not attach to FastRPC node: Operation not permitted`，exit 4。
+  **已 disable --now** `hexagonrpcd.service`、`hexagonrpcd-suspend.service`、
+  `hexagonrpcd-resume.service` 并 reset-failed；`systemctl --failed` 回到 0。
+- 下一步需要（任一尚未完成）：
+  1) 给内核 DTS 加 8MB `fastrpc_mem` shared-dma-pool + 给 SLPI/CDSP fastrpc 节点
+     加 `memory-region`，开启 `&slpi` (firmware-name
+     `qcom/sm8250/slpi/slpi.mdt`) 并核对本机 `fastrpc` 回退；
+     这要新 boot 镜像（风险/回滚/授权），或做可验证的 runtime overlay 试验。
+  2) 让 hexagonrpcd 用 SDSP/sdsp 设备并配置 `-R` 指向本机 vendor sensor
+     config/registry（hexagonrpcd 默认找 `/var/lib/droid-juicer/sensors`，
+     当前这些文件未提取/未喂给守护）。
+- 参考 `op9r-ref-lemonades-linux` 同型号也只到 “SLPI boot 干净 + 读写 registry”，
+  `ssccli` 仍未看到物理 accel/gyro。因此 #10–#12 仍为 ⬜ 未开始/未通过，不能
+  用已安装包和已拷 firmware 充当验收。

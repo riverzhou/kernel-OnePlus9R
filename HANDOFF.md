@@ -34,6 +34,11 @@
 > WSL 树 clean。详见 [docs/video-sensor-investigation-2026-12-25.md](docs/video-sensor-investigation-2026-12-25.md)。
 > #10–12 无 IIO 设备，官方 DT 为 OPLUS sensor-devinfo，依赖 SLPI/sensor hub；
 > rootfs 无 SLPI firmware，同型号参考也尚未通过 ssccli 看见 accel/gyro，未开始。
+> **09:22 SLPI 准备**：只读 `/dev/sde4`（modem）确认 `/image/slpi.*` 约 8.1MB；已复制到
+> rootfs `/usr/lib/firmware/qcom/sm8250/slpi/`；apt 安装 hexagonrpcd 0.4.0、libssc2 0.4.4、
+> libssc-bin、libhexagonrpc0.4。默认 hexagonrpcd.service 因无 /dev/fastrpc-sdsp 失败
+> （attach EPERM，exit4），已 disable --now 三个 unit 并 reset-failed；failed=0。
+> 下一步需新 boot DTS（fastrpc_mem CMA + &slpi）+ sensor config/registry，仍未通过。
 
 ## 1. 当前状态（设备 + 代码）
 

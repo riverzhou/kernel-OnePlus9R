@@ -1,6 +1,23 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-25 09:15（Asia/Shanghai）
+最后更新：2026-12-25 09:22（Asia/Shanghai）
+
+## SLPI 准备（2026-12-25 09:22）：固件 + hexagonrpcd/libssc 就位，传感器仍未实现
+
+- 只读挂载 `/dev/sde4`（PARTLABEL=modem）确认 `/image/slpi.mdt`、`slpi.b00..b21`、
+  `slpir.jsn`/`slpius.jsn`（约8.1MB）存在；复制 `slpi.*` 到 rootfs
+  `/usr/lib/firmware/qcom/sm8250/slpi/`（24 文件，7.9MB）；未写 modem 分区，已卸载。
+- apt 安装 Ubuntu 26.10 的 `hexagonrpcd 0.4.0-1`、`libssc2 0.4.4-2`、`libssc-bin`、
+  `libhexagonrpc0.4 0.4.0-1`。`ssccli --help` 正常；但默认 enabled 的
+  `hexagonrpcd.service` 因没有 SLPI `/dev/fastrpc-sdsp`，报
+  `Could not attach to FastRPC node: Operation not permitted` exit 4。已
+  `disable --now` 三个 hexagonrpcd unit 并 reset-failed，`systemctl --failed` 回到 0。
+- 下一步是给内核 DTS 加 `fastrpc_mem` CMA + fastrpc memory-region、开启 `&slpi`
+  (`qcom/sm8250/slpi/slpi.mdt`) 与本机 fastrpc 回退；需要新 boot（另行授权）或
+  可验证的 runtime overlay 试验。hexagonrpcd 还要把 `-R` 指到本机 sensor
+  config/registry（当前未提取）。
+- 同型号参考 `op9r-ref-lemonades-linux` 的 SLPI 也还没让 ssccli 看到 accel/gyro；
+  #10–#12 仍 ⬜ 未开始/未通过。细节：[docs/video-sensor-investigation-2026-12-25.md](video-sensor-investigation-2026-12-25.md)。
 
 ## 调查记录（2026-12-25 09:15）：#7 硬解尝试被 PAS/TZ -22 拒绝，传感器依赖 SLPI
 
