@@ -2,6 +2,16 @@
 
 最后更新：2026-12-25 11:00（Asia/Shanghai）
 
+## 实机验证（2026-12-25 11:14）：iio-sensor-proxy SSC + udev 规则后 D-Bus accelerometer 可用
+
+- 自建 iio-sensor-proxy 3.9（-Dssc-support=enabled，含 claim patch）并安装 Y700 的
+  `60-iio-sensor-proxy.rules` 到 `/etc/udev/rules.d/`，trigger fastrpc-sdsp 后重启服务。
+  `HasAccelerometer=true`、HasProximity=true、HasCompass 有 heading，monitor-sensor 可见
+  accelerometer orientation/tilt 变化；`ssccli gyroscope` 也有 live 数据。
+- `ssccli --sensor light` 仍 UNKNOWN：debug 显示查找 `ambient_light` 返回
+  `No 'ambient_light' sensor available`，HasAmbientLight=false → #12 仍阻塞。
+  GNOME 自动旋转的完整 GUI 验收尚未做（需登录会话确认方向），仍保持
+  13 完成 / 3 项部分（#10–#12）的保守统计。
 ## 实机验证（2026-12-25 11:12）：v152 sensor-devinfo 移植成功，accel/gyro 首次出数
 
 - 移植 OnePlus 8 Pro Nura 的 `oneplus-sensor-devinfo` 驱动 + SMEM legacy/2-3-chip 布局补丁，

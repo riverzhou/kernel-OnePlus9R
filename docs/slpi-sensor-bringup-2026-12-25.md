@@ -269,3 +269,27 @@ Browser MCP 恢复后读到元宝搜索结果（24 条来源）：
     iio-sensor-proxy/libssc 构建，当前只确认了 ssccli 读数值；标为部分进展不冒充全部通过。
 - WSL commit `1df025d075cca3fdb30f3340dd637d8822bbb7f4`，tag `v152-sensor-devinfo`，
   patches `patches/v152-sensor-devinfo.patch` + full 刷新。回滚仍 v150/v149。
+
+
+## 11. 11:14 自建 iio-sensor-proxy 3.9 SSC + Y700 udev 规则：D-Bus accelerometer/proximity 为真
+
+- Ubuntu 包 `iio-sensor-proxy 3.9` 启动即 `No sensors or missing kernel drivers`（未开 SSC）。
+  从 Y700 参考源 `iio-sensor-proxy-3.9.tar.gz` 在设备本地用 meson 重建
+  `-Dssc-support=enabled -Dsystemdsystemunitdir=/usr/lib/systemd/system --prefix=/usr
+  --libexecdir=libexec --sysconfdir=/etc`，并应用 8 Pro 的 claim patch **及** Y700
+  `0001-claim-before-driver.patch`（两者都打上）；安装到 `/usr/libexec/iio-sensor-proxy`。
+  旧二进制备份 `/root/iio-sensor-proxy.orig`。
+- 仍然 `HasAccelerometer=false`、No accelerometer，但同时 compass 有 heading（说明 SSC 库工作）。
+  查 `drv-ssc-accel.c` 发现 discovery **依赖 udev 规则** `IIO_SENSOR_PROXY_TYPE`：
+  安装 Y700 `rootfs/sensors/60-iio-sensor-proxy.rules` 到
+  `/etc/udev/rules.d/60-iio-sensor-proxy.rules`（含
+  `SUBSYSTEM=="misc", KERNEL=="fastrpc-sdsp*", ENV{IIO_SENSOR_PROXY_TYPE}+="ssc-accel
+  ssc-proximity ssc-light ssc-compass"`），`udevadm control --reload-rules` +
+  `udevadm trigger /sys/class/misc/fastrpc-sdsp`，重启 iio-sensor-proxy。
+- 结果：`busctl ... HasAccelerometer` → **true**；`monitor-sensor` 输出
+  `Has accelerometer`、`Accelerometer orientation changed: left-up`、
+  `Tilt changed: tilted-up`、`Has proximity sensor`、`Has compass`（heading 连续）。
+  `ssccli --sensor light` 仍 UNKNOWN（libssc 查 `ambient_light` 返回
+  `No 'ambient_light' sensor available`）；`HasAmbientLight` 仍 false → #12 光感仍阻塞。
+- 至此 #10 的加速度硬件/D-Bus 读数、#11 陀螺仪读数（ssccli）已经工作；GNOME 自动旋转
+  完整验收（需用户登录/设置）与 #12 光感未完成。当前 13 项完成 / 3 项部分（#10–#12）。
