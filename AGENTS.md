@@ -35,7 +35,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 7. 真机刷写/启动必须让用户明确知道**目标分区、镜像 SHA-256、风险和回滚镜像**，并取得
    当次授权。没有授权只在本地构建/静态检查/文档工作。详细规则见 §5。
 
-## 1. 当前状态（2026-12-25 14:10，v152 sensor-devinfo boot；内核 v152 + SLPI/fastrpc + sensor-devinfo）
+## 1. 当前状态（2026-12-25 14:10，v153 Lemonades Kernel (7.3.10-lemonades) boot；内核 v152 + SLPI/fastrpc + sensor-devinfo）
 
 - **设备**：OnePlus 9R / `lemonades` / LE2100 / SM8250-AC，8GB；Bootloader 解锁，保持解锁。
   精确 605 OTA、官方 605 源码、参数审计、全部失败历史见 [docs/status.md](docs/status.md)。
@@ -145,7 +145,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 > 的“今日执行队列”与 [docs/system-optimization.md](docs/system-optimization.md)。
 > **07:33 用户确认：USB 串口只用于最初内核 bring-up 调试；现在已有网络连接，完全不
 > 需要、不列为需求、不回归。**
-> 状态口径：✅ 当前 v152 实机已验证；🟡 部分 / 待回归（含只在旧基线验证过）；
+> 状态口径：✅ 当前 v153 实机已验证；🟡 部分 / 待回归（含只在旧基线验证过）；
 > ⬜ 未开始。**没有当前实机证据不得改成 ✅；S1 真机验证（v148）、#13/#14/#15
 > 08:45 已通过；#2/#8 08:52 已通过；全部 #0–#15 已通过。**
 

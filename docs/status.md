@@ -2,6 +2,15 @@
 
 最后更新：2026-12-25 14:10（Asia/Shanghai）
 
+## 2026-12-25 14:35 v153 Lemonades Kernel 已授权刷机并生效
+
+- 写入 `/dev/sde11` 前 v152 prefix `36e845fb…`，v153 `dc0328ed…` 回读一致；
+  重启后 **uname `7.3.10-lemonades`**，boot_id `6d8a0c9f-3b24-421b-8ff9-d220f2570aee`。
+- 重启后：failed 0，hexagonrpcd active，SLPI running，iio-sensor-proxy active，
+  HasAccelerometer/HasAmbientLight/HasProximity 均 true，qcom_iris 驱动正常，
+  DP-1/DSI-1 connected + dpms On，29 个模块加载（含 qcom_iris）。
+- 模块目录 `/lib/modules/7.3.10-lemonades` 已在新 boot 下验证可用；回滚 v152。
+
 ## 2026-12-25 14:30 外接 4K Vulkan 1.3、内屏单独开关与 Lemonades Kernel 命名
 
 - `tools/vk4k-test` 原生 Vulkan 1.3 全屏 4K 3D 测试：Turnip Adreno 650 API 1.3.354，

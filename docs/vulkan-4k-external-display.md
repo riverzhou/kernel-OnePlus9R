@@ -72,5 +72,9 @@ DSI/display-controller 电源域。没有使用历史验证会崩的 Mutter Disp
   - 同步构建了 `7.3.10-lemonades` 模块（331M）并在设备
     `/lib/modules/7.3.10-lemonades` 准备好；当前运行的
     `/lib/modules/7.3.10-lemonades-bringup` 未动
-- **未刷机**：当前设备 uname 仍是 `7.3.10-lemonades-bringup`。新 boot 镜像待授权后
-  写入 `/dev/sde11`，回滚是当前 v152（`36e845fb…`）。
+- **已按 14:35 用户当次授权刷 v153 并重启**：写前 prefix v152 `36e845fb…`，
+  写后 `/dev/sde11` 回读 `dc0328ed…` 一致；当前 **uname `7.3.10-lemonades`**，
+  boot_id `6d8a0c9f…`。重启后 failed 0、hexagonrpcd active、SLPI running、
+  iio-sensor-proxy active、HasAccelerometer/HasAmbientLight/HasProximity=true、
+  qcom_iris 驱动正常、DP-1/DSI-1 都 connected 且 dpms On、29 个模块加载。
+  回滚仍是 v152（`36e845fb…`）。
