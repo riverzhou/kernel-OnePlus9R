@@ -161,3 +161,40 @@ Browser MCP 恢复后读到元宝搜索结果（24 条来源）：
   未做“registry 0 字节普通文件”方案（元宝明确说对目录/可写 registry 设备风险更高）。
 - 下一步若继续：先检查 fastrpc SMMU/sensor_process 日志是否出现，再考虑那 1 行
   fastrpc sensors-PD 补丁；或需要 9R 的 SSC 初始化 trace。
+
+
+## 7. 10:27–10:34 `misc: fastrpc: Fix SMMU context fault on sensors PD` 一行补丁试验导致 bootloop，已恢复 v149
+
+- 元宝找到的 LKML v2 补丁（https://lkml.iu.edu/2610.0/05978.html）：
+  `if (ctx->fl->sctx->sid)` → `if (ctx->fl->sctx->sid && ctx->fl->pd != SENSORS_PD)`，
+  让 sensors PD 使用 remote heap。我们 dmesg 没有 SMMU fault/sensor_process crash，
+  但作为低风险单变量试验仍构建了 `fastrpc.ko`（`artifacts/venus-test/fastrpc-sensorspd.ko`）。
+- 在 v149 + SLPI running 状态替换 `fastrpc.ko`、stop hexagonrpcd → `modprobe -r fastrpc`
+  → 加载新模块 → 重启 hexagonrpcd。旧 `fastrpc.ko` 已应用的 client_id 回退保留。
+- 之后 SSH 无响应，用户确认**手机循环重启**并手动进入 fastboot。没有拿到 panic 日志；
+  时间上高度相关，但因果只能说到“疑似该 one-line 改变触发 SLPI sensors-PD
+  fastrpc 路径的 bootloop”。
+- 恢复过程（用户当次授权）：
+  1. fastboot `flash boot artifacts/bringup-v148/boot-v148-static-init.img`（SHA
+     `dc831c…`，28,508,160 B）→ 重启成功进入 v148；v148 DTB 关闭 SLPI，不进入新
+     sensors-PD 路径。
+  2. 发现 `/root/fastrpc.ko.before-sensorspd` 备份是 0 字节（cp -n 失误；备份前应
+     使用 `cp` 并检查大小/hash）——立即用 ignored artifact
+     `artifacts/venus-test/fastrpc-revert-clientid.ko`（262,128 B，正确内容）恢复
+     `/lib/modules/7.3.10-lemonades-bringup/kernel/drivers/misc/fastrpc.ko`；
+     `depmod` 成功，复制 `/root/fastrpc.ko.good` 做备份。禁止再使用空备份。
+  3. 在 v148 上禁用 `op9r-slpi-rebind.timer`、`op9r-hexagonrpcd-launch.timer`、
+     `hexagonrpcd.service`，重启 v148 两次均稳定（boot `2f78b2af…`，failed 0），
+     证明 rootfs 模块已恢复原版。
+  4. 再获用户授权后，在 SSH 上 re-enable 两个 timer；核对 `/dev/sde11` 当前为
+     v148 `dc831c…`、设备 `/root/boot-v149-slpi-fastrpc.img` 的 SHA 为 `951b4a…`；
+     `dd if=/root/boot-v149-slpi-fastrpc.img of=/dev/sde11 bs=4096 count=6960
+     conv=fsync`，回读 `951b4a…`，reboot。
+  5. 当前已回到 **v149**：boot_id `b82269fd…`、systemd running、failed 0、
+     SLPI running、hexagonrpcd active、两个 timer active、`/dev/fastrpc-sdsp`
+     存在；video-codec disabled、无 Venus/Iris 模块加载；`ssccli` 仍
+     `Unable to initialize accelerometer sensor: UNKNOWN`（与实验前同）。
+- WSL 源码已 `git checkout -- drivers/misc/fastrpc.c` 回 `9903669b0` clean；失败
+  一行 diff 在 ignored `artifacts/venus-test/fastrpc-sensorspd-attempt.patch`。
+  此补丁不得在缺少 SMMU fault 日志时再次带进 v149 启动；后续如再试，只可在
+  **不启用 SLPI 或可远程恢复**的条件下做。
