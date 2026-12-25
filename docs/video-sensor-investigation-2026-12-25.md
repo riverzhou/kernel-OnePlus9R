@@ -204,3 +204,22 @@
   **推断的 IOMMU SID** 导致设备重启，不可在无 9R 权威 `video-firmware` SID/
   寄存器证据时重试。Y700 的成功视频路径仍是 Iris + TZ/PAS（没有用 no-TZ 补丁），
   所以需要继续对比 Y700 的固件/TZ，而不是把推断 SID 写入正式 boot。
+
+
+## 2026-12-25 10:21 追加：Y700 能用的 venus.mbn 是 1,974,836 B，不是 9R modem 的 946,028 B
+
+- Y700 项目 `downloads/ota361/fw-mbn/venus.mbn` 是可工作视频解码用的 blob：
+  1,974,836 B，SHA-256 `982ce30e90c8d5862e9060950b7f0ffbc4688903b110ddb70f7514764d333c7c`。
+  9R 只读 modem 分区拼出的 `venus.mbn` 是 946,028 B
+  （SHA `4a235988…`），linux-firmware `vpu20_p4.mbn` 是 1,980,084 B。
+  之前“同 SoC 固件大小一样”的判断不成立。
+- 用原 191 B overlay 开启 9R video-codec，把 Y700 的 1,974,836 B blob 临时放到
+  `/usr/lib/firmware/qcom/vpu/vpu20_p4.mbn`，加载原 Iris（runtime，仅 I/O 测试）：
+  dmesg 113.450 仍 `error -22 initializing firmware qcom/vpu/vpu20_p4.mbn`，
+  probe 三次皆失败，**不能跨机型复用**。随后已恢复 linux-firmware blob
+  （SHA `a66e86e3…5bbbb2`）。
+- 清理：unbind qcom-iris、卸载 qcom-iris/venus_overlay，device-tree status=disabled，
+  lsmod 无 iris/venus_overlay（只剩未绑定的 videodev/v4l2 依赖），SLPI running、
+  hexagonrpcd active、normal systemd failed=0。没有再次重启。
+- 说明 Y700 的成功不只是“换个大 blob”可在 9R 复现；可能涉及 Y700 的 TZ/授权或
+  不同的 TZ 状态。继续需要权威 9R 的 TZ/PAS 证据或元宝/社区的可验证补丁。
