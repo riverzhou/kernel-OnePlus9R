@@ -163,7 +163,7 @@ static void make_viewproj(float *vp, uint32_t w, uint32_t h)
 	float proj[16] = {0}, view[16] = {0}, pv[16];
 	float f = 1.0f / tanf(0.5f * 45.0f * 3.14159265358979f / 180.0f);
 	proj[0] = f / ((float)w / (float)h);
-	proj[5] = f;
+	proj[5] = -f; /* Vulkan NDC Y points down */
 	proj[10] = (100.0f + 0.1f) / (0.1f - 100.0f);
 	proj[11] = -1.0f;
 	proj[14] = (2.0f * 100.0f * 0.1f) / (0.1f - 100.0f);
@@ -258,7 +258,8 @@ static int seven_seg(char c)
 	case '6': return 0x7D; case '7': return 0x07; case '8': return 0x7F;
 	case '9': return 0x6F; case 'F': return 0x71; case 'P': return 0x73;
 	case 'S': return 0x6D; case 'Y': return 0x6E; case 'N': return 0x37;
-	case 'C': return 0x39; case 'O': return 0x3F; default: return 0;
+	case 'C': return 0x39; case 'O': return 0x3F; case 'V': return 0x3E;
+	default: return 0;
 	}
 }
 
@@ -286,7 +287,7 @@ static void build_hud(App *a, int fps, int vsync_on)
 	float x = -0.95f, y = 0.84f, w = 0.045f, h = 0.095f, step = 0.056f;
 	if (fps > 999) fps = 999;
 	if (fps < 0) fps = 0;
-	snprintf(text, sizeof(text), "FPS %3d  SYNC %s", fps, vsync_on ? "ON" : "OFF");
+	snprintf(text, sizeof(text), "FPS %3d  V %s", fps, vsync_on ? "ON" : "OFF");
 	for (int i = 0; text[i]; i++) {
 		float cr = vsync_on ? 0.82f : 1.0f;
 		float cg = vsync_on ? 1.0f : 0.64f;
@@ -769,11 +770,12 @@ static void record_frame(App *a, uint32_t index, float angle, int fps, int vsync
 	vkCmdPushConstants(a->cmd, a->layout, VK_SHADER_STAGE_VERTEX_BIT, 0, 64, vpm);
 	vkCmdDraw(a->cmd, 36, a->scene_count, 0, 0);
 
-	/* Screen-space HUD: identity clip-space matrices and no depth test. */
-	float ident[16];
-	mat4_identity(ident);
+	/* Screen-space HUD: flip Y into Vulkan NDC and disable depth test. */
+	float hud_m[16];
+	mat4_identity(hud_m);
+	hud_m[5] = -1.0f;
 	vkCmdBindPipeline(a->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, a->hud_pipeline);
-	vkCmdPushConstants(a->cmd, a->layout, VK_SHADER_STAGE_VERTEX_BIT, 0, 64, ident);
+	vkCmdPushConstants(a->cmd, a->layout, VK_SHADER_STAGE_VERTEX_BIT, 0, 64, hud_m);
 	vkCmdDraw(a->cmd, 36, a->inst_count - a->scene_count, 0, a->scene_count);
 	vkCmdEndRendering(a->cmd);
 	image_barrier(a->cmd, a->images[index], VK_IMAGE_ASPECT_COLOR_BIT,

@@ -2,6 +2,11 @@
 
 最后更新：2026-12-25 14:10（Asia/Shanghai）
 
+## 2026-12-25 15:18 vk4k-test HUD 镜像修复与简化
+
+- 修 Vulkan NDC Y 向下：3D proj 和 HUD 矩阵都进行 Y flip；HUD 文案简化为
+  `FPS 60  V ON/OFF`，去掉 SYNC；重新编译安装成功，1s 4K 测试 62 帧 rc=0。
+
 ## 2026-12-25 15:06 vk4k-test 实时 FPS HUD 与 V 键垂直同步切换
 
 - 左上角七段数码 HUD：`FPS xxx  SYNC ON/OFF`，0.5s 刷新，独立 HUD pipeline（无深度测试）；`MAX_INSTANCES` 256。

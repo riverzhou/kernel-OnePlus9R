@@ -160,3 +160,12 @@ DSI/display-controller 电源域。没有使用历史验证会崩的 Mutter Disp
 - 实测（原生 Wayland 4K，uinput 注入 V 两次）：`present mode: FIFO (vsync on)` →
   `vsync toggle: present mode = MAILBOX (OFF)`，打印 FPS 从约 57 升到 155；第二次 V
   回到 `FIFO (ON)`；无崩溃，RESULT `3840x2160 frames=1111 seconds=10.02`。
+
+
+## 15:18 修正 HUD 镜像并简化文字
+
+- 用户反馈帧率文字反了/镜像。原因是 Vulkan NDC 的 Y 方向向下，而 HUD 之前用
+  identity clip-space 矩阵、3D 投影也未翻转 Y。现 `make_viewproj` 改为 `proj[5] = -f`，
+  HUD push matrix 设 `m[5] = -1`，3D 场景和 HUD 都上下方向正确。
+- HUD 简化成 `FPS 60  V ON` / `FPS 60  V OFF`（只保留 FPS、V 与 ON/OFF），去掉
+  SYNC 字样；V 的七段字模 = 0x3E。仍每 0.5s 刷新；重新编译、安装并 smoke test rc=0。
