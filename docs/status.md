@@ -1,7 +1,35 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-25 09:58（Asia/Shanghai）
+最后更新：2026-12-25 11:00（Asia/Shanghai）
 
+## 实机验证（2026-12-25 11:00）：#7 硬件视频解码突破，**v150 已通过**
+
+- **根因**：此前手工 `cat venus.mdt b00..b19` 得到的 946,028 B 文件格式不对，
+  `qcom_scm_pas_init_image` 的 -22 是加载了错误拼接固件所致，并非 TZ 拒绝。
+  改用 OnePlus 8 Pro Nura mainline 同款 **pil-squasher**：
+  `pil-squasher /tmp/venus-pil.mbn /image/venus.mdt` → **1,978,164 B**，
+  SHA-256 `d39cc6a0d3dd37422c04a4f5ef9c4ad83b47d882f3eae3f9e48314dc716071ae`。
+- **运行时**（v149 + overlay）：`modprobe qcom-iris` (旧 patched/可用模块) + overlay，
+  dmesg 无 -22；`v4l2-ctl -d /dev/video0 --info`：Driver `iris_driver`，Card
+  `Iris Decoder`；formats NV12/P010/Q08C/Q10C。`ffmpeg` 生成 320×240 1s H.264，
+  `gst-launch-1.0 … h264parse ! v4l2h264dec ! fakesink` **rc=0**。
+- **持久化**：已按授权重刷 **v150** boot（`artifacts/bringup-v150/boot-v150-venus-early.img`，
+  SHA `e08c2c…`，28,508,160 B；只改 DTB 开机 `&venus` + firmware-name
+  `qcom/sm8250/venus.mbn`，核/initramfs/cmdline 同 v149）。rootfs 已安装正确
+  pil-squasher venus.mbn（同时覆盖 `qcom/vpu/vpu20_p4.mbn`）、blacklist 旧
+  patched venus 模块（`/etc/modprobe.d/op9r-disable-venus.conf`）、写入
+  `qcom/sm8250/venus.mbn`。重启后 boot_id `f9a00c5b…`，failed 0，SLPI running，
+  hexagonrpcd active，Iris 自动 probe 成功，v4l2-ctl 与 gst H.264 解码再次 rc=0。
+  **#7 现在 ✅ 通过**；回滚为 v149 `/root/boot-v149-slpi-fastrpc.img`（注意 v149
+  无开机 Venus 而不会自动出硬件解码；但恢复稳定）。
+- **附带修复**：从 `/dev/sde9`（dsp 分区）只读复制 `/sdsp` 9 个文件（包括
+  `sns_bring_to_ear.so`、`wigig_sensing.so` 与 map 文件）到
+  `/usr/share/qcom/sm8250/OnePlus/lemonades/dsp/sdsp/`（fastrpc 所有），重启 SLPI 后
+  先前的 missing bring_to_ear/wigig warnings 消失；ssccli 仍 `UNKNOWN`，但 #10–#12
+  仍 🟡 部分。blacklist venus 模块是为避免与 Iris 竞争。
+- 当前统计：**13 项完成（0,1,2,3,4,5,6,7,8,9,13,14,15）、3 项部分阻塞
+  （10,11,12）、0 未开始**。WSL 新增提交 `5bf53714d` tag `v150-venus-decode`；
+  Windows 文档/补丁同步推送。
 ## 实机验证（2026-12-25 09:52）：v149 SLPI/Timer、hexagonrpcd 0.5 起来；传感器仍无读数
 
 - **v149 boot 已实测**：`boot-v149-slpi-fastrpc.img` SHA-256

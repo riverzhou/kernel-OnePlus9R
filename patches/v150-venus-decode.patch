@@ -1,0 +1,27 @@
+From 5bf53714d49f487a806930f8fb4bf8f1d79d8043 Mon Sep 17 00:00:00 2001
+From: River Zhou <riverzhou2000@163.com>
+Date: Fri, 25 Dec 2026 11:00:07 +0800
+Subject: [PATCH] arm64: dts: lemonades: enable Venus video codec at boot for
+ Iris
+
+Enable &venus at boot with firmware-name qcom/sm8250/venus.mbn. The firmware must be generated from the 9R modem partition venus.mdt+bNN using pil-squasher; manual concatenation was malformed and caused qcom_scm_pas_init_image -22. With proper pil-squasher venus.mbn (1,978,164 B, sha d39cc6a0...) Iris probes and H.264 v4l2h264dec decode succeeds.
+---
+ arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+index c0884de2e..7327f3244 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
++++ b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+@@ -1627,3 +1627,8 @@ &mdss_dp_out {
+ &usb_1_qmpphy_dp_in {
+ 	remote-endpoint = <&mdss_dp_out>;
+ };
++
++&venus {
++	firmware-name = "qcom/sm8250/venus.mbn";
++	status = "okay";
++};
+-- 
+2.43.0
+

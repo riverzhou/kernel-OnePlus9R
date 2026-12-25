@@ -148,7 +148,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 > 需要、不列为需求、不回归。**
 > 状态口径：✅ 当前 v147 实机已验证；🟡 部分 / 待回归（含只在旧基线验证过）；
 > ⬜ 未开始。**没有当前实机证据不得改成 ✅；S1 真机验证（v148）、#13/#14/#15
-> 08:45 已通过；#2/#8 08:52 已通过；仅 #7/#10–12 仍未完成。**
+> 08:45 已通过；#2/#8 08:52 已通过；仅 #10–#12 仍未完成。**
 
 | 阶段 | 完成 | 部分 / 待回归 | 未开始 |
 | --- | --- | --- | --- |
@@ -172,15 +172,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 - #8 蓝牙音乐：**✅ 08:52 通过**。HUAWEI FreeBuds 4E 已配对/连接；WirePlumber
   sink 69 `api.bluez5.profile=a2dp-sink`、codec=sbc，默认 sink；`pw-play` 2s
   1kHz 测试音返回0，用户确认耳机实际出声正常。
-- #7 硬件视频解码：**🟡 09:15 已审计/做 runtime 试验，阻塞**。live config 有
-  MEDIA/VIDEO_QCOM_VENUS/IRIS=m 但 rootfs 原无模块；DT video-codec disabled。
-  用临时 overlay 模块把它启用后 Iris/Venus 都能 match，`/dev/video0/1` 能被
-  创建，但两者都报 `error -22 initializing firmware`（PAS/TZ SCM）。试上游
-  PAS context migration + use_tzmem、旧 Venus 驱动仍 -22；无可用解码。
-  09:56 已从只读 modem 分区找到 venus.mdt+bNN 并拼出 946,028 B 的 9R 原厂
-  venus.mbn（SHA 4a235988…）；用它重试 old Venus/Iris 仍 -22；K40S 后期日志
-  也报同一错误，不是已解方案。试验后已清理 runtime overlay，恢复 WSL 树 clean。详见
-  [docs/video-sensor-investigation-2026-12-25.md](docs/video-sensor-investigation-2026-12-25.md)。
+- #7 硬件视频解码：**✅ 10:59 通过**。根因是手工拼接 venus.mdt+bNN 格式不对；用 pil-squasher 生成正确 1,978,164 B venus.mbn（SHA d39cc6a0…）后 Iris probe 成功；v4l2-ctl 识别 iris_driver/NV12/P010，GStreamer v4l2h264dec H.264 实测 rc=0；v150（DTB 开机 &venus，核同 v149）已刷机并 reboot 后复验通过，boot_id f9a00c5b…，failed 0，SLPI/hex active；回滚 v149。详见 docs/video-sensor-investigation-2026-12-25.md。
 - #10 重力感应、#11 陀螺仪、#12 光线传感器：**🟡 09:52 部分（仅底层栈）**。
   v149 已起 `&slpi`+fastrpc_mem+rebind timer、fastrpc client-id 回退，
   hexagonrpcd 0.5（7 补丁）+vendor/ODM config+505 条 persist registry 副本 active，
@@ -205,8 +197,8 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   `op9r-suspend.desktop` 仍在。idle 不自动 suspend。
 - #16–#18 相机/Modem/GPS 按 07:23 要求**后置，不在今天目标**，均未开始；
   应用能打开 ≠ 硬件可用。
-- 当前统计：#0–#15 中 **12 项完成（0、1、2、3、4、5、6、8、9、13、14、15）、
-  4 项部分/阻塞（7、10、11、12）、0 项未开始**；今天目标还差 4 项。
+- 当前统计：#0–#15 中 **13 项完成（0、1、2、3、4、5、6、7、8、9、13、14、15）、
+  3 项部分/阻塞（10、11、12）、0 项未开始**；今天目标还差 3 项。
 - 注意：`rootfs/overlay/` 仍保留 Phosh 时代的 `op9r-screen-toggle.*` 与
   `op9r-power-policy.*`（设备上 screen-toggle 已删）；不要把它当作当前 GNOME 51
   已部署/已验证的策略，也不要重装 Phosh helper。

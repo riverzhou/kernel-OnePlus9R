@@ -1,5 +1,11 @@
 # OnePlus 9R kernel patch series (Linux 7.3.10)
 
+> **v150 Venus decode (2026-12-25 11:00)**: WSL HEAD `5bf53714d`, tag
+> `v150-venus-decode` (44 commits). DTS enables `&venus` at boot with
+> `firmware-name = "qcom/sm8250/venus.mbn"`. With pil-squasher-generated
+> 9R venus.mbn (1,978,164 B) Iris probes and H.264 v4l2h264dec works; v150
+> boot SHA `e08c2c2c…`; increment `v150-venus-decode.patch`; full refreshed.
+
 > **v149 SLPI/sensor prep (2026-12-25 09:45)**: WSL HEAD **`9903669b0`**
 > (tag `v149-slpi-fastrpc`, 43 commits). DTS enables `&slpi` with
 > `qcom/sm8250/slpi/slpi.mdt`, adds 8MiB shared-dma-pool `fastrpc_mem` and

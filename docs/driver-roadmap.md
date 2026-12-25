@@ -23,9 +23,9 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 - **今日目标**：准备阶段 #0 + 第一、二、三阶段（#1–#15）全部达到验收，并完成
   系统优化（参考 Y700：提高启动速度、降低资源开销、静态 C init）。
   #16–#18 按用户要求**后置，不在今天目标里**（不是“今天可选”）。
-- **当前状态（09:52）**：**#0–#15 共 16 项中 12 项已完成
-  （0、1、2、3、4、5、6、8、9、13、14、15）、4 项部分/阻塞（7、10、11、12）、
-  0 项未开始**；#16–#18 后置。今天目标还差 4 项，**不能声称已经全部完成**。
+- **当前状态（11:00）**：**#0–#15 共 16 项中 13 项已完成
+  （0、1、2、3、4、5、6、7、8、9、13、14、15）、3 项部分/阻塞（10、11、12）、
+  0 项未开始**；#16–#18 后置。今天目标还差 3 项，**不能声称已经全部完成**。
 - **08:45 实机进展**：S1 static-init 已刷机验证（v148）；S2/S3 单次基线完成
   （5.096s、failed 0、enabled 63→51、used 2026→1920MB）；**#13/#14/#15 通过**：
   170s 校准→180.629s 关屏；物理电源键 idle 唤醒/亮屏短按熄屏；s2idle 物理电源键
@@ -68,7 +68,7 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 | 第一阶段 | 4 | WiFi | ✅ 已完成 | QCA6390 ath11k `wlp1s0` 自动连接/自动重连；DT 固定本机 MAC；无有线冷启动可回连 |
 | 第一阶段 | 5 | 蓝牙 | ✅ 控制器（音频见 #8） | QCA6390 UART `hci0` UP RUNNING；只验证到控制器，A2DP/耳机/通话未验证 |
 | 第二阶段 | 6 | 声音（24-bit 全链路） | ✅ 已完成（有残余） | v146/v147：PipeWire/UCM 播放+录音 FE S24_3LE → BE S24_LE，真实 24-bit WAV、1kHz 回环、GNOME 声道测试通过；残余：录音头 ~6–8ms 瞬态、只测 48k、无 USB-C 耳机可测 |
-| 第二阶段 | 7 | 硬件视频解码 | 🟡 阻塞（试验未通过） | live config MEDIA/VENUS/IRIS=m；DT disabled。runtime overlay 启用后 Iris/Venus match，但 SCM PAS init_image 返回 -22；PAS migration+use_tzmem 也 -22；无 /dev/video、无解码 |
+| 第二阶段 | 7 | 硬件视频解码 | ✅ 已完成（10:59） | pil-squasher 正确 venus.mbn 1,978,164B；v150 开机 &venus + Iris probe 成功；v4l2-ctl iris_driver NV12/P010；gst v4l2h264dec H.264 rc=0；reboot 后复验通过 |
 | 第二阶段 | 8 | 蓝牙音乐 | ✅ 已完成（08:52） | HUAWEI FreeBuds 4E 已连接；WirePlumber sink id69 a2dp-sink/sbc 默认；`pw-play` 1kHz 2s rc=0，用户确认耳机实际出声正常 |
 | 第二阶段 | 9 | USB 视频输出 4K60F | ✅ 已完成 | USB-C DP Alt Mode：ViewSonic VG2781-4K 3840x2160@60，HBR2 540000 / 4 lanes / bpp30；同会话充电，GNOME 冷启动正常 |
 | 第三阶段 | 10 | 重力感应（自动旋转屏幕，对齐重力方向） | 🟡 部分（09:52） | v149 SLPI/FastRPC/hexagonrpcd 0.5 active、registry 可见，但 ssccli No accel sensor available；无 IIO、无自动旋转 |
@@ -96,7 +96,7 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 | 6 | #15 现代休眠 | 重跑 `systemctl suspend`（s2idle）+ 物理电源键唤醒 + `suspend_stats`；GNOME 手动 Sleep 入口与 sleep-inactive 关闭；resume 后显示/音频/WiFi | 进入/退出日志、success/fail、恢复后功能 | **✅ 08:45 通过（RTC 3/0 + 物理电源键唤醒）** |
 | 7 | #14 CPU 性能调度 | 读 governor/OPP/热状态；评估 schedutil/uclamp；跑性能+热+长时负载并与 s2idle 组合回归 | 性能数字、无热/休眠回归；不关温控 | **✅ 08:45 通过（schedutil 达三簇峰值；s2idle 正常）** |
 | 8 | #8 蓝牙音乐 | BlueZ 配对 → WirePlumber/PipeWire A2DP sink → 播放测试（需要蓝牙音频设备） | A2DP 在耳机/音箱实际出声 | **✅ 08:52 通过**（FreeBuds 4E a2dp-sink/sbc） |
-| 9 | #7 硬件视频解码 | 本机 605 Venus 固件/资源审计 → DTS remoteproc → V4L2 解码器 → 解码测试 | v4l2-ctl/ffmpeg 硬解实际帧、CPU 占用下降 | **🟡 已审计/试验：节点可启用，Iris/Venus 都 SCM -22；无解码** |
+| 9 | #7 硬件视频解码 | 本机 605 Venus 固件/资源审计 → DTS remoteproc → V4L2 解码器 → 解码测试 | v4l2-ctl/ffmpeg 硬解实际帧、CPU 占用下降 | **✅ 10:59 已通过：pil-squasher venus.mbn，Iris probe+decode；v150 重启复验** |
 | 10 | #10 重力感应 / 自动旋转 | 传感器驱动/IIO → 读 x/y/z → GNOME/iio-sensor-proxy 自动旋转 | 多方向重力方向一致，旋转正确 | 🟡 SLPI/fastrpc/hexagonrpcd 已起，ssccli No accel，无 IIO |
 | 11 | #11 陀螺仪 | 同一传感器栈，角速度数据/融合 | IIO 读数/应用 | 🟡 SSC 栈已起，无 gyro 读数/IIO |
 | 12 | #12 光线传感器 | 只做 ALS 驱动与只读接口；**不接自动背光** | 可读 ALS 值，backlight 不被自动改 | 🟡 SSC 栈已起，light UNKNOWN，无 IIO |

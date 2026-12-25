@@ -24,7 +24,7 @@
 | 第一阶段 | 4 | WiFi | ✅ 已完成 | QCA6390 ath11k `wlp1s0` 自动连接/自动重连；DT 固定本机 MAC；无有线冷启动可回连 |
 | 第一阶段 | 5 | 蓝牙 | ✅ 控制器（音频见 #8） | QCA6390 UART `hci0` UP RUNNING；只验证到控制器，A2DP/耳机/通话未验证 |
 | 第二阶段 | 6 | 声音（24-bit 全链路） | ✅ 已完成（有残余） | v146/v147：PipeWire/UCM 播放+录音 FE S24_3LE → BE S24_LE，真实 24-bit WAV、1kHz 回环、GNOME 声道测试通过；残余：录音头 ~6–8ms 瞬态、只测 48k、无 USB-C 耳机可测 |
-| 第二阶段 | 7 | 硬件视频解码 | 🟡 阻塞（试验未通过） | live config 已有 VIDEO_QCOM_VENUS/IRIS=m（rootfs 原无模块）；DT video-codec disabled。runtime overlay 可启用节点、Iris/Venus 都能 match，但双双在 `initializing firmware` 得到 **-22**（PAS/TZ SCM）；试上游 PAS context migration/use_tzmem 仍 -22；无 /dev/video、无解码。详见 [docs/video-sensor-investigation-2026-12-25.md](docs/video-sensor-investigation-2026-12-25.md) |
+| 第二阶段 | 7 | 硬件视频解码 | ✅ 已完成（10:59） | 9R modem 的 venus.mdt+bNN 用 pil-squasher 生成正确 1,978,164 B venus.mbn（SHA d39cc6a0…）；v150 开机启用 &venus（IRIS=m，blacklist 旧 Venus），Iris probe 成功、v4l2-ctl iris_driver NV12/P010、GStreamer v4l2h264dec H.264 解码 rc=0、无 dmesg 错误。详见 docs/video-sensor-investigation-2026-12-25.md |
 | 第二阶段 | 8 | 蓝牙音乐 | ✅ 已完成（08:52） | HUAWEI FreeBuds 4E 已配对/连接；WirePlumber sink（id 69）`api.bluez5.profile=a2dp-sink`, codec=sbc，默认 sink；`pw-play` 1kHz 2s 返回 0，用户确认耳机实际出声正常 |
 | 第二阶段 | 9 | USB 视频输出 4K60F | ✅ 已完成 | USB-C DP Alt Mode：ViewSonic VG2781-4K 3840x2160@60，HBR2 540000 / 4 lanes / bpp30；同会话充电，GNOME 冷启动正常 |
 | 第三阶段 | 10 | 重力感应（自动旋转屏幕，对齐重力方向） | 🟡 部分 | v149 已起 SLPI/FastRPC/hexagonrpcd 0.5，registry sensor 可用；但 `ssccli` 仍 `No 'accel' sensor available`、无 IIO 读数/自动旋转。详见 [docs/slpi-sensor-bringup-2026-12-25.md](docs/slpi-sensor-bringup-2026-12-25.md) |
@@ -39,9 +39,9 @@
 
 **今日（2026-12-25 07:23 更新）目标**：相机 / Modem / GPS（#16–#18）**后置，不算今天
 的目标**。今天的目标 = 其余全部（#0–#15）**加上系统优化**（参考 Y700，提高启动速度、
-降低资源开销、静态 C init）。按上表当前状态：#0–#15 中 **12 项已完成**
-（0、1、2、3、4、5、6、8、9、13、14、15）、**4 项部分/阻塞**（7、10、11、12）、
-**0 项未开始**——今天目标还差 4 项。执行顺序与拆解见下方与
+降低资源开销、静态 C init）。按上表当前状态：#0–#15 中 **13 项已完成**
+（0、1、2、3、4、5、6、7、8、9、13、14、15）、**3 项部分/阻塞**（10、11、12）、
+**0 项未开始**——今天目标还差 3 项。执行顺序与拆解见下方与
 [docs/driver-roadmap.md](docs/driver-roadmap.md)。
 
 > **USB 串口说明（2026-12-25 07:33 用户确认）**：USB 串口只用于最初内核 bring-up
@@ -140,12 +140,14 @@ Y700 的单一熄屏执行器、GNOME ScreenSaver→Mutter DPMS off、电源键�
 手动登录；这既让 Chrome 能解锁 keyring，也避免自动登录路径的冷启动显示问题。
 
 - **内核**：Linux `7.3.10-lemonades-bringup`，**v147 回归基线**（审计后 `bd3d3ba74` 的干净重建；v120 DP-aware 动态 PD 不变；v135 TFA9874 扬声器 + v142 DMIC 供电/麦克风 + v146 Q6ASM V4/V5 全链路 24-bit；v147 仅 clean rebuild/回归）。
-- **当前 boot（v149 static-init + SLPI）**：`artifacts/bringup-v149/boot-v149-slpi-fastrpc.img`
-  （28,508,160 B，SHA-256 `951b4ab9a87eb5edd8921f9bd8e66ccdf6cd00dc0342de3758575b2edece6c8b`）
-  已写入 `/dev/sde11` 并回读一致；initramfs-v45（9,755,055 B，`5a1ee16f…`）是静态 C `/init`，
-  kernel gz 与 v148 相同（Image `8c61a11a…`）。DTB `657c9aca…` 新增
-  `fastrpc_mem` 8MiB CMA、SDSP/CDSP memory-region 与 `&slpi`（173,300 B）。
-  **回滚** `/root/boot-v148-static-init.img`（`dc831c…`）；更早 v147 等仍在。
+- **当前 boot（v150 Venus decode）**：`artifacts/bringup-v150/boot-v150-venus-early.img`
+  （28,508,160 B，SHA-256 `e08c2c2c27c4c78b0d8b73ef3fde1c4bb2bcaaaadbaaad52f09199c7161c2315`）
+  已写入 `/dev/sde11` 并回读一致；与 v149 相同 kernel gzip/initramfs-v45/cmdline，
+  只改 DTB 开机启用 `&venus`、`firmware-name = "qcom/sm8250/venus.mbn"`（DTB
+  `d34fe492…`）。rootfs 用 **pil-squasher** 生成正确 venus.mbn（1,978,164 B，
+  SHA `d39cc6a0…`），Iris probe 成功，v4l2-ctl 识别 iris_driver，GStreamer
+  `v4l2h264dec` H.264 解码 rc=0；SLPI running、hexagonrpcd active、failed 0。
+  **回滚** `/root/boot-v149-slpi-fastrpc.img`（`951b4a…`）；#7 已通过。
 - **内核源码**：独立 WSL 树 `/home/river/op9r/linux`，分支 `op9r-7.3.10`，基底
   Linux v7.3.10 `ea5adf2e9e93`，**43 个提交，HEAD `9903669b0`**，标签
   **`v149-slpi-fastrpc`**（`9903669b0`；v147 回归基线 `bd3d3ba74` 仍标签

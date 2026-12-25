@@ -284,3 +284,34 @@
   恢复 v149 基线 clean `9903669b0`。DTS diff 存 ignored `artifacts/venus-test/v151-iris-builtin.dts.diff`。
 - 目前唯一没做的硬件级差异只可能是 9R 与 Y700 的 TZ/firmware 签名状态；在没有
   9R 原厂 TZ/PAS 证据前，不再改 loader/SID。
+
+
+## 2026-12-25 11:00 最终突破：#7 已通过——pil-squasher 才是正确 Venus 固件格式
+
+- 关键纠正：之前所有 `-22` 试验中使用的 venus.mbn 是我们手工把 `venus.mdt` 和
+  `venus.b00..b10,b19` 顺序拼成的 **946,028 B**（错误格式），所以 TZ/PAS 拒绝。
+  使用 OnePlus 8 Pro Nura mainline 项目同样使用的 `pil-squasher` 处理后，正确文件
+  是 **1,978,164 B**，SHA-256
+  `d39cc6a0d3dd37422c04a4f5ef9c4ad83b47d882f3eae3f9e48314dc716071ae`。
+  工具源码 `artifacts/pil-squasher`（linux-msm/pil-squasher）；
+  `pil-squasher /tmp/venus-pil.mbn /mnt/.../image/venus.mdt`。这一步不是改签名，只是
+  把 split mdt+bNN 正确拼成 mbn 并保留各行分段长度/偏移。
+- 用该固件在 v149 + runtime overlay 加载 qcom-iris：无 -22；`v4l2-ctl -d /dev/video0
+  --info` 显示 `iris_driver` / `Iris Decoder`；`v4l2-ctl --list-formats` 有
+  NV12, Q08C, P010, Q10C。ffmpeg 生成 320x240/30fps 1s H.264 testsrc2（37,991 B），
+  `gst-launch-1.0 -q filesrc location=/tmp/test.h264 ! h264parse ! v4l2h264dec !
+  fakesink` **rc=0**，dmesg 无 IRIS 错误。
+- 持久化：按授权刷 **v150**（`artifacts/bringup-v150/boot-v150-venus-early.img`，
+  SHA `e08c2c2c27c4c78b0d8b73ef3fde1c4bb2bcaaaadbaaad52f09199c7161c2315`；
+  DTB `d34fe492…` 开机 &venus firmware-name=`qcom/sm8250/venus.mbn`，kernel/
+  initramfs/cmdline 同 v149）。rootfs 的 `/usr/lib/firmware/qcom/sm8250/venus.mbn`
+  和 `/usr/lib/firmware/qcom/vpu/vpu20_p4.mbn` 均为正确 d39cc6a0… 文件；blacklist
+  `/etc/modprobe.d/op9r-disable-venus.conf` 去掉旧 patched Venus 竞争。重启后
+  boot_id `f9a00c5b…`、failed 0、Iris 开机自动 probe、v4l2-ctl 与 H.264 解码再次
+  rc=0。**#7 现为 ✅ 通过。回滚 v149 (`/root/boot-v149-slpi-fastrpc.img`) 可用但
+  不带开机 Venus。**
+- 同时从 `/dev/sde9`（dsp 分区，只读）拷 9 个 `sdsp/` 文件至
+  `/usr/share/qcom/sm8250/OnePlus/lemonades/dsp/sdsp`，`sns_bring_to_ear.so`/
+  `wigig_sensing.so` 缺失警告消失；ssccli 仍 UNKNOWN（#10–#12 仍 🟡）。
+- WSL: commit `5bf53714d49f487a806930f8fb4bf8f1d79d8043`, tag `v150-venus-decode`,
+  patches `patches/v150-venus-decode.patch` + full 刷新。
