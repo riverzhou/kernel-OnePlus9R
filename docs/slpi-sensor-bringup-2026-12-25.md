@@ -316,3 +316,9 @@ Browser MCP 恢复后读到元宝搜索结果（24 条来源）：
   没 probe/未发布实例（可能与 DSP-side bus/instance/IRQ、固件是否含驱动或配置匹配
   有关），不是 iio-sensor-proxy/udev 的问题（ssccli 直接失败）。下一步应对
   slpi.mbn 做 strings/反汇编或找真正 DSP probe 日志，不是继续改 DTS/iio。
+
+
+- 12:39 用 `strings` 扫 9R 的 `/usr/lib/firmware/qcom/sm8250/slpi/slpi.b*`：确认固件里
+  有 `alsps_stk3a5x_island.c`、`stk33502`、`stk32600`、`ambient_light` 等字符串，
+  说明 **SLPI firmware 确实包含 STK3A5X/ALS 驱动代码**，不是完全缺驱动。问题更像
+  该 provider 未 probe/未发布 SUID，或缺少正确的 config/board property/DSP 日志。
