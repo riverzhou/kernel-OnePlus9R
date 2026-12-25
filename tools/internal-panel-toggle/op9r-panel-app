@@ -1,0 +1,133 @@
+#!/usr/bin/python3
+"""GTK4 switch for turning off only the OnePlus 9R internal-panel backlight.
+
+The switch is insensitive unless the external DisplayPort monitor is connected,
+so a stray click can never leave the phone with no visible display.  The actual
+write is performed by op9r-internal-panel.service via the narrow polkit rule.
+"""
+import subprocess
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gio, GLib, Gtk  # noqa: E402
+
+DP_STATUS = Path("/sys/class/drm/card0-DP-1/status")
+BL_POWER = Path("/sys/class/backlight/ae94000.dsi.0/bl_power")
+
+
+class PanelWindow(Gtk.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title="OnePlus 9R 内屏开关")
+        self.set_default_size(400, 190)
+        self.set_resizable(False)
+        self._updating = False
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        box.set_margin_top(24)
+        box.set_margin_bottom(24)
+        box.set_margin_start(28)
+        box.set_margin_end(28)
+        self.set_child(box)
+
+        heading = Gtk.Label(label="关闭内置屏幕")
+        heading.add_css_class("title-2")
+        heading.set_halign(Gtk.Align.START)
+        box.append(heading)
+
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        label = Gtk.Label(label="关闭内置屏背光，外接显示器保持点亮")
+        label.set_hexpand(True)
+        label.set_halign(Gtk.Align.START)
+        self.switch = Gtk.Switch()
+        self.switch.set_valign(Gtk.Align.CENTER)
+        row.append(label)
+        row.append(self.switch)
+        box.append(row)
+
+        self.status = Gtk.Label()
+        self.status.set_halign(Gtk.Align.START)
+        self.status.add_css_class("dim-label")
+        box.append(self.status)
+
+        hint = Gtk.Label(label="仅在外接显示器 connected 时可用；未接外接显示器时开关禁用，避免误点黑屏。这里只关闭内置屏背光，不会关闭外接显示器。")
+        hint.set_wrap(True)
+        hint.set_halign(Gtk.Align.START)
+        hint.add_css_class("dim-label")
+        box.append(hint)
+
+        self._switch_handler = self.switch.connect("notify::active", self.on_switch)
+        self.refresh()
+        GLib.timeout_add(500, self.refresh)
+
+    @staticmethod
+    def external_connected():
+        try:
+            return DP_STATUS.read_text().strip() == "connected"
+        except OSError:
+            return False
+
+    def backlight_power(self):
+        try:
+            return int(BL_POWER.read_text().strip())
+        except (OSError, ValueError):
+            return None
+
+    def refresh(self, *_args):
+        ext = self.external_connected()
+        bp = self.backlight_power()
+        off = bp is not None and bp != 0
+
+        self.switch.set_sensitive(ext and bp is not None)
+        self._updating = True
+        self.switch.set_active(off)
+        self._updating = False
+
+        if not ext:
+            self.status.set_text("未接外接显示器：开关已禁用（防止误关黑屏）")
+        elif bp is None:
+            self.status.set_text("无法读取内置屏背光状态")
+        elif off:
+            self.status.set_text("当前状态：内置屏已关闭（外接显示器继续工作）")
+        else:
+            self.status.set_text("当前状态：内置屏开启")
+        return True
+
+    def on_switch(self, switch, _pspec):
+        if self._updating:
+            return
+        if not self.external_connected():
+            self.refresh()
+            return
+
+        desired_off = switch.get_active()
+        bp = self.backlight_power()
+        if bp is None:
+            self.refresh()
+            return
+        if desired_off == (bp != 0):
+            return
+
+        try:
+            subprocess.run(
+                ["systemctl", "--no-ask-password", "start", "op9r-internal-panel.service"],
+                check=True, timeout=3,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            self.status.set_text(f"切换失败：{exc}")
+        GLib.timeout_add(250, self.refresh)
+
+
+class PanelApp(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="org.op9r.PanelToggle",
+                         flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+
+    def do_activate(self):
+        win = PanelWindow(self)
+        win.present()
+
+
+if __name__ == "__main__":
+    PanelApp().run()

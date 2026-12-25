@@ -2,6 +2,16 @@
 
 最后更新：2026-12-25 14:10（Asia/Shanghai）
 
+## 2026-12-25 14:45 内屏开关 GTK 拨片、DP-only 联锁、电源键外屏模式
+
+- `op9r-panel-app` GTK4 拨片窗口；未接 DP 时开关禁用，CLI/root helper 也拒绝无外屏
+  操作；ON = 仅关内置背光，OFF = 恢复内置屏。
+- 电源键 helper：接外屏且 DSI DPMS On 时只 toggle 内置 `bl_power`（uinput KEY_POWER
+  实测 0->4，DP-1 dpms 保持 On）；无外屏时仍走原 GNOME ScreenSaver 全局息屏。
+- 未实现完整 CRTC/DSI powerdown；当前是背光级关闭（DSI dpms sysfs 只读，DisplayConfig
+  移除内屏在 GNOME51 有崩溃史）。GNOME Shell 是 Wayland；Xwayland :0 供 X11 应用，
+  4K vk4k-test 走 X11 表面。
+
 ## 2026-12-25 14:35 v153 Lemonades Kernel 已授权刷机并生效
 
 - 写入 `/dev/sde11` 前 v152 prefix `36e845fb…`，v153 `dc0328ed…` 回读一致；

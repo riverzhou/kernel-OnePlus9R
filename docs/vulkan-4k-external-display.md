@@ -78,3 +78,25 @@ DSI/display-controller 电源域。没有使用历史验证会崩的 Mutter Disp
   iio-sensor-proxy active、HasAccelerometer/HasAmbientLight/HasProximity=true、
   qcom_iris 驱动正常、DP-1/DSI-1 都 connected 且 dpms On、29 个模块加载。
   回滚仍是 v152（`36e845fb…`）。
+
+
+## 后续完善：GTK 拨片、DP 联锁与电源键（14:45）
+
+- 新增 `/usr/local/bin/op9r-panel-app`：GTK4 状态窗口，拨片 ON 表示“关闭内置屏幕
+  （只关内置背光）”，OFF 表示内置屏开启。应用列表仍为 **OnePlus 9R 内屏开关**。
+- 当 `/sys/class/drm/card0-DP-1/status` 不是 `connected` 时，拨片被设为 insensitive
+  并显示“未接外接显示器：开关已禁用（防止误关黑屏）”；root helper 自身也再次检查
+  DP-1 connected，CLI `op9r-panel-toggle` 同样拒绝无外屏操作，三层防止误关。
+- `/usr/local/sbin/op9r-powerkey-toggle.py` 更新：当 DP-1 connected 且 DSI DPMS 为
+  On 时，短按物理电源键不再调用 GNOME ScreenSaver（那会同时熄灭外屏），而是只
+  toggle 内置屏 `bl_power` 0<->4；无外屏时保持原来的 GNOME 全局息屏/唤醒逻辑。
+  已用 uinput KEY_POWER 实测：日志 `power key: external DP mode, internal bl_power
+  0->4`，期间 DP-1 dpms 仍为 On；回写 0 恢复。
+- 完整关闭 GPU 显示（CRTC/DSI powerdown）**没有做**：当前 DSI `dpms` sysfs 只读；
+  唯一已知能移除内屏 logical monitor 的 Mutter DisplayConfig 路径在 GNOME 51 上
+  曾导致显示管理器崩坏，不能作为稳妥默认。当前按钮明确是“只关背光”，不是
+  display-controller 断电。
+- GNOME 会话：`loginctl show-session 25` -> `Type=wayland`，gnome-shell 环境
+  `WAYLAND_DISPLAY=wayland-0`、`XDG_SESSION_TYPE=wayland`。同时有 `Xwayland :0` 和
+  `DISPLAY=:0` 供 X11 应用，`vk4k-test` 的 4K 全屏走的是 XWayland（X11）兼容路径，
+  不是原生 Wayland surface。
