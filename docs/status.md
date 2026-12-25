@@ -34,6 +34,10 @@
   user@60578.service）请求 suspend，NM 断 WiFi；不是 WiFi 驱动故障。已加
   `/usr/share/gdm/dconf/99-op9r-no-autosuspend`（sleep-inactive timeout=0/type
   nothing）并跑 `/usr/share/gdm/generate-config`；待超过 20 分钟复验。
+- **09:56 #7 追加**：从只读 `/dev/sde4` 找到 9R 的 `venus.mdt + b00..b10 + b19`，
+  拼出 946,028 B 的 `venus.mbn`（SHA `4a235988…`）；old Venus 与 Iris 加载它或
+  linux-firmware vpu20_p4 均仍然 -22；K40S 后期日志也同样 -22（并非已工作方案）。
+  试验已清理，video-codec 回 disabled。
 - 详细：[docs/slpi-sensor-bringup-2026-12-25.md](slpi-sensor-bringup-2026-12-25.md)。
 
 ## SLPI 准备（2026-12-25 09:22）：固件 + hexagonrpcd/libssc 就位，传感器仍未实现

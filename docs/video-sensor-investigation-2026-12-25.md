@@ -138,3 +138,39 @@
 - 参考 `op9r-ref-lemonades-linux` 同型号也只到 “SLPI boot 干净 + 读写 registry”，
   `ssccli` 仍未看到物理 accel/gyro。因此 #10–#12 仍为 ⬜ 未开始/未通过，不能
   用已安装包和已拷 firmware 充当验收。
+
+
+## 2026-12-25 09:56 追加：找到 9R 自己的 Venus 固件，仍 -22；K40S 也是同样错误
+
+- 只读挂载 `/dev/sde4`（modem）确认 `/image/` 除 SLPI 外还有 **`venus.mdt` +
+  `venus.b00..b10` + `venus.b19`**（13 个文件；8,220 B 的 mdt + 12 个 section）。
+  按 K40S `prepare_munch_firmware.py` 的 `concat_pil` 规则（mdt 后按十六进制后缀排序
+  拼接各 section）得到 **946,028 B**，SHA-256
+  `4a23598869aa154e91d72960a71d59463a6d169ef13b57af44960798e3332dcc`；
+  存到 rootfs `/usr/lib/firmware/qcom/vpu-1.0/venus.mbn`（另备份
+  `/root/venus-9r-stock.mbn`，PC ignored artifact
+  `artifacts/venus-test/venus-9r-stock-946028.mbn`）。安装过程没有写 modem 分区。
+- K40S 的线索：其 `patches/munch-7.3.10-v101.patch` 只加 `&venus
+  firmware-name = "qcom/sm8250/xiaomi/munch/venus.mbn"; status = "okay"`；
+  config `VIDEO_QCOM_IRIS=n, VIDEO_QCOM_VENUS=m`；`scripts/prepare_munch_firmware.py`
+  把 modem image 的 venus mdt+bNN 拼成 946,028 B（和 9R 一样的大小）。但 K40S
+  的 **后期实机日志** `artifacts/enhancement-round/newgoals-final-runtime.txt:55`
+  也显示 `qcom-venus aa00000.video-codec: error -22 initializing firmware
+  qcom/sm8250/xiaomi/munch/venus.mbn`，下一行 probe failed -22；所以 K40S 的
+  “qcom-venus-decoder 节点存在”不等于 probe 成功，K40S 也没有解决这个错误。
+- 9R 09:55 runtime 试验（不改 boot）：加载 `venus_overlay` 启用 `video-codec`，
+  加载已带 sm8250 venue alias 的 patched `venus-core.ko`；dmesg：
+  `qcom-venus ... non legacy binding` → `error -22 initializing firmware
+  qcom/vpu-1.0/venus.mbn` → probe failed -22；之后 `qcom-iris` 也报
+  `error -22 initializing firmware qcom/vpu/vpu20_p4.mbn`。
+- 又试了把 IRIS 的 `vpu/vpu20_p4.mbn` 临时替换成 9R 自己的 946,028 B venus
+  固件，unbind/bind `qcom-iris`：dmesg 456.691 仍 `error -22`（随后已恢复
+  `/usr/lib/firmware/qcom/vpu/vpu20_p4.mbn`，SHA-256 回 `a66e86e3…5bbbb2`）。
+  因此不是“没有正确的 Venus firmware/blobs”；无论 old Venus 还是 Iris，无论
+  linux-firmware vpu20_p4 还是 9R modem 原生 venus.mbn，PAS/TZ 都返回 -22。
+- 试验后清理：unbind qcom-iris、`modprobe -r qcom-iris venus-enc venus-dec
+  venus-core venus_overlay`；`/sys/firmware/devicetree/base/soc@0/video-codec@aa00000/status`
+  回 `disabled`，`lsmod` 无 venus/iris/venus_overlay，`/dev/video*` 不存在。
+- 结论：#7 仍 **🟡 阻塞（PAS/TZ -22）**。K40S 不是已工作的解法；下一步若继续
+  需查 9R TZ/hyp 对 PAS_ID=9 / image 的权限或与 K40S 不同的 TZ/固件状态，
+  不能把 `venus.mbn` 已就位写成已通过。
