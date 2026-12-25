@@ -218,3 +218,22 @@ Browser MCP 恢复后读到元宝搜索结果（24 条来源）：
   再完整 reboot（boot_id `6fe04ca7…`，failed 0，hex active，SLPI running，575 entries）
   仍一样。v150 视频在这之后仍 boot 正常。
 - **#10–#12 仍 🟡 部分，未通过**；新配置留在 rootfs 便于继续（可从备份回滚）。
+
+
+## 9. 11:06 下一关键缺口：OnePlus sensor-devinfo / SMEM sensor item 驱动
+
+对照 OnePlus 8 Pro Nura 的 kernel patches（克隆在 ignored `artifacts/o8pro-nura`）：
+
+- 其传感器能工作，除了用户的 `dsp` 分区 sdsp 库、vendor/ODM config、sscregistrygen
+  registry 外，还需要 **`drivers/soc/qcom/oneplus-sensor-devinfo.c`**（patches 0006/0007
+  + 0046 + 0049 legacy SMEM layout + 0061/0062 layout from item size + 0116/0243）。
+  该驱动读取/生成 SMEM item 130 sensor list；缺它时 SLPI firmware 找不到
+  physical sensor 列表（8 Pro 文档明确写 “without patch 0049 ... accelerometer
+  is unavailable”）。
+- 9R 主线的 `arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts` 及我们的内核
+  **没有 `oneplus,sensor-devinfo` 兼容的驱动/节点**（grep 无结果；官方 4.19 DT 的
+  `oplus_sensor` 是 Android devinfo，不是 upstream `oneplus-sensor-devinfo`）。
+  这可以解释为什么 SLPI、registry、config 都起来但 ssccli 只看到 registry sensor。
+- 下一步应移植 8 Pro 的 oneplus-sensor-devinfo 驱动 + 绑定 + 基于 9R 原厂
+  `oplus_sensor` 节点数据填 DTS，然后 reboot 检查 dmesg 是否解析 SMEM item 130 /
+  `unexpected SMEM item size`。当前尚未实现，未知需不需要额外 patch。
