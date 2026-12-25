@@ -348,3 +348,25 @@ Browser MCP 恢复后读到元宝搜索结果（24 条来源）：
 
 
 - 13:41 已将 `gsettings set org.gnome.settings-daemon.plugins.power ambient-enabled false` 追加到 `/usr/lib/op9r/op9r-power-policy.sh`（每次 river 登录 autostart 时执行，备份 `.bak-ambient`），确保光感工作后不会自动改背光。当前 GDM 尚未登录 river，自动亮度关闭要在下次登录后生效。
+
+
+## 14. 13:56 鼠标电脑模式自动旋转：补 PanelOrientationManaged=false 时的 helper
+
+- 查清鼠标接入时 GNOME Mutter 的 `PanelOrientationManaged=false`（蓝牙/USB 鼠标造成
+  touch-mode=false）；此时 orientation-lock 开关只存设置值，Mutter 不消费，所以不旋转。
+  Y700 最终仓库文档也确认鼠标连接时原生旋转停止，其旋转 app 只是状态/开关窗口，不强制转向。
+- 为满足 9R 的鼠标模式需求，从 Y700 已删除的 `y700-autorotate.py`（commit eb6a849^）
+  改编 `/usr/local/bin/op9r-autorotate.py`：claim iio accelerometer，仅在
+  `PanelOrientationManaged=false` 且 orientation-lock=false 时用
+  `org.gnome.Mutter.DisplayConfig.ApplyMonitorsConfig` 把 DSI-1 transform 设为
+  normal→0 / left-up→1 / bottom-up→2 / right-up→3；`PanelOrientationManaged=true` 时
+  完全让位 GNOME 原生旋转；尊重 orientation-lock；不移除内屏/不改背光。
+- `/etc/xdg/autostart/op9r-autorotate.desktop`（NoDisplay，GNOME only）下次登录自动起；
+  当前 river 会话用 `systemd-run --user --unit=op9r-autorotate` 启动，日志
+  `claimed accelerometer` / `orientation=normal -> transform=0`，active。
+- 之前误以为 GTK 旋转窗口闪退，已把它改成不驻窗 toggle；现确认用户说的闪退是
+  GNOME 应用列表（app grid）在转屏时关闭，与旋转 app 无关，已把 .desktop `Exec` 恢复为
+  `/usr/local/bin/op9r-rotate-app`（GUI 状态窗）。
+- GNOME 转屏时 app grid 关闭是 Shell 对 monitor transform 变化退出 overview 的行为；
+  log 中还有 gnome-shell brightnessManager `Argument string may not be null` JS ERROR
+  （_saveBrightness→MonitorId.toTuple，转屏时），不是 op9r-rotate-app 崩溃。
