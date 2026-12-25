@@ -1,7 +1,7 @@
 From bd2eb6d908e73aa00fe0ede9df77b3daedca9cb5 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Wed, 23 Dec 2026 19:24:19 +0800
-Subject: [PATCH 01/44] arm64: dts: qcom: add minimal OnePlus 9R build for
+Subject: [PATCH 01/48] arm64: dts: qcom: add minimal OnePlus 9R build for
  Linux 7.3.10
 
 Starts from pristine upstream v7.3.10. DTS uses exact OTA LE2100_14.0.0.605 selected DTB/DTBO data and OnePlusOSS exact-605 source for reserved memory, machine IDs, UFS supplies and regulator bounds. Initial bringup keeps charger, panel, touch, audio, radio and DSP drivers off.
@@ -470,7 +470,7 @@ index 000000000..50c80a630
 From 4f76d71145ee8fb472bb891bd22cb238315e0edd Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Wed, 23 Dec 2026 22:05:36 +0800
-Subject: [PATCH 02/44] arm64: dts: qcom: lemonades: add USB2 serial and
+Subject: [PATCH 02/48] arm64: dts: qcom: lemonades: add USB2 serial and
  reserve GPIO banks
 
 ---
@@ -612,7 +612,7 @@ index 50c80a630..4399caf88 100644
 From 5b00df775c04df08784b3813e2de9998627c114a Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 00:05:42 +0800
-Subject: [PATCH 03/44] arm64: dts: qcom: lemonades: add MSM display, S3908
+Subject: [PATCH 03/48] arm64: dts: qcom: lemonades: add MSM display, S3908
  touch and USB3 host
 
 Adapt the display/touch patches from minhtritt1996/lemonades-linux (panel-samsung-amb655x, Synaptics S3908, DSI clock guard, optional GPU regulators, DPU LMS selection) to Linux 7.3.10. Board supplies, reset/IRQ, pinctrl and PDO/current limits come from the exact LE2100_14.0.0.605 CN01 DTB and OnePlusOSS 605 source. Remove simple-framebuffer and build MSM DRM/DSI with PM8150B TCPM, USB3 QMP PHY, VBUS regulator and common USB NIC drivers. Kernel logo is disabled.
@@ -2333,7 +2333,7 @@ index 000000000..48fdb2958
 From 7d04ceb1688b4781f1912029cc23b4adb8f76f19 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 01:10:28 +0800
-Subject: [PATCH 04/44] arm64: dts: qcom: lemonades: add safe charging, QCA6390
+Subject: [PATCH 04/48] arm64: dts: qcom: lemonades: add safe charging, QCA6390
  WiFi and Bluetooth
 
 Charging: expose BQ27541 on i2c16 and MP2650 CHG_EN gate on i2c5. The community MP2650 driver is extended with DWC3 role-switch gating (only USB_ROLE_DEVICE/sink may charge) and 95% start / 100% end; CC/CV/EOC/recharge remain in charger hardware. No charge voltage/current registers are written.
@@ -3145,7 +3145,7 @@ index 000000000..5a4023583
 From d86f072ff3e400f27ce53ad4cf8ffddf16a62db2 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 02:36:46 +0800
-Subject: [PATCH 05/44] arm64: dts: qcom: lemonades: enable PM8150 power key
+Subject: [PATCH 05/48] arm64: dts: qcom: lemonades: enable PM8150 power key
 
 Enable the mainline pm8941-pwrkey child of PM8150 PON (KEY_POWER). Build in qcom-pon and pwrkey so the weakey input device exists; tested: pressing the physical power button wakes a DPMS-blanked screen. No electrical setting is changed.
 ---
@@ -3191,7 +3191,7 @@ index 4d7a9024f..7141e5576 100644
 From acdf040e1e1ac2d93c408f48e474f164ebd80657 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 02:36:47 +0800
-Subject: [PATCH 06/44] power: supply: mp2650: apply official 605 PD input and
+Subject: [PATCH 06/48] power: supply: mp2650: apply official 605 PD input and
  fast-charge limits
 
 On the 9R the MP2650 stays at bootloader defaults REG00/REG0F=1.5A and REG02=0.3A, unlike Y700 whose SMB5 policy sets ICL/FCC from PD contract. Add a 5s policy: only with USB_ROLE_DEVICE, TCPM online, a PD contract (USB_TYPE), and BQ27541 at 16..45C, set REG00/REG0F to min(3A, CURRENT_MAX) and REG02 to the official qcom,pd_temp_normal_fastchg_current_ma=3A. Else restore probe-time boot defaults. Values derive from exact LE2100 605 kona-mtp.dtsi; float voltage is not written. Tested: 9V/3A PD, regs 0x3C/0x3C/0x3C, BQ Charging positive current.
@@ -3473,7 +3473,7 @@ index 5a4023583..8d908afc5 100644
 From 3a6b6fe9144c79c07d4ba7ae22acf2d4e8674ae0 Mon Sep 17 00:00:00 2001
 From: Jiekai He <i@seaslug.moe>
 Date: Mon, 14 Dec 2026 06:05:04 +0800
-Subject: [PATCH 07/44] usb: typec: qcom-pmic-typec: write TYPEC_MODE_CFG and
+Subject: [PATCH 07/48] usb: typec: qcom-pmic-typec: write TYPEC_MODE_CFG and
  hold CCOUT on set_cc
 
 qcom_pmic_typec_port_set_cc() computes EN_SRC_ONLY / EN_SNK_ONLY but
@@ -3632,7 +3632,7 @@ index d3523435f..08ab1e547 100644
 From 03481605e9fc1a4ee6d35782e843b435fb22c6f4 Mon Sep 17 00:00:00 2001
 From: Jiekai He <i@seaslug.moe>
 Date: Mon, 14 Dec 2026 06:05:05 +0800
-Subject: [PATCH 08/44] usb: typec: qcom-pmic-typec: fix Hard Reset frame type,
+Subject: [PATCH 08/48] usb: typec: qcom-pmic-typec: fix Hard Reset frame type,
  SIG_TX completion, and RX restart
 
 Fix three defects in qcom_pmic_typec_pdphy:
@@ -3765,7 +3765,7 @@ index 926fa017e..818768882 100644
 From 400889e7318954344fb46efa0924a0e59cce6de7 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 02:58:53 +0800
-Subject: [PATCH 09/44] arm64: dts: qcom: lemonades: enable Adreno 650 GPU and
+Subject: [PATCH 09/48] arm64: dts: qcom: lemonades: enable Adreno 650 GPU and
  a650 zap firmware
 
 ---
@@ -3808,7 +3808,7 @@ index 3a72510b5..d01d80c41 100644
 From 962e1c78bef8dc8e4e44f04db002c735edb077f7 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:20:47 +0800
-Subject: [PATCH 10/44] arm64: dts: qcom: lemonades: document 9R-signed a650
+Subject: [PATCH 10/48] arm64: dts: qcom: lemonades: document 9R-signed a650
  zap provenance
 
 ---
@@ -3845,7 +3845,7 @@ index d01d80c41..d4a35806f 100644
 From 2e32898915dc02a4f8bfe24fd911044bea8b63f8 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:20:47 +0800
-Subject: [PATCH 11/44] arm64: configs: lemonades: enable QCOM OSM L3
+Subject: [PATCH 11/48] arm64: configs: lemonades: enable QCOM OSM L3
  interconnect
 
 The OSM L3 driver was =m and not loaded; the 18590000.interconnect consumer was missing, so qcom-cpufreq-hw stayed deferred forever (Failed to find icc paths). Build it in to enable CPU DVFS and clear that deferred probe.
@@ -3870,7 +3870,7 @@ index 7141e5576..e9753f600 100644
 From fa5ca531ffbba5a6becf9e4d3ef97d8b05abc646 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:20:48 +0800
-Subject: [PATCH 12/44] Bluetooth: hci_qca: demote benign late IBS wake-ack to
+Subject: [PATCH 12/48] Bluetooth: hci_qca: demote benign late IBS wake-ack to
  debug
 
 The QCA6390 occasionally emits a stale HCI_IBS_WAKE_ACK after reaching TX_ASLEEP. It is harmless (BT scans/connects work), but BT_ERR at each boot looks like a failure. Keep the state and real wake timeout errors intact; only this late-ACK case is BT_DBG.
@@ -3902,7 +3902,7 @@ index fda05b040..67ee58ff4 100644
 From 3a346ecf696e4e32fc908f4e5324780772587f27 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:24:28 +0800
-Subject: [PATCH 13/44] arm64: dts: qcom: lemonades: add SM8250-AC 3.1872GHz
+Subject: [PATCH 13/48] arm64: dts: qcom: lemonades: add SM8250-AC 3.1872GHz
  Prime OPP
 
 The hardware LUT on this SD870/SM8250-AC reports 3187200 kHz, but upstream sm8250.dtsi stops at cpu7_opp21/3.0912GHz, so qcom-cpufreq-hw logs Voltage update failed and marks the top OPP invalid. Add cpu7_opp22 with the same 8368000/51609600 peak-bandwidth tuple used by the other SM8250-AC K40S and Y700 trees.
@@ -3939,7 +3939,7 @@ index d4a35806f..2bf64eef7 100644
 From 8ef553fbd2d7136a74f513b4dca8f15135a15169 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:45:33 +0800
-Subject: [PATCH 14/44] fix: avoid bootloader logo corruption and DSI clock
+Subject: [PATCH 14/48] fix: avoid bootloader logo corruption and DSI clock
  warnings (K40S-proven display fixes)
 
 Adapt K40S final display fixes to 9R: in dispcc-sm8250 probe, before any PLL writes assert the panel reset through TLMM SOUTH tile GPIO75 (of_iomap index 1, 0x4b004, out_bit 1; pinctrl-sm8250 table), because the bootloader logo is still scanning. Do not parent-enable an unprepared orphan in clk_core_reparent_orphans_nolock (eliminates DSI PLL lock WARN stack). Use fresh zeroed MSM_BO_SCANOUT|MSM_BO_WC fbdev GEM, not stale MSM_BO_STOLEN memory. K40S values are not copied: only behavior; reset pin is 9R GPIO75.
@@ -4085,7 +4085,7 @@ index dd6d6c507..b2d7f48b2 100644
 From acf4d7083646b037422bb3bc62ebe6b56ae9c04e Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:52:16 +0800
-Subject: [PATCH 15/44] arm64: configs: lemonades: build FUSE in (=y)
+Subject: [PATCH 15/48] arm64: configs: lemonades: build FUSE in (=y)
 
 FUSE was =m but the no-modules bring-up kernel has no modules installed, so /dev/fuse and the document portal failed (no file picker/portal documents). Build CONFIG_FUSE_FS=y so xdg-document-portal can mount its FUSE portal.
 ---
@@ -4109,7 +4109,7 @@ index e9753f600..f3f5f2ea1 100644
 From de181606e702c8259c6e25d46d63b2ab81d94067 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 04:00:47 +0800
-Subject: [PATCH 16/44] fix: align safe 605 hardware parameters and panel mode
+Subject: [PATCH 16/48] fix: align safe 605 hardware parameters and panel mode
  selector (remediation stage 1)
 
 Apply Stage 1 evidence-backed 605 alignment: MP2650 current clamp (no invented 500mA floor or 3A fallback; CHG_EN inhibited for unknown/<500mA contract), drop PCIe vddpe-3v3 L11 consumption, source PDO 5V/1.5A + SUSPEND, op-sink 15W, BT_EN drive2/pull-down, UART6 official pinctrl, I2C5 400kHz, touch reset output-low, panel connector assignment + NULL crtc guard, Landlock=y for localsearch, stale comments. Kernel boot fixes earlier v42/v43 stay.
@@ -6243,7 +6243,7 @@ index 8d908afc5..5c9766b18 100644
 From e11b44d4dc07d0500dda19dc68be424bbb9ce28c Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 04:06:19 +0800
-Subject: [PATCH 17/44] fix: use stock 120Hz panel timing and normal backlight
+Subject: [PATCH 17/48] fix: use stock 120Hz panel timing and normal backlight
  range (remediation stage 2)
 
 Per exact 605: 120Hz vfront 4/vsync 2404/2408/vtotal 2416/clock 342105 kHz; normal backlight max 2047 (default 360); trailing 53 20 + 110ms only in 60Hz branch; log computed vrefresh to prove connector assignment. Connector fix from stage 1 lets on() choose the 120Hz 0x60 0x10 command.
@@ -6329,7 +6329,7 @@ index 0afa2b04c..807d34f65 100644
 From 037134e1c30a28f18d6c21c64a13bda252d67e95 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 04:11:21 +0800
-Subject: [PATCH 18/44] fix: align panel power rails/sequence and USB3 QMP L18
+Subject: [PATCH 18/48] fix: align panel power rails/sequence and USB3 QMP L18
  to official 605 (remediation stage 3)
 
 Panel: add PM8150A L2C vout 1.28V, add vout-supply, and enable supplies one by one at official voltages/order vddio 1.8V -> vout 1.28V -> vdd 3.104-3.304V (regulator_bulk_enable is async). USB3 QMP: set L18 fixed 912mV and correct the swapped vdda-phy=L18, vdda-pll=L9 mapping per 605. Panel prepare/unprepare remains reversible/reference-counted.
@@ -8444,7 +8444,7 @@ index 807d34f65..51296064b 100644
 From 45fe7f037837316a14290e494bf52b4144c9b570 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:11:35 +0800
-Subject: [PATCH 19/44] fix: adopt Y700 safe warning/config experience,
+Subject: [PATCH 19/48] fix: adopt Y700 safe warning/config experience,
  optional pcie vddpe, and aligned Image wrapper
 
 Adopt per-file warning demotions from Y700 b8f9d98c2: UFS ICE warn->info, optional vdd-hba info->dbg, PSCI DENIED/NOT_SUPPORTED info->debug, bq27 data-memory warn->dbg. PCIe qcom: vddpe-3v3 optional via devm_regulator_get_optional (NULL absent, no dummy warning). Config from Y700 P0: RTC_DRV_PM8XXX, UCLAMP_TASK/GROUP, HIDRAW/UHID/INPUT_UINPUT, BT_LE/RFCOMM/RFCOMM_TTY/BNEP/HIDP =y. Add Y700-proven wrap_image.py: 0x180000 AArch64 trampoline to put real _text at 0xa0200000. Next boot also removes clk_ignore_unused pd_ignore_unused (consumer cleanup now).
@@ -8923,7 +8923,7 @@ index 169dbc1a7..cca1de616 100644
 From d20fb0096b854622f179e612ce3926cf47de388c Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:28:39 +0800
-Subject: [PATCH 20/44] revert: drop unsafe optional vddpe change (NULL
+Subject: [PATCH 20/48] revert: drop unsafe optional vddpe change (NULL
  regulator_enable crash)
 
 devm_regulator_get_optional returning NULL was stored in bulk_data; regulator_bulk_enable calls regulator_enable(NULL) which dereferences rdev and crashes. Restore the safe bulk request (dummy warning returns) for recovery. Keep Y700 per-file warning demotions, P0 config and wrapped aligned Image.
@@ -9000,7 +9000,7 @@ index bbfb6e937..13c172bf4 100644
 From 81d461d10c1af2445dc79ff6ebbfd623f64e1e3f Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:43:16 +0800
-Subject: [PATCH 21/44] fix: optional vddpe supply without NULL bulk enable
+Subject: [PATCH 21/48] fix: optional vddpe supply without NULL bulk enable
  (safe retry)
 
 Use normal bulk get for vdda and devm_regulator_get_optional for vddpe-3v3; bulk enable/disable count is derived from present consumers so a missing vddpe is skipped (requires no regulator_enable(NULL)). Suppresses the dummy-regulator warning for a valid 605 DT lacking vddpe.
@@ -9170,7 +9170,7 @@ index 13c172bf4..c913a9ecb 100644
 From 58637f29631ac81620d4c2d43c4915a7753e9c49 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:51:01 +0800
-Subject: [PATCH 22/44] fix: pin QCA6390 WiFi MAC to factory mail from DT
+Subject: [PATCH 22/48] fix: pin QCA6390 WiFi MAC to factory mail from DT
  local-mac-address
 
 Firmware WMI ready event gave a different 00:03:7F:12:xx:xx each boot (4C4C/7272/5959) and NM cloned-mac-address only changed the netdev address, causing WPA CONN_FAILED. Add standard local-mac-address [00 03 7f 12 6c 6c] to wifi@0; ath11k_mac_register reads it via device_get_mac_address and uses ar->mac_addr in WMI vdev-up. Value is the documented factory WiFi MAC (BT local-bd-address is its locally-administered form).
@@ -11243,7 +11243,7 @@ index 81c569868..60e1e2953 100644
 From 6f9e05cb55a9c3d17d57f60c3cfbc45c6e3765db Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 08:19:19 +0800
-Subject: [PATCH 23/44] fix: align remaining exact-605 USB2/3 and PCIe PHY
+Subject: [PATCH 23/48] fix: align remaining exact-605 USB2/3 and PCIe PHY
  tuning
 
 Use the exact LE2100 14.0.0.605 values for the USB2 HS PHY param-override fields via the mainline typed properties, the DWC3 HIRD threshold/tx-fifo-resize/LPM-erratum/sysdev flags, and the SM8250 USB3-DP and PCIe Gen3x1 QMP init tables. Add the 605 ramoops devinfo-size and finish stale DTS comments. Verified the 144 USB3 and 96 PCIe PHY writes against the stock qmp/phy sequences.
@@ -11465,7 +11465,7 @@ index 17c53ae62..6e6171741 100644
 From 525c71a93fbbfe5aee8a54c5ae044c65e6837ef1 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 08:57:15 +0800
-Subject: [PATCH 24/44] arm64: dts: qcom: lemonades: complete R10 parent
+Subject: [PATCH 24/48] arm64: dts: qcom: lemonades: complete R10 parent
  supplies
 
 Adopt the four community-consensus LDO parent groups absent from the 605 DTS: vdd-l2-l10=BOB, vdd-l1-l8=S4A, vdd-l2-l3=S8C, vdd-l7-l11=BOB. Also raise vreg_bob minimum to the exact-605 qcom,init-voltage 3312000 uV so L2A 3072 mV and L11C 3104 mV keep headroom; no other voltage/current value changes.
@@ -11541,7 +11541,7 @@ index 49e224ffc..98280eb01 100644
 From af2693ca2ea2f3b956602d91af4621fb44d6f748 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 09:11:58 +0800
-Subject: [PATCH 25/44] drm: panel-samsung-amb655x: retain initialized power
+Subject: [PATCH 25/48] drm: panel-samsung-amb655x: retain initialized power
  rails across unprepare
 
 Port the Y700 r5 s2idle resume method (patch 0064): after the first successful prepare keep the already-correct vddio/vout/vdd rails enabled across unprepare, and on resume only repeat reset + panel init. The exact-605 power-up order and voltages are unchanged; this prevents suspend-time rail disable/re-enable failures. No voltage/current values are changed.
@@ -11639,7 +11639,7 @@ index 51296064b..5263862d2 100644
 From 394e45a01f1a348a22eec00bc639607392229387 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 09:11:59 +0800
-Subject: [PATCH 26/44] power: supply: mp2650: skip charger policy I/O while
+Subject: [PATCH 26/48] power: supply: mp2650: skip charger policy I/O while
  suspended
 
 Port the suspend-safety idea of Y700 patch 0063: the periodic MP2650 policy work can run after its I2C controller is suspended. Self-rearm without touching I2C while pm_suspend_target_state != PM_SUSPEND_ON. No charging policy or register values change.
@@ -11685,7 +11685,7 @@ index 5c9766b18..412451f39 100644
 From c1606a8692a6fb66155078a46b12ffe3be18ad68 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 09:42:39 +0800
-Subject: [PATCH 27/44] arm64: dts: qcom: lemonades: drop sysdev_is_parent from
+Subject: [PATCH 27/48] arm64: dts: qcom: lemonades: drop sysdev_is_parent from
  DWC3
 
 Mainline puts iommus = <&apps_smmu 0x0 0x0> on the child dwc3 node; its qcom wrapper parent has no IOMMU mapping. linux,sysdev_is_parent made DWC3 allocate/map with the parent, producing arm-smmu context faults at g_serial connect and at every suspend/resume. Keep the child DMA master. All other 605 DWC3 properties remain.
@@ -11729,7 +11729,7 @@ index 98280eb01..6ff55bf62 100644
 From 2af252a6f3dd0a65a3c9a9f7366187a616e05539 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 10:00:19 +0800
-Subject: [PATCH 28/44] usb: dwc3: qcom: check HS-PHY L2 only for
+Subject: [PATCH 28/48] usb: dwc3: qcom: check HS-PHY L2 only for
  wakeup-capable host
 
 Adopt the fix proposed upstream by Fabricio Akio (2026-09-28, message-id 20260928-dwc3-qcom-l2-check-v1-1-43c5c6e97922@gmail.com, reviewed/acked in thread). In peripheral mode dwc3_gadget_suspend disconnects and powers the PHY off before the glue suspends, so the link never enters L2; the unconditional check logged HS-PHY not in L2 on every 9R s2idle. Only a host with wakeup enabled relies on L2 retention. Restrict the check to that case in both dwc3-qcom and dwc3-qcom-legacy; no clock/regulator/sequence change. 9R binds the legacy glue and reproduced the false warning on every s2idle before this change.
@@ -11799,7 +11799,7 @@ index ac68b4218..e0920da28 100644
 From 597f944c2b8ef58197086fff6b4524f7790066e1 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 10:08:04 +0800
-Subject: [PATCH 29/44] drm/msm/dpu: demote inactive-CRTC no-encoder query to
+Subject: [PATCH 29/48] drm/msm/dpu: demote inactive-CRTC no-encoder query to
  debug
 
 During normal screen-off / suspend transitions Phoc disables the connector and wlroots can still query vblank/scanout position briefly. dpu_crtc_get_vblank_counter() and dpu_crtc_get_scanout_position() already return 0/false when no encoder is attached but printed DRM_ERROR, producing a spurious ERROR on the 9R when suspending from an active screen. These are query paths for an inactive CRTC, not hardware faults; use DRM_DEBUG_KMS without changing any register/clock/power operation.
@@ -11836,7 +11836,7 @@ index 42d0a529b..9cdfbd9ad 100644
 From ad765ca9dfdfdee941944a90d540b8165c8ea4fb Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 10:44:18 +0800
-Subject: [PATCH 30/44] arm64: dts: qcom: lemonades: enable USB-C DisplayPort
+Subject: [PATCH 30/48] arm64: dts: qcom: lemonades: enable USB-C DisplayPort
  alt mode
 
 Wire the stock SM8250 USB3/DP QMP combo PHY to DP: enable mdss_dp, set 4-lane HBR3-capable link frequencies, register the QMP mode switch and add the stock FSA4480@42 SBU/AUX switch on i2c15. Add the DisplayPort altmode object to the PM8150B TCPM connector and SBU port; use the standard 0x1c46 DP VDO and leave no board-specific data-lanes mapping (defaults). Build TYPEC_DP_ALTMODE and TYPEC_MUX_FSA4480 built-in.
@@ -14453,7 +14453,7 @@ index aa77b6804..8e54e16a9 100644
 From a41c73733a82106b07c4b07e0a403354d3cab06a Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 22:35:10 +0800
-Subject: [PATCH 31/44] sound: add SM8250 OnePlus 9R audio bring-up
+Subject: [PATCH 31/48] sound: add SM8250 OnePlus 9R audio bring-up
 
 Integrate the v57 LPASS/QDSP6, SoundWire WCD938x and TFA987x audio work into the 9R tree. This is the audio code that was already built into the v110/v116 test Images but had remained uncommitted. It is not a new hardware parameter change; source-only snapshot before the v116 baseline.
 ---
@@ -15530,7 +15530,7 @@ index 3137c091b..413c3abce 100644
 From 49677864801e4e7e699d35030a36167ba2c91a93 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 22:35:15 +0800
-Subject: [PATCH 32/44] arm64: dts: qcom: lemonades: add v116 DP 4K60 and
+Subject: [PATCH 32/48] arm64: dts: qcom: lemonades: add v116 DP 4K60 and
  PD/charger baseline
 
 Include the v104-v110 USB-C DP Alt Mode work, v111 MP2650 power-sink gating and v116 non-PD normal-temp limits. PD sink advertises 5V/3A and 9V/3A only: 12V/2.25A triggers PM8150B VBUS_ERROR on 9R despite the stock default-sink-caps listing it. Non-PD normal-temp uses stock 605 2A/1.1A; PD uses tcpm CURRENT_MAX up to 3A. No float-voltage write.
@@ -16181,7 +16181,7 @@ index 412451f39..5bcaa815a 100644
 From 3241bdb1a091fd2352c5bd0a09b0331703a4e6aa Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 23:21:23 +0800
-Subject: [PATCH 33/44] arm64: dts: qcom: lemonades: add selectable PD
+Subject: [PATCH 33/48] arm64: dts: qcom: lemonades: add selectable PD
  capability sets
 
 v118 showed 5V/3A (15W) is stable with the ViewSonic 4K60 DP output and
@@ -16302,7 +16302,7 @@ index e3c1ac09a..0f9f97630 100644
 From 809e14fd29c8a2189d0802d88f7ddfe12b38bdd1 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 23:29:07 +0800
-Subject: [PATCH 34/44] usb: typec: tcpm: select sink PDOs by DisplayPort Alt
+Subject: [PATCH 34/48] usb: typec: tcpm: select sink PDOs by DisplayPort Alt
  Mode
 
 On the OnePlus 9R, 9V/3A (27W) is unstable with 4K60 DP plus the
@@ -16559,7 +16559,7 @@ index ef1541084..da6e9ec51 100644
 From d859fe6bc227d1848ed37da073ac78700fda76ba Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Fri, 25 Dec 2026 01:07:59 +0800
-Subject: [PATCH 35/44] sound: fix OnePlus 9R TFA9874 speaker path and force
+Subject: [PATCH 35/48] sound: fix OnePlus 9R TFA9874 speaker path and force
  Q6ASM S16 frontend
 
 The previous custom TFA987x driver used a wrong register map and its TDM
@@ -18017,7 +18017,7 @@ index 11d54e1e5..d0982bac9 100644
 From 2656d271cc2bae9d5abeca0d3ae3f3eeea097e00 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Fri, 25 Dec 2026 01:38:59 +0800
-Subject: [PATCH 36/44] sound: route OnePlus 9R DMIC supplies and fix VA
+Subject: [PATCH 36/48] sound: route OnePlus 9R DMIC supplies and fix VA
  capture channels
 
 Microphone capture returned only a short start transient followed by zeros
@@ -18107,7 +18107,7 @@ index d0982bac9..7ff8be172 100644
 From 532714135a58d2636a9cf9e0f16f5011ea88d43c Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Fri, 25 Dec 2026 05:56:15 +0800
-Subject: [PATCH 37/44] audio: drop S16-only Q6ASM workaround before 24-bit
+Subject: [PATCH 37/48] audio: drop S16-only Q6ASM workaround before 24-bit
  V4/V5 backport
 
 The S16-only DAI formats were a workaround for S24_LE being decoded 48 dB
@@ -18185,7 +18185,7 @@ index d4ac2bedd..2866fcf00 100644
 From ac0317b6b47b1830b6b2d7f8feee44d5c11098b1 Mon Sep 17 00:00:00 2001
 From: Srinivas Kandagatla <srinivas.kandagatla@oss.qualcomm.com>
 Date: Thu, 26 Nov 2026 11:57:37 +0000
-Subject: [PATCH 38/44] ASoC: qcom: q6asm: fix 24-bit PCM level via media
+Subject: [PATCH 38/48] ASoC: qcom: q6asm: fix 24-bit PCM level via media
  format V4/V5
 
 q6asm uses ASM_MEDIA_FMT_MULTI_CHANNEL_PCM_V2 for every LINEAR_PCM
@@ -18616,7 +18616,7 @@ index 6fafda5bd..2d969dbff 100644
 From 676e0c8e323134c9b5c08ea81b57dc0fcf36ef65 Mon Sep 17 00:00:00 2001
 From: Srinivas Kandagatla <srinivas.kandagatla@oss.qualcomm.com>
 Date: Thu, 26 Nov 2026 11:57:38 +0000
-Subject: [PATCH 39/44] ASoC: qcom: q6dsp: add S24_LE and S32_LE to MI2S
+Subject: [PATCH 39/48] ASoC: qcom: q6dsp: add S24_LE and S32_LE to MI2S
  playback DAIs
 
 The DSP supports 24 and 32-bit samples on the MI2S ports. However, the
@@ -18722,7 +18722,7 @@ index d076c99f1..6ff972ca0 100644
 From 9b42907228ec7cd97c8c19d9be7ba71c0c810150 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Fri, 25 Dec 2026 05:56:29 +0800
-Subject: [PATCH 40/44] audio: use S24_LE CDC DMA BE when Q6ASM capture
+Subject: [PATCH 40/48] audio: use S24_LE CDC DMA BE when Q6ASM capture
  negotiates S24_3LE
 
 ---
@@ -18757,7 +18757,7 @@ index 7ff8be172..9c28544ef 100644
 From 8c63ea7213a9c497ec2ee6b0cc7b2a3c1a16857e Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Fri, 25 Dec 2026 06:11:05 +0800
-Subject: [PATCH 41/44] audio: prefer S24_3LE on Q6ASM playback FE (omit S32_LE
+Subject: [PATCH 41/48] audio: prefer S24_3LE on Q6ASM playback FE (omit S32_LE
  from DAI)
 
 ---
@@ -18797,7 +18797,7 @@ index 5ad5f50ae..43e1672b2 100644
 From bd3d3ba740b8b6c6039ecb0197e16100fcf1ac32 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Fri, 25 Dec 2026 06:37:49 +0800
-Subject: [PATCH 42/44] arm64: configs: lemonades: refresh comments and drop
+Subject: [PATCH 42/48] arm64: configs: lemonades: refresh comments and drop
  duplicate RPROC symbol
 
 ---
@@ -18883,7 +18883,7 @@ index fefedc40e..c9d18b199 100644
 From 9903669b090e9bb24e9e8ed600b30909e3e95812 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Fri, 25 Dec 2026 09:50:22 +0800
-Subject: [PATCH 43/44] arm64: dts: lemonades: enable SLPI and FastRPC CMA;
+Subject: [PATCH 43/48] arm64: dts: lemonades: enable SLPI and FastRPC CMA;
  fastrpc: revert client-id changes
 
 Enable the sm8250 SLPI remoteproc and add an 8 MiB shared-dma-pool fastrpc_mem for SDSP/CDSP, taken from the same-model lemonades-linux reference (0011/0012). Revert the client_id additions in fastrpc so the SLPI userland protocol works with hexagonrpcd 0.5.0. Required for #10-#12 sensor bring-up.
@@ -19176,7 +19176,7 @@ index 439bd7e26..07988e4e7 100644
 From 5bf53714d49f487a806930f8fb4bf8f1d79d8043 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Fri, 25 Dec 2026 11:00:07 +0800
-Subject: [PATCH 44/44] arm64: dts: lemonades: enable Venus video codec at boot
+Subject: [PATCH 44/48] arm64: dts: lemonades: enable Venus video codec at boot
  for Iris
 
 Enable &venus at boot with firmware-name qcom/sm8250/venus.mbn. The firmware must be generated from the 9R modem partition venus.mdt+bNN using pil-squasher; manual concatenation was malformed and caused qcom_scm_pas_init_image -22. With proper pil-squasher venus.mbn (1,978,164 B, sha d39cc6a0...) Iris probes and H.264 v4l2h264dec decode succeeds.
@@ -19197,6 +19197,815 @@ index c0884de2e..7327f3244 100644
 +	firmware-name = "qcom/sm8250/venus.mbn";
 +	status = "okay";
 +};
+-- 
+2.43.0
+
+
+From ff66ca08c4325978a4482e1bea04da4306ae1c63 Mon Sep 17 00:00:00 2001
+From: River Zhou <riverzhou2000@163.com>
+Date: Fri, 25 Dec 2026 14:10:45 +0800
+Subject: [PATCH 45/48] dt-bindings: soc: qcom: add OnePlus sensor-devinfo
+
+Document the device-tree node that describes the fitted sensor chips
+to the OnePlus sensor DSP.  The node is consumed by the
+oneplus-sensor-devinfo driver to populate SMEM item 130.
+
+Signed-off-by: River Zhou <riverzhou2000@163.com>
+---
+ .../soc/qcom/oneplus,sensor-devinfo.yaml      | 109 ++++++++++++++++++
+ 1 file changed, 109 insertions(+)
+ create mode 100644 Documentation/devicetree/bindings/soc/qcom/oneplus,sensor-devinfo.yaml
+
+diff --git a/Documentation/devicetree/bindings/soc/qcom/oneplus,sensor-devinfo.yaml b/Documentation/devicetree/bindings/soc/qcom/oneplus,sensor-devinfo.yaml
+new file mode 100644
+index 000000000..495d9ba2a
+--- /dev/null
++++ b/Documentation/devicetree/bindings/soc/qcom/oneplus,sensor-devinfo.yaml
+@@ -0,0 +1,109 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/soc/qcom/oneplus,sensor-devinfo.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: OnePlus sensor device info
++
++maintainers:
++  - Timo <1788603+darknagel@users.noreply.github.com>
++
++description:
++  The sensor DSP (SLPI) firmware of OnePlus devices reads which sensor chips
++  are fitted, how they are oriented and some tuning parameters from SMEM item
++  130, which the operating system fills. The child nodes describe the physical
++  and virtual sensors with the properties of the vendor device tree.
++
++properties:
++  compatible:
++    const: oneplus,sensor-devinfo
++
++  oneplus,sources-per-sensor:
++    $ref: /schemas/types.yaml#/definitions/uint32
++    enum: [2, 3]
++    description:
++      Number of alternative chips per sensor type when the kernel creates
++      SMEM item 130. Older firmware reads 2, newer firmware 3. An item that
++      the bootloader created keeps its own layout. Defaults to 3.
++
++patternProperties:
++  "^(gsensor|msensor|lsensor|lrsensor|psensor|ssensor|sdsensor|cctsensor|cctrsensor)-[0-9]$":
++    type: object
++    description:
++      A physical sensor. Properties other than the ones listed are vendor
++      tuning parameters that are passed to the firmware unchanged.
++
++    properties:
++      sensor-type:
++        $ref: /schemas/types.yaml#/definitions/uint32
++        maximum: 10
++        description:
++          0 accelerometer, 1 gyroscope, 2 magnetometer, 3 light, 4 proximity,
++          5 SAR, 6 CCT, 7 rear CCT, 8 barometer, 9 second SAR, 10 rear light
++
++      sensor-index:
++        $ref: /schemas/types.yaml#/definitions/uint32
++        maximum: 2
++        description: Index of the alternative chip for this sensor type
++
++      sensor-name:
++        $ref: /schemas/types.yaml#/definitions/uint32
++        description: Vendor ID of the chip, specific to the sensor type
++
++      sensor-direction:
++        $ref: /schemas/types.yaml#/definitions/uint32
++        description: Mounting orientation of the chip
++
++      bus-number:
++        $ref: /schemas/types.yaml#/definitions/uint32
++
++      irq-number:
++        $ref: /schemas/types.yaml#/definitions/uint32
++
++    required:
++      - sensor-type
++      - sensor-index
++
++    additionalProperties: true
++
++  "^(pickup_detect|lux_aod|fp_display|free_fall|mag_fusion|oplus_measurement)$":
++    type: object
++    description: A virtual sensor implemented in the firmware
++
++    properties:
++      sensor-type:
++        $ref: /schemas/types.yaml#/definitions/uint32
++        maximum: 7
++
++      is-virtual-sensor:
++        type: boolean
++
++    required:
++      - sensor-type
++      - is-virtual-sensor
++
++    additionalProperties: true
++
++required:
++  - compatible
++
++additionalProperties: false
++
++examples:
++  - |
++    sensor-devinfo {
++        compatible = "oneplus,sensor-devinfo";
++
++        gsensor-0 {
++            sensor-type = <0>;
++            sensor-index = <0>;
++            sensor-name = <0x01>;
++            sensor-direction = <5>;
++        };
++
++        free_fall {
++            sensor-type = <4>;
++            is-virtual-sensor;
++        };
++    };
+-- 
+2.43.0
+
+
+From 06b39a5b527d2adf6c947a848bd2af5c9e5541e1 Mon Sep 17 00:00:00 2001
+From: River Zhou <riverzhou2000@163.com>
+Date: Fri, 25 Dec 2026 14:10:46 +0800
+Subject: [PATCH 46/48] soc: qcom: add OnePlus sensor-devinfo driver
+
+Ported from the OnePlus 8 Pro mainline work.  It fills the SMEM sensor
+list for the SLPI sensor DSP from the board sensor-devinfo node,
+including the legacy 4684-byte layout and the item-size-selected
+2/3-chip layouts.  This is required for the SLPI to expose the physical
+sensors to userspace.
+
+Signed-off-by: River Zhou <riverzhou2000@163.com>
+---
+ drivers/soc/qcom/Kconfig                  |  12 +
+ drivers/soc/qcom/Makefile                 |   1 +
+ drivers/soc/qcom/oneplus-sensor-devinfo.c | 404 ++++++++++++++++++++++
+ 3 files changed, 417 insertions(+)
+ create mode 100644 drivers/soc/qcom/oneplus-sensor-devinfo.c
+
+diff --git a/drivers/soc/qcom/Kconfig b/drivers/soc/qcom/Kconfig
+index 2b524154d..5e9137bd7 100644
+--- a/drivers/soc/qcom/Kconfig
++++ b/drivers/soc/qcom/Kconfig
+@@ -77,6 +77,18 @@ config QCOM_OCMEM
+ 	  requirements. This is typically used by the GPU, camera/video, and
+ 	  audio components on some Snapdragon SoCs.
+ 
++config QCOM_ONEPLUS_SENSOR_DEVINFO
++	tristate "OnePlus sensor device info"
++	depends on QCOM_SMEM
++	depends on ARCH_QCOM || COMPILE_TEST
++	help
++	  Fill the SMEM item that describes the fitted sensor chips for the
++	  sensor DSP of OnePlus devices from the device tree. The DSP firmware
++	  needs it to bring up sensors like the accelerometer. It must be
++	  filled before the sensor DSP is started.
++
++	  Say Y here if you have a OnePlus device with a Qualcomm SoC.
++
+ config QCOM_PD_MAPPER
+ 	tristate "Qualcomm Protection Domain Mapper"
+ 	select QCOM_QMI_HELPERS
+diff --git a/drivers/soc/qcom/Makefile b/drivers/soc/qcom/Makefile
+index 798643be3..839230e14 100644
+--- a/drivers/soc/qcom/Makefile
++++ b/drivers/soc/qcom/Makefile
+@@ -41,3 +41,4 @@ qcom_ice-objs			+= ice.o
+ obj-$(CONFIG_QCOM_INLINE_CRYPTO_ENGINE)	+= qcom_ice.o
+ obj-$(CONFIG_QCOM_PBS) +=	qcom-pbs.o
+ obj-$(CONFIG_QCOM_UBWC_CONFIG) += ubwc_config.o
++obj-$(CONFIG_QCOM_ONEPLUS_SENSOR_DEVINFO) += oneplus-sensor-devinfo.o
+diff --git a/drivers/soc/qcom/oneplus-sensor-devinfo.c b/drivers/soc/qcom/oneplus-sensor-devinfo.c
+new file mode 100644
+index 000000000..e72a85273
+--- /dev/null
++++ b/drivers/soc/qcom/oneplus-sensor-devinfo.c
+@@ -0,0 +1,404 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * OnePlus sensor device info
++ *
++ * The sensor DSP (SLPI) firmware of OnePlus devices reads which sensor chips
++ * are fitted, how they are oriented and some tuning parameters from SMEM item
++ * 130. The bootloader allocates the item and the kernel has to fill it from
++ * the device tree, otherwise the firmware does not bring up sensors like the
++ * accelerometer and the magnetometer.
++ *
++ * The device tree properties and the layout of the item follow the downstream
++ * oplus,sensor-devinfo driver, Copyright (C) 2018-2020 Oplus.
++ */
++
++#include <linux/err.h>
++#include <linux/kernel.h>
++#include <linux/module.h>
++#include <linux/of.h>
++#include <linux/platform_device.h>
++#include <linux/soc/qcom/smem.h>
++#include <linux/string.h>
++
++#define SMEM_SENSOR		130
++
++#define REG_NUM			10
++#define PARAMETER_NUM		25
++#define FEATURE_NUM		10
++#define ALGO_PARAMETER_NUM	15
++#define ALGO_FEATURE_NUM	5
++#define SENSORS_NUM		11
++#define SENSOR_ALGO_NUM		8
++#define SENSOR_ALGO_NUM_LEGACY	7
++#define SAR_MAX_CH_NUM		5
++#define DEFAULT_CONFIG		0xff
++
++struct sensor_feature {
++	s32 reg[REG_NUM];
++	s32 parameter[PARAMETER_NUM];
++	s32 feature[FEATURE_NUM];
++};
++
++struct sensor_hw {
++	u8 sensor_name;
++	u8 bus_number;
++	u8 direction;
++	u8 irq_number;
++	struct sensor_feature feature;
++};
++
++struct sensor_algorithm {
++	s32 sensor_id;
++	s32 parameter[ALGO_PARAMETER_NUM];
++	s32 feature[ALGO_FEATURE_NUM];
++};
++
++/*
++ * The item contains a magic number, one vector per sensor type with the
++ * hardware of each source and one entry per virtual sensor. Older firmware
++ * uses 2 sources per sensor, newer firmware 3. The older two-source layout
++ * can also omit the last virtual sensor (OPLUS_MEASUREMENT).
++ */
++struct oneplus_sensor_devinfo {
++	void *info;
++	unsigned int n_sources;
++	unsigned int n_algorithms;
++};
++
++static size_t vector_size(unsigned int n_sources)
++{
++	return sizeof(s32) + n_sources * sizeof(struct sensor_hw);
++}
++
++static size_t info_size(unsigned int n_sources, unsigned int n_algorithms)
++{
++	return sizeof(s32) + SENSORS_NUM * vector_size(n_sources)
++	     + n_algorithms * sizeof(struct sensor_algorithm);
++}
++
++static struct sensor_hw *get_hw(struct oneplus_sensor_devinfo *di,
++				unsigned int type, unsigned int index)
++{
++	char *vec = (char *)di->info + sizeof(s32) + type * vector_size(di->n_sources);
++
++	*(s32 *)vec = type;
++
++	return (struct sensor_hw *)(vec + sizeof(s32)) + index;
++}
++
++static struct sensor_algorithm *get_algo(struct oneplus_sensor_devinfo *di,
++					 unsigned int type)
++{
++	struct sensor_algorithm *algos;
++
++	algos = (void *)((char *)di->info + sizeof(s32)
++			 + SENSORS_NUM * vector_size(di->n_sources));
++	algos[type].sensor_id = type;
++
++	return &algos[type];
++}
++
++static void read_s32(struct device_node *np, const char *name, s32 *val)
++{
++	u32 tmp;
++
++	if (!of_property_read_u32(np, name, &tmp))
++		*val = tmp;
++}
++
++static void read_s32_list(struct device_node *np, const char *const *names,
++			  unsigned int n_names, s32 *vals)
++{
++	unsigned int i;
++
++	for (i = 0; i < n_names; i++)
++		read_s32(np, names[i], &vals[i]);
++}
++
++/* Read "parameter-number" values of the property into the array */
++static int read_counted_array(struct device_node *np, const char *name,
++			      s32 *vals, unsigned int max)
++{
++	u32 n;
++
++	if (of_property_read_u32(np, "parameter-number", &n) || !n || n >= max)
++		return 0;
++
++	if (of_property_read_u32_array(np, name, (u32 *)vals, n))
++		return 0;
++
++	return n;
++}
++
++static u8 read_u8_default(struct device_node *np, const char *name, u8 def)
++{
++	u32 tmp;
++
++	return of_property_read_u32(np, name, &tmp) ? def : tmp;
++}
++
++static void parse_accel(struct sensor_hw *hw, struct device_node *np)
++{
++	static const char *const features[] = { "use-sois", "single-acc" };
++
++	read_s32_list(np, features, ARRAY_SIZE(features), hw->feature.feature);
++}
++
++static void parse_mag(struct sensor_hw *hw, struct device_node *np)
++{
++	/* Identity soft iron matrix unless the device tree has one */
++	hw->feature.parameter[0] = 10000;
++	hw->feature.parameter[8] = 10000;
++	hw->feature.parameter[16] = 10000;
++
++	read_counted_array(np, "soft-mag-parameter", hw->feature.parameter,
++			   PARAMETER_NUM);
++}
++
++static void parse_prox(struct sensor_hw *hw, struct device_node *np)
++{
++	static const char *const params[] = {
++		"low_step", "high_step", "low_limit", "high_limit",
++		"dirty_low_step", "dirty_high_step", "ps_dirty_limit",
++		"ps_ir_limit", "ps_adjust_min", "ps_adjust_max",
++		"sampling_count", "step_max", "step_min", "step_div",
++		"anti_shake_delta", "dynamic_cali_max", "raw2offset_radio",
++		"offset_max", "offset_range_min", "offset_range_max",
++		"force_cali_limit", "cali_jitter_limit", "cal_offset_margin",
++		"esd_gpio_use",
++	};
++	s32 close_pd = 0;
++	int n;
++
++	read_s32(np, "ps-type", &hw->feature.feature[0]);
++	read_s32(np, "ps_saturation", &hw->feature.feature[1]);
++	read_s32(np, "is_need_close_pd", &close_pd);
++	hw->feature.feature[2] = close_pd == 1;
++	read_s32(np, "ps_factory_cali_max", &hw->feature.feature[3]);
++
++	read_s32_list(np, params, ARRAY_SIZE(params), hw->feature.parameter);
++
++	n = read_counted_array(np, "sensor-reg", &hw->feature.reg[1], REG_NUM - 1);
++	hw->feature.reg[0] = n;
++}
++
++static void parse_light(struct sensor_hw *hw, struct device_node *np)
++{
++	static const char *const features[] = {
++		"als-type", "is-unit-device", "is-als-dri", "als-factor",
++		"is_als_initialed", "als_buffer_length", "normalization_value",
++		"use_lb_algo", "para-matrix", "als_ratio_type",
++	};
++	static const char *const params[] = {
++		"coef_a", "coef_b", "coef_c", "coef_d", "coef_e",
++		"coef_ratio", "gold-reset-scale", "lcd_type",
++		"linear_comp_scope", "linear_comp_intercept", "temp_lux",
++		"coef", "bal_coef", "ir_coef_stage_0", "ir_coef_stage_1",
++		"ir_coef_stage_2", "ir_coef_stage_3", "ir_coef_val_0",
++		"ir_coef_val_1", "ir_coef_val_2", "ir_coef_val_3",
++		"ir_coef_val_4", "lb-dbv-coefs-id", "light-cut",
++	};
++
++	hw->feature.feature[6] = 1057;	/* normalization_value */
++	hw->feature.parameter[6] = 1001;	/* gold-reset-scale */
++
++	read_s32_list(np, features, ARRAY_SIZE(features), hw->feature.feature);
++	read_s32_list(np, params, ARRAY_SIZE(params), hw->feature.parameter);
++}
++
++static void parse_light_rear(struct sensor_hw *hw, struct device_node *np)
++{
++	read_s32(np, "als-factor", &hw->feature.feature[0]);
++}
++
++static void parse_sar(struct sensor_hw *hw, struct device_node *np)
++{
++	static const s32 dc_offset_default[SAR_MAX_CH_NUM * 2] = {
++		0, 0, 0, 0, 0, 30000, 30000, 30000, 30000, 30000,
++	};
++	s32 dc_offset = 0;
++	u32 channels;
++	int n;
++
++	n = read_counted_array(np, "sensor-reg", hw->feature.parameter,
++			       PARAMETER_NUM);
++
++	/* The downstream driver stores the channel count after the register pairs */
++	if (!of_property_read_u32(np, "channel-num", &channels) &&
++	    channels < SAR_MAX_CH_NUM)
++		hw->feature.feature[n / 2] = channels;
++
++	read_s32(np, "is-dc-offset", &dc_offset);
++	if (dc_offset == 1) {
++		memcpy(hw->feature.reg, dc_offset_default, sizeof(dc_offset_default));
++		of_property_read_u32_array(np, "dc-offset", (u32 *)hw->feature.reg,
++					   ARRAY_SIZE(dc_offset_default));
++	}
++}
++
++static void parse_down_sar(struct sensor_hw *hw, struct device_node *np)
++{
++	read_counted_array(np, "sensor-reg", hw->feature.parameter, PARAMETER_NUM);
++}
++
++static void parse_cct(struct sensor_hw *hw, struct device_node *np, bool rear)
++{
++	static const char *const features[] = {
++		"decoupled-driver", "publish-sensors", "is-ch-dri",
++		"timer-size", "fac-cali-sensor",
++	};
++	static const char *const params[] = {
++		"para-matrix", "atime", "first-atime", "fac-cali-atime",
++		"first-again", "fac-cali-again", "fd-time", "fac-cali-fd-time",
++		"first-fd-gain", "fac-cali-fd-gain", "algo-flag",
++	};
++
++	/* Use the decoupled driver unless the device tree says otherwise */
++	hw->feature.feature[0] = 1;
++
++	read_s32_list(np, features, ARRAY_SIZE(features), hw->feature.feature);
++	read_s32_list(np, params, ARRAY_SIZE(params) - rear, hw->feature.parameter);
++}
++
++static void parse_physical(struct oneplus_sensor_devinfo *di,
++			   struct device_node *np, unsigned int type)
++{
++	struct sensor_hw *hw;
++	u32 index;
++
++	if (of_property_read_u32(np, "sensor-index", &index) ||
++	    index >= di->n_sources)
++		return;
++
++	hw = get_hw(di, type, index);
++
++	hw->sensor_name = read_u8_default(np, "sensor-name", 0);
++	hw->bus_number = read_u8_default(np, "bus-number", DEFAULT_CONFIG);
++	hw->direction = read_u8_default(np, "sensor-direction", DEFAULT_CONFIG);
++	hw->irq_number = read_u8_default(np, "irq-number", DEFAULT_CONFIG);
++
++	if (of_node_name_prefix(np, "gsensor"))
++		parse_accel(hw, np);
++	else if (of_node_name_prefix(np, "msensor"))
++		parse_mag(hw, np);
++	else if (of_node_name_prefix(np, "psensor"))
++		parse_prox(hw, np);
++	else if (of_node_name_prefix(np, "lsensor"))
++		parse_light(hw, np);
++	else if (of_node_name_prefix(np, "lrsensor"))
++		parse_light_rear(hw, np);
++	else if (of_node_name_prefix(np, "ssensor"))
++		parse_sar(hw, np);
++	else if (of_node_name_prefix(np, "sdsensor"))
++		parse_down_sar(hw, np);
++	else if (of_node_name_prefix(np, "cctsensor"))
++		parse_cct(hw, np, false);
++	else if (of_node_name_prefix(np, "cctrsensor"))
++		parse_cct(hw, np, true);
++}
++
++static void parse_virtual(struct oneplus_sensor_devinfo *di,
++			  struct device_node *np, unsigned int type)
++{
++	struct sensor_algorithm *algo = get_algo(di, type);
++
++	if (of_node_name_prefix(np, "pickup")) {
++		read_s32(np, "is-need-prox", &algo->feature[0]);
++		read_s32(np, "prox-type", &algo->parameter[0]);
++	} else if (of_node_name_prefix(np, "lux_aod")) {
++		read_s32(np, "thrd-low", &algo->parameter[0]);
++		read_s32(np, "thrd-high", &algo->parameter[1]);
++		read_s32(np, "als-type", &algo->parameter[2]);
++		read_s32(np, "fold-feature", &algo->feature[0]);
++	} else if (of_node_name_prefix(np, "fp_display")) {
++		read_s32(np, "prox-type", &algo->parameter[0]);
++	} else if (of_node_name_prefix(np, "mag_fusion")) {
++		read_s32(np, "fusion-type", &algo->feature[0]);
++		read_s32(np, "mag-type", &algo->feature[1]);
++	} else if (of_node_name_prefix(np, "oplus_measurement")) {
++		read_s32(np, "acc-range", &algo->parameter[0]);
++		read_s32(np, "gyro-range", &algo->parameter[1]);
++	}
++}
++
++static int oneplus_sensor_devinfo_probe(struct platform_device *pdev)
++{
++	struct oneplus_sensor_devinfo di;
++	struct device *dev = &pdev->dev;
++	size_t size = 0;
++	u32 type, n_sources = 0;
++	int ret;
++
++	/*
++	 * Older bootloaders create the item themselves, in the layout their
++	 * firmware reads. Otherwise create it, by default in the layout of
++	 * newer firmware. Either way the size tells the layout.
++	 */
++	if (!of_property_read_u32(dev->of_node, "oneplus,sources-per-sensor", &n_sources) &&
++	    n_sources != 2 && n_sources != 3)
++		return dev_err_probe(dev, -EINVAL,
++				     "invalid sources-per-sensor %u\n", n_sources);
++
++	di.info = qcom_smem_get(QCOM_SMEM_HOST_ANY, SMEM_SENSOR, &size);
++	if (PTR_ERR(di.info) == -ENOENT) {
++		ret = qcom_smem_alloc(QCOM_SMEM_HOST_ANY, SMEM_SENSOR,
++				      info_size(n_sources ?: 3, SENSOR_ALGO_NUM));
++		if (ret && ret != -EEXIST)
++			return dev_err_probe(dev, ret, "failed to allocate SMEM item\n");
++
++		di.info = qcom_smem_get(QCOM_SMEM_HOST_ANY, SMEM_SENSOR, &size);
++	}
++	if (IS_ERR(di.info))
++		return dev_err_probe(dev, PTR_ERR(di.info), "failed to get SMEM item\n");
++
++	di.n_algorithms = SENSOR_ALGO_NUM;
++	if (size == info_size(3, SENSOR_ALGO_NUM)) {
++		di.n_sources = 3;
++	} else if (size == info_size(2, SENSOR_ALGO_NUM)) {
++		di.n_sources = 2;
++	} else if (size == info_size(2, SENSOR_ALGO_NUM_LEGACY)) {
++		di.n_sources = 2;
++		di.n_algorithms = SENSOR_ALGO_NUM_LEGACY;
++	} else {
++		return dev_err_probe(dev, -EINVAL, "unexpected SMEM item size %zu\n", size);
++	}
++
++	memset(di.info, 0, size);
++
++	for_each_available_child_of_node_scoped(dev->of_node, np) {
++		bool is_virtual = of_property_read_bool(np, "is-virtual-sensor");
++
++		if (of_property_read_u32(np, "sensor-type", &type))
++			continue;
++
++		if (is_virtual && type < di.n_algorithms)
++			parse_virtual(&di, np, type);
++		else if (!is_virtual && type < SENSORS_NUM)
++			parse_physical(&di, np, type);
++		else
++			dev_warn(dev, "%pOFn: invalid sensor type %u\n", np, type);
++	}
++
++	dev_dbg(dev, "filled SMEM item (%u sources per sensor, %u algorithms)\n",
++		di.n_sources, di.n_algorithms);
++
++	return 0;
++}
++
++static const struct of_device_id oneplus_sensor_devinfo_of_match[] = {
++	{ .compatible = "oneplus,sensor-devinfo" },
++	{}
++};
++MODULE_DEVICE_TABLE(of, oneplus_sensor_devinfo_of_match);
++
++static struct platform_driver oneplus_sensor_devinfo_driver = {
++	.probe = oneplus_sensor_devinfo_probe,
++	.driver = {
++		.name = "oneplus-sensor-devinfo",
++		.of_match_table = oneplus_sensor_devinfo_of_match,
++	},
++};
++module_platform_driver(oneplus_sensor_devinfo_driver);
++
++MODULE_DESCRIPTION("OnePlus sensor device info for the sensor DSP");
++MODULE_LICENSE("GPL");
+-- 
+2.43.0
+
+
+From d2b3a11c753b7d869cfacf3b9c507f7e38d4d846 Mon Sep 17 00:00:00 2001
+From: River Zhou <riverzhou2000@163.com>
+Date: Fri, 25 Dec 2026 14:10:47 +0800
+Subject: [PATCH 47/48] arm64: dts: qcom: lemonades: add sensor-devinfo node
+
+Use the OnePlus 9R official 20828 oplus_sensor data in a
+oneplus,sensor-devinfo node so the SLPI gets the actual 9R sensor
+topology.  Verified live accelerometer, gyroscope and proximity via
+libssc/iio-sensor-proxy on v152.
+
+Signed-off-by: River Zhou <riverzhou2000@163.com>
+---
+ .../dts/qcom/sm8250-oneplus-lemonades.dts     | 139 ++++++++++++++++++
+ 1 file changed, 139 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+index 7327f3244..ad471398c 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
++++ b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+@@ -1632,3 +1632,142 @@ &venus {
+ 	firmware-name = "qcom/sm8250/venus.mbn";
+ 	status = "okay";
+ };
++
++/ {
++	sensor-devinfo {
++		compatible = "oneplus,sensor-devinfo";
++		als-row-coe = <116>;
++		/*enum {LSM6DSM = 0x01, BMI160 = 0x02, LSM6DS3 = 0x04, BMI260 = 0x8 };*/
++		gsensor@0 {
++			sensor-name = <0x8>;//BMI260
++			sensor-direction = <4>;
++			sensor-index = <0>;//source num
++			sensor-type = <0>;//OPLUS_ACCEL
++		};
++		gsensor@1 {
++			sensor-name = <0x20>;//ICM4X6XX
++			sensor-direction = <0>;
++			sensor-index = <1>;//source num
++			sensor-type = <0>;//OPLUS_ACCEL
++			use-sois = <0>;   //Use for TDK-sensor, <1>:S-OIS,  <0>:tele ois ic
++		};
++		/* enum {AKM0991X = 0x01, MMC5603 = 0x02};*/
++		msensor@0 {
++			sensor-name = <0x1>;//AKM0991X
++			sensor-direction = <2>;
++			sensor-index = <0>;
++			sensor-type = <2>;//OPLUS_MAG
++			parameter-number = <18>;
++			soft-mag-parameter =
++				<9809 0 173 0 97 0 294 0 10568 0
++				 561 1 761 0 131 1 10676 0>; /* e00 sign e01 sign ... */
++		};
++		msensor@1 {
++			sensor-name = <0x2>;//MMC5603
++			sensor-direction = <1>;
++			sensor-index = <1>;
++			sensor-type = <2>;//OPLUS_MAG
++			parameter-number = <18>;
++			soft-mag-parameter =
++				<9981 0 604 0 86 1 395 0 9474 0
++				 580 0 349 0 78 1 11346 0>; /* e00 sign e01 sign ... */
++		};
++		/*enum {STK3A5X=0x01,TCS3701=0x02,TCS3408=0x04};*/
++		lsensor@0 {
++			sensor-name = <0x01>;//STK33502
++			sensor-index = <0>;
++			sensor-type = <3>;//OPLUS_LIGHT
++			bus-number = <5>;
++			irq-number = <122>;
++			/* 1-normal; 2-under screen; 3-normal needed compensation */
++			als-type = <3>;
++			is-unit-device = <1>;//<1-alsps unit device;0-separate device>
++			is-als-dri = <0>;//<0-polling 1-irq>
++			als-factor = <116>;
++			is_als_initialed = <0>;
++			als_buffer_length = <10>;
++		};
++		psensor@0 {
++			sensor-name = <0x1>;//STK33502
++			sensor-index = <0>;
++			sensor-type = <4>;//OPLUS_PROXIMITY
++			bus-number = <5>;
++			irq-number = <122>;
++			ps-type = <1>;
++			ps_saturation = <2600>;
++			is_need_close_pd = <0>;
++			parameter-number = <6>;
++			sensor-reg = <0x01 0x32
++				    0x03 0x80
++				    0x05 0x4D
++				    0xDB 0x00>; /* override special reg */
++
++		};
++		/* enum {SX9324 = 0x01} */
++		ssensor@0 {
++			sensor-name = <0x1>; //SX9324
++			sensor-index = <0>;
++			sensor-type = <5>; //OPLUS_SAR
++			parameter-number = <18>;
++			sensor-reg       = <0x10 0x16
++					    0x24 0x5F
++					    0x26 0x00
++					    0x27 0x5F
++					    0x28 0x37
++					    0x29 0x1F
++					    0x2A 0x3D
++					    0x36 0x24
++					    0x37 0x24>; //override special reg
++		};
++		sdsensor@0 {
++			sensor-name = <0x1>; //SX9324
++			sensor-index = <0>;
++			sensor-type = <9>; //OPLUS_SARS
++			parameter-number = <18>;
++			sensor-reg       = <0x23 0x00
++					    0x24 0x5F
++					    0x26 0x00
++					    0x27 0x5F
++					    0x28 0x3D
++					    0x29 0x1F
++					    0x2A 0x37
++					    0x36 0x32
++					    0x37 0x24>; //override special reg
++		};
++		/* enum {tcs3408 = 0x01  stk37600 = 0x02} */
++		cctrsensor@0 {
++			decoupled-driver = <0>; //0 - tcs3408 driver; 1 - oplus_cct driver
++			sensor-name = <0x1>; //tcs3408
++			sensor-index = <0>;
++			sensor-type = <7>; //OPLUS_CCT_REAR
++			publish-sensors = <0x7>; //bit[0]-als, bit[1]-rgb, bit[2]-flicker
++			para-matrix = <4>;//0-default
++		};
++		/*
++		 * Virtual sensor IDs: pickup-detect, lux-aod, TP gesture,
++		 * FP display, free-fall, camera protect.
++		 */
++		pickup_detect {
++			sensor-type = <0>;//OPLUS_PICKUP_DETECT
++			is-virtual-sensor;
++			is-need-prox = <1>;//0 - disable; 1 - enable
++			prox-type = <0>;//prox_type: 0 - proximity; 1 - proximity_fake
++		};
++		lux_aod {
++			sensor-type = <1>; //OPLUS_LUX_AOD
++			is-virtual-sensor;
++			thrd-low = <12>;
++			thrd-high = <50>;
++			als-type = <1>; // 0 - ambient_light; 1 - wise_light
++		};
++		fp_display {
++			sensor-type = <3>;//OPLUS_FP_DISPLAY
++			is-virtual-sensor;
++			prox-type = <0>; //  0 - proximity; 1 - proximity_fake
++		};
++		free_fall {
++			sensor-type = <4>;//OPLUS_FREE_FALL
++			is-virtual-sensor;
++		};
++	};
++};
+-- 
+2.43.0
+
+
+From cd85cbf1a65b5580bdaeb169a199d30c491d4b8e Mon Sep 17 00:00:00 2001
+From: River Zhou <riverzhou2000@163.com>
+Date: Fri, 25 Dec 2026 14:10:47 +0800
+Subject: [PATCH 48/48] arm64: configs: lemonades: enable sensor-devinfo and
+ sync v152 config
+
+Enable CONFIG_QCOM_ONEPLUS_SENSOR_DEVINFO=y (verified required by v152
+sensor readings).  Drop the ineffective
+SND_SOC_QCOM_OFFLOAD_UTILS=y entry: it is a hidden symbol that is not
+selected in this configuration.  The fragment now matches the resolved
+v152 build .config exactly (158 symbols checked).
+
+Signed-off-by: River Zhou <riverzhou2000@163.com>
+---
+ arch/arm64/configs/lemonades-bringup.config | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/arch/arm64/configs/lemonades-bringup.config b/arch/arm64/configs/lemonades-bringup.config
+index c9d18b199..3102c67ca 100644
+--- a/arch/arm64/configs/lemonades-bringup.config
++++ b/arch/arm64/configs/lemonades-bringup.config
+@@ -1,4 +1,4 @@
+-# OnePlus 9R lemonades kernel configuration fragment (Linux 7.3.10, v146).
++# OnePlus 9R lemonades kernel configuration fragment (Linux 7.3.10, v152).
+ # Applied on top of upstream arm64 defconfig by
+ # scripts/wsl/build-kernel-bringup.sh.  This is the complete board bring-up
+ # delta, not a boot-only fragment: display/touch/USB/PD, charger/fuel gauge,
+@@ -204,10 +204,11 @@ CONFIG_SOUNDWIRE_QCOM=y
+ CONFIG_CLK_GFM_LPASS_SM8250=y
+ CONFIG_QCOM_APR=y
+ CONFIG_QCOM_Q6V5_PAS=y
++# OnePlus SLPI sensor list (oneplus-sensor-devinfo, verified on v152)
++CONFIG_QCOM_ONEPLUS_SENSOR_DEVINFO=y
+ CONFIG_QCOM_Q6V5_COMMON=y
+ CONFIG_RPMSG_QCOM_GLINK=y
+ CONFIG_RPMSG_QCOM_GLINK_SMEM=y
+-CONFIG_SND_SOC_QCOM_OFFLOAD_UTILS=y
+ CONFIG_QCOM_PIL_INFO=y
+ CONFIG_QCOM_SYSMON=y
+ 
 -- 
 2.43.0
 

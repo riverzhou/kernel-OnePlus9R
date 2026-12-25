@@ -1,0 +1,12 @@
+diff --git a/src/libssc-sensor-light.c b/src/libssc-sensor-light.c
+--- a/src/libssc-sensor-light.c
++++ b/src/libssc-sensor-light.c
+@@ -274,7 +274,7 @@
+ 			cancellable,
+ 			callback,
+ 			user_data,
+-			SSC_SENSOR_DATA_TYPE, "ambient_light",
++			SSC_SENSOR_DATA_TYPE, "ambient_light_rear",
+ 			NULL);
+ }
+ 

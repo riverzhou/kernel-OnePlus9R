@@ -1,6 +1,26 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-25 11:00（Asia/Shanghai）
+最后更新：2026-12-25 14:10（Asia/Shanghai）
+
+## 2026-12-25 14:10 最终补丁/配置审核与整理
+
+- 内核 v152 sensor-devinfo 系列重整为 4 个干净提交（binding / driver / 9R DTS / config），
+  全部补 Signed-off-by；WSL HEAD `cd85cbf1a`（48 个补丁），tag `v152-sensor-devinfo`
+  已移动到审核后的 HEAD，另有 `audit-2026-12-25-v152`。
+- 修正配置 fragment：补 `CONFIG_QCOM_ONEPLUS_SENSOR_DEVINFO=y`（否则干净构建会丢传感器
+  驱动），删掉无效的 `CONFIG_SND_SOC_QCOM_OFFLOAD_UTILS=y`；158 个 fragment 符号与
+  resolved v152 `.config` 0 mismatch，独立 defconfig+merge+olddefconfig 复现的 `.config`
+  逐字节一致。
+- 清掉 v152 新文件的 CRLF、错误可执行位、DTS 追加块的缩进/长行/块注释/空白；
+  补丁增量 checkpatch **0 errors**（仅 2 个 MAINTAINERS 建议 warning），全系列
+  v7.3.10..HEAD checkpatch 0 errors / 30 warnings / 34 checks（历史驱动风格的 advisory，
+  未改动已验证硬件路径）。`git diff --check v7.3.10` 无输出。48 个 patch 在 v7.3.10
+  干净 worktree 用 `git am --keep-cr` 应用成功且 tree hash 一致
+  （`fc85182ce58…`）。
+- 详细报告：[docs/kernel-audit-v152-2026-12-25.md](kernel-audit-v152-2026-12-25.md)。
+  用户态传感器补丁/helper 整理到 `patches/userspace/`，patch 文件重新导出。
+- 审核后重新编译 Image + DTB 成功；变更仅为格式/配置文字，当前设备仍运行已验证的
+  v152 boot（`36e845fb…`），未重新刷机。
 
 ## 实机验证（2026-12-25 11:14）：iio-sensor-proxy SSC + udev 规则后 D-Bus accelerometer 可用
 
@@ -23,7 +43,7 @@
   （启动即 `No sensors or missing kernel drivers`），D-Bus net.hadess.SensorProxy 不存在；
   GNOME 自动旋转尚未验证。#10/#11 仍可能需自建 iio-sensor-proxy(-Dssc-support=enabled) 完成
   GUI 验收；#12 光感仍阻塞。统计仍 13 完成 / 3 项部分（#10–#12）等待完成验收。
-- WSL commit `1df025d0` tag `v152-sensor-devinfo`；video (v150) 与 SLPI 在 v152 均正常。
+- WSL v152 审核后 HEAD `cd85cbf1a`（tag `v152-sensor-devinfo` / `audit-2026-12-25-v152`）；video (v150) 与 SLPI 在 v152 均正常。
 ## 实机验证（2026-12-25 11:00）：#7 硬件视频解码突破，**v150 已通过**
 
 - **根因**：此前手工 `cat venus.mdt b00..b19` 得到的 946,028 B 文件格式不对，

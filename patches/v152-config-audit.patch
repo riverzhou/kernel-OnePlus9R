@@ -1,0 +1,43 @@
+From cd85cbf1a65b5580bdaeb169a199d30c491d4b8e Mon Sep 17 00:00:00 2001
+From: River Zhou <riverzhou2000@163.com>
+Date: Fri, 25 Dec 2026 14:10:47 +0800
+Subject: [PATCH] arm64: configs: lemonades: enable sensor-devinfo and sync
+ v152 config
+
+Enable CONFIG_QCOM_ONEPLUS_SENSOR_DEVINFO=y (verified required by v152
+sensor readings).  Drop the ineffective
+SND_SOC_QCOM_OFFLOAD_UTILS=y entry: it is a hidden symbol that is not
+selected in this configuration.  The fragment now matches the resolved
+v152 build .config exactly (158 symbols checked).
+
+Signed-off-by: River Zhou <riverzhou2000@163.com>
+---
+ arch/arm64/configs/lemonades-bringup.config | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/arch/arm64/configs/lemonades-bringup.config b/arch/arm64/configs/lemonades-bringup.config
+index c9d18b199..3102c67ca 100644
+--- a/arch/arm64/configs/lemonades-bringup.config
++++ b/arch/arm64/configs/lemonades-bringup.config
+@@ -1,4 +1,4 @@
+-# OnePlus 9R lemonades kernel configuration fragment (Linux 7.3.10, v146).
++# OnePlus 9R lemonades kernel configuration fragment (Linux 7.3.10, v152).
+ # Applied on top of upstream arm64 defconfig by
+ # scripts/wsl/build-kernel-bringup.sh.  This is the complete board bring-up
+ # delta, not a boot-only fragment: display/touch/USB/PD, charger/fuel gauge,
+@@ -204,10 +204,11 @@ CONFIG_SOUNDWIRE_QCOM=y
+ CONFIG_CLK_GFM_LPASS_SM8250=y
+ CONFIG_QCOM_APR=y
+ CONFIG_QCOM_Q6V5_PAS=y
++# OnePlus SLPI sensor list (oneplus-sensor-devinfo, verified on v152)
++CONFIG_QCOM_ONEPLUS_SENSOR_DEVINFO=y
+ CONFIG_QCOM_Q6V5_COMMON=y
+ CONFIG_RPMSG_QCOM_GLINK=y
+ CONFIG_RPMSG_QCOM_GLINK_SMEM=y
+-CONFIG_SND_SOC_QCOM_OFFLOAD_UTILS=y
+ CONFIG_QCOM_PIL_INFO=y
+ CONFIG_QCOM_SYSMON=y
+ 
+-- 
+2.43.0
+

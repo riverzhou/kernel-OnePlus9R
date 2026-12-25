@@ -271,3 +271,11 @@
 3. 不要在未知/未经告知的情况下刷机；需要操作设备时先核对授权与回滚镜像。
 4. 若只是继续功能开发（如 hi-res、启动瞬态等），从 v147 基线建分支/提交，
    保持音频回归（直连S24_3LE/S16 + 登录PipeWire双向 + 听感）后再定新tag。
+
+## 最终整理（2026-12-25 14:10）
+
+- WSL kernel audited HEAD `cd85cbf1a` (48 patches, tags `v152-sensor-devinfo` and
+  `audit-2026-12-25-v152`); see docs/kernel-audit-v152-2026-12-25.md.
+- Config fragment now matches v152 build config exactly (158 symbols); patch series
+  `git am --keep-cr` in clean v7.3.10 worktree produces identical tree.
+- Userspace sensor patches/helpers: `patches/userspace/README.md`.

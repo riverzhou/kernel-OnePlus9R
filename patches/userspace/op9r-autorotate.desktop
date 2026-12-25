@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=OnePlus 9R autorotate
+Exec=/usr/bin/python3 /usr/local/bin/op9r-autorotate.py
+OnlyShowIn=GNOME;
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

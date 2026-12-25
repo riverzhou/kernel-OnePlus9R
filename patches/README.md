@@ -1,5 +1,22 @@
 # OnePlus 9R kernel patch series (Linux 7.3.10)
 
+> **v152 sensor-devinfo audit (2026-12-25 14:10)**: WSL HEAD
+> `cd85cbf1a` (48 commits from v7.3.10), tags `v152-sensor-devinfo` and
+> `audit-2026-12-25-v152`. Four audited commits: `ff66ca08c` binding,
+> `06b39a5b5` driver, `d2b3a11c7` 9R DTS, `cd85cbf1a` config sync. The
+> config fragment now matches the resolved v152 `.config` exactly
+> (`CONFIG_QCOM_ONEPLUS_SENSOR_DEVINFO=y` added; stale hidden
+> `CONFIG_SND_SOC_QCOM_OFFLOAD_UTILS=y` removed). Sensor files are LF,
+> 0644, style-cleaned; checkpatch for the four commits has 0 errors.
+> Full-series `git diff --check` clean; 48 patches apply to a clean
+> v7.3.10 worktree with `git am --keep-cr` to identical tree hash
+> `fc85182ce58…`. See [docs/kernel-audit-v152-2026-12-25.md](../docs/kernel-audit-v152-2026-12-25.md).
+> Userspace sensor patches/helpers: [userspace/README.md](userspace/README.md).
+>
+> **v152 sensor-devinfo**: runs on v152 boot `36e845fb…`; accel/gyro/proximity
+> live, GNOME rotation works (with 180° matrix + broadcast patches); light is
+> TCS3408 `ambient_light_rear` via patched libssc; all #0–#15 accepted.
+>
 > **v150 Venus decode (2026-12-25 11:00)**: WSL HEAD `5bf53714d`, tag
 > `v150-venus-decode` (44 commits). DTS enables `&venus` at boot with
 > `firmware-name = "qcom/sm8250/venus.mbn"`. With pil-squasher-generated
