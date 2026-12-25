@@ -174,3 +174,33 @@
 - 结论：#7 仍 **🟡 阻塞（PAS/TZ -22）**。K40S 不是已工作的解法；下一步若继续
   需查 9R TZ/hyp 对 PAS_ID=9 / image 的权限或与 K40S 不同的 TZ/固件状态，
   不能把 `venus.mbn` 已就位写成已通过。
+
+
+## 2026-12-25 10:18 追加：试 no-TZ Iris 固件启动（上游 Radxa/JGLATHE 线索）— 设备重启，已恢复
+
+- 联网找到 Radxa kernel PR #607 `media: iris: Port firmware loading without TZ/PAS
+  from venus`（Stephan Gerhold）及 JGLATHE PR #99 的 rebase 修复：有
+  `video-firmware` IOMMU 子节点时绕过 TZ/PAS，`qcom_mdt_load_no_init()` + 直接
+  写 wrapper reset/range 寄存器启动 VPU。
+- 该补丁对 9R Iris 源码只能部分 apply（9R 的 Iris 是旧版、只有 114 行
+  iris_firmware.c），我在 WSL 工作树手动移植了对应 `use_tz` / `fw` 字段、
+  `iris_fw_init/deinit`、`iris_set_hw_state_no_tz`、IOMMU map，并编译出 9R
+  `qcom-iris.ko`；构建成功（当时 WSL 树有改动，未提交）。
+- DT overlay 加 `status="okay"` 和 `video-firmware { iommus = <&apps_smmu
+  0x2102 0x0400>; }`。**0x2102 是推断值**：官方 9R `kona-vidc.dtsi` 用到
+  0x2100/0x2101/0x2103/0x2104，2102 正好空缺；没有找到 9R 的 `video-firmware`
+  IOMMU stream ID 权威来源。
+- 实际运行：替换 `/lib/modules/.../extra/qcom-iris.ko`（备份
+  `/root/qcom-iris.ko.orig`），加载 `qcom-iris` 与 336 B overlay。随后 SSH 无响应；
+  重新连接发现设备**已经重启**（boot_id `93df0436…` → `e0d9b3eb…`，uptime 归零）。
+  旧 boot 的 journal 尾部没有落到磁盘（最后只有 10:04 的日志），**没有拿到 panic
+  调用栈**，不能断言是哪个寄存器或 IOMMU SID 导致。
+- 重启后设备正常：systemd running、failed 0、SLPI running、hexagonrpcd active、
+  video-codec 仍 disabled；已恢复原 `/lib/modules/.../extra/qcom-iris.ko`（SHA
+  `dfbcd971…`）与原 191 B overlay，卸载/无 venus/iris/venus_overlay 模块；WSL 树已
+  `git checkout` 回 `9903669b0` clean。失败移植 diff 仅留在 ignored
+  `artifacts/venus-test/iris-no-tz-9r-attempt.patch` 与 `iris-no-tz-radxa607.patch`。
+- 结论：no-TZ 路径理论上是绕过 `qcom_scm_pas_init_image -22` 的方向，但这次使用
+  **推断的 IOMMU SID** 导致设备重启，不可在无 9R 权威 `video-firmware` SID/
+  寄存器证据时重试。Y700 的成功视频路径仍是 Iris + TZ/PAS（没有用 no-TZ 补丁），
+  所以需要继续对比 Y700 的固件/TZ，而不是把推断 SID 写入正式 boot。
