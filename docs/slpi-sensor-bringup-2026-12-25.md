@@ -345,3 +345,6 @@ Browser MCP 恢复后读到元宝搜索结果（24 条来源）：
 - **待办**：用户确认旋转方向；确认光感数值随光照变化；确保 GNOME `ambient-enabled`
   在登录会话里为 false（用户要求先不自动调背光；重启后无 river dconf 目录时设置失败，
   需要在会话里设置或由 power-policy autostart 写入）。
+
+
+- 13:41 已将 `gsettings set org.gnome.settings-daemon.plugins.power ambient-enabled false` 追加到 `/usr/lib/op9r/op9r-power-policy.sh`（每次 river 登录 autostart 时执行，备份 `.bak-ambient`），确保光感工作后不会自动改背光。当前 GDM 尚未登录 river，自动亮度关闭要在下次登录后生效。
