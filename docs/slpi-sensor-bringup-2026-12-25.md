@@ -293,3 +293,6 @@ Browser MCP 恢复后读到元宝搜索结果（24 条来源）：
   `No 'ambient_light' sensor available`）；`HasAmbientLight` 仍 false → #12 光感仍阻塞。
 - 至此 #10 的加速度硬件/D-Bus 读数、#11 陀螺仪读数（ssccli）已经工作；GNOME 自动旋转
   完整验收（需用户登录/设置）与 #12 光感未完成。当前 13 项完成 / 3 项部分（#10–#12）。
+
+
+- 为断电后仍生效：给 `iio-sensor-proxy.service` 建 drop-in（`Restart=always`、`RestartSec=3`、`StartLimitIntervalSec=0`、`After=op9r-slpi-rebind.service`）并在 multi-user.target.wants 建立软链接。再次重启后 boot `86208ed5…`，iio=active、hex=active、slpi=running、failed=0、`HasAccelerometer=true`；`HasAmbientLight=false` 仍 #12 未解。
