@@ -237,3 +237,28 @@
   LTS 的旧 Venus 能启动。SM8250 主节点 `iommus = <&apps_smmu 0x2100 0x0400>`
   确认，但 `video-firmware` 专用 SID 没有公开已验证值。
 - 结论：#7 继续阻塞；不要再试推断 SID 或把 Y700/其它机型的签名固件当 9R 解法。
+
+
+## 2026-12-25 10:42 追加：v150 开机 DTB 启用 Venus（更接近 Y700）——仍 -22，已回滚 v149
+
+- 本地候选 `artifacts/bringup-v150/boot-v150-venus-early.img`，28,508,160 B，
+  SHA-256 `e08c2c2c27c4c78b0d8b73ef3fde1c4bb2bcaaaadbaaad52f09199c7161c2315`。
+  与 v149 同一 kernel gz（187? 实际18567282B）/initramfs-v45/cmdline，只改 DTB：
+  开机 `&venus { firmware-name = "qcom/sm8250/venus.mbn"; status = "okay"; }`
+  （DTB 大小 173,332 B，SHA `d34fe492…`）；rootfs 增加
+  `/usr/lib/firmware/qcom/sm8250/venus.mbn`（9R 946,028 B stock）。
+- 用户当次授权后写 `/dev/sde11`、回读 `e08c2c…`，重启成功（boot `90e9236e…`，
+  systemd running、failed 0、SLPI/hexagonrpcd 正常，没有崩溃）。
+- 但启动日志显示 **qcom-venus 与 qcom-iris 都尝试 probe**：
+  - `qcom-venus ... non legacy binding` → `error -22 initializing firmware
+    qcom/sm8250/venus.mbn` → `probe failed -22`
+  - `qcom-iris ... error -22 initializing firmware qcom/sm8250/venus.mbn` →
+    `firmware download failed` → `core init failed`，随后重复多次。
+  - DT status=okay，`/dev/video0/1` 名字仍是 `qcom-iris-decoder/encoder`，但 probe 失败，
+    **仍无可用解码**。说明“boot 时启用 + 用 9R 自己的 venus.mbn”并没有复现 Y700；
+    且我们 rootfs 留有此前 patched `venus-core.ko`，两个驱动都匹配，与 Y700
+    (`VIDEO_QCOM_IRIS=y`、Venus 关闭) 仍不完全相同。
+- 已按授权回滚到 v149（回读 `951b4a…`，新 boot `0b1a795a…`），再写入前记录
+  DTS diff 到 ignored `artifacts/venus-test/v150-venus-early.dts.diff`，WSL 树
+  `git checkout` 回 `9903669b0` clean。**仍未设置 IRIS=y（需要把 Media/V4L2 一并
+  内建，尚未做）；若继续，下一步才是复制 Y700 的完整内建配置。**
