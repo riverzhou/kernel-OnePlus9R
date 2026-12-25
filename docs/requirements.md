@@ -99,8 +99,8 @@
 
 | 路线图项 | 当前状态 | 已有证据（仅历史） | 还缺什么 |
 | --- | --- | --- | --- |
-| #13 电源键/3 分钟熄屏 | 🟡 待回归 | v55 Phosh：短按亮/熄屏、180s idle 后背光关；`pm8941_pwrkey` 已启用 | GNOME 51 下的熄屏执行器/电源键策略；DPMS+背光+GPU 链路证据；3 分钟精确计时与响应延迟；PWR-01/02/05 |
-| #15 现代休眠 | 🟡 待回归 | v55：`systemctl suspend` → s2idle → RTC/物理电源键唤醒，`success=1 fail=0`；桌面菜单“休眠”旧实现是 Phosh/启动器 | GNOME 系统菜单的“休眠”入口；手动开关、不自动 suspend；v147 + GNOME 51 的 s2idle 电源键唤醒与 PWR-03/04/05 |
+| #13 电源键/3 分钟熄屏 | 🟡 部分通过（08:24） | **GNOME 51 实测**：15s idle 关背光+DPMS+display-controller/DSI/GPU 全链路（DSI/PLL 停）；干净 180s 实测 **190.619s** 关屏；亮屏短按电源键→熄屏、熄屏→唤醒（新 `op9r-powerkey-toggle` + uinput 注入）；唤醒延迟 0.405s；`suspend_stats` 未增长（不自动 suspend） | **PWR-05 关屏延迟比 180s 慢 10.6s，未达初始 ≤1s 目标**；物理手按待确认；s2idle 后 ~30s 早熄屏待复现 |
+| #15 现代休眠 | 🟡 部分通过（08:24） | **GNOME 51 实测**：`mem_sleep=[s2idle]`；`rtcwake`+`systemctl suspend` 3 轮 `success=3 fail=0`，resume 后会话/显示正常；GNOME Shell 系统菜单有 Suspend 动作，zh_CN 标签已改“休眠”；v55 曾有物理电源键唤醒 | **PWR-04** 需物理电源键从 s2idle 唤醒（本轮 3 轮是 RTC）；PWR-05 待优化 |
 
 ## 5. 验收记录（待实机填写）
 
@@ -109,11 +109,11 @@
 
 | 日期 | boot SHA | 需求 | 实测结果/证据 | 结论 |
 | --- | --- | --- | --- | --- |
-| 待测 | — | PWR-01 无输入 180s 关显示系统 | 待设备验证 | — |
-| 待测 | — | PWR-02 电源键恢复显示系统 | 待设备验证 | — |
-| 待测 | — | PWR-03 GNOME 菜单“休眠”→ s2idle | 待设备验证 | — |
-| 待测 | — | PWR-04 s2idle 下电源键唤醒 | 待设备验证 | — |
-| 待测 | — | PWR-05 响应延迟 | 待设备验证 | — |
+| 2026-12-25 08:24 | `dc831c0332658de1e5791d835f848ae57445f54317728d66f58d568465091da3`（v148） | PWR-01 无输入 180s 关显示系统 | 15s 复现：ScreenSaver active、`bl_power=4`、DSI dpms Off/enabled disabled、display-controller/DSI runtime suspended、GPU suspended、`dsi0vco_clk` enable_cnt=0；干净 180s 实测 190.619s 后 dpms Off/bl 4；无 s2idle（suspend_stats 0/0） | **🟡 功能通过；延迟未达 ≤1s 目标** |
+| 2026-12-25 08:24 | `dc831c03…`（v148） | PWR-02 电源键恢复显示系统 | uinput KEY_POWER：熄屏→saver false/bl 0/dpms On/enabled enabled；亮屏短按→saver true/bl 4/dpms Off（新守护）；唤醒延迟 0.405s；suspend_stats 不增加 | **🟡 uinput 逻辑通过；物理手按待确认** |
+| 2026-12-25 08:24 | `dc831c03…`（v148） | PWR-03 GNOME 菜单“休眠”→ s2idle | GNOME Shell 51 `ui/status/system.js` 有 `_('Suspend')`；zh_CN 译文已改“休眠”；`mem_sleep=[s2idle]`；`systemctl suspend`（菜单动作调用的同一链路）→`PM: suspend entry (s2idle)`；3 轮 RTC 唤醒 success=3 fail=0；idle 未自动 suspend | **🟡 入口/链路通过；未从菜单实际点选** |
+| 2026-12-25 08:24 | `dc831c03…`（v148） | PWR-04 s2idle 下电源键唤醒 | 3 轮 s2idle 均由 RTC 唤醒（`success=3 fail=0`），resume 后 GNOME session/显示正常 | **🟡 待物理电源键确认** |
+| 2026-12-25 08:24 | `dc831c03…`（v148） | PWR-05 响应延迟 | 熄屏态 uinput 电源键→dpms On 0.405s；180s 设定→dpms Off **190.619s**（比目标慢 10.6s）；无重复切换/未掉按键 | **🟡 唤醒 0.405s；关屏延迟未达 ≤1s 目标** |
 
 ## 6. 安全边界
 
@@ -122,6 +122,7 @@
   先按 [docs/safety.md](safety.md) 走 605 本机证据审计。
 - 不改 `CONFIG_` 里既有电源轨选项“试试看”；不要禁用 panel 的 LAB/IBB。
 - 刷写真机镜像必须事前告知目标分区、SHA-256、风险和回滚镜像并取得当次授权；
-  候选 initramfs 的 v148 也尚未刷写（见
-  [docs/system-optimization.md](system-optimization.md)）。
-- 本页只更新需求与验收口径，没有新增实机验证。
+  v148 候选已按用户 07:57 当次授权刷写并验证（见 [docs/status.md](status.md)），
+  新镜像仍须另行授权。
+- 本页 2026-12-25 08:24 的验收记录来自真机（v148，GNOME 51/Wayland），证据与
+  artifacts 路径见 [docs/status.md](status.md)。

@@ -51,14 +51,15 @@
 
 ### 今日执行顺序（拆解见 roadmap）
 
-1. **S1 静态 C init（本地构建/打包完成，未刷机验证）**：`initramfs/init.c` → static
+1. **S1 静态 C init（已刷机验证，2026-12-25 08:24）**：`initramfs/init.c` → static
    aarch64 `/init`；`scripts/wsl/build-initramfs.sh` 去掉 BusyBox。initramfs v45：
    **9,755,055 B**（压缩 -776,664 B / -7.4%）、raw **21,412,352 B**
    （-1,450,496 B）、49 entries、无 busybox；候选 `boot-v148-static-init.img`
    SHA-256 `dc831c0332658de1e5791d835f848ae57445f54317728d66f58d568465091da3`
-   （仅 ramdisk 与 v147 不同，28,508,160 B）。**未刷写、未启动验证**。
-2. **S2 启动基线 + S3 服务/资源审计**（设备）：`systemd-analyze time/blame/critical-chain`、
-   启用单元、内存/进程基线；按实测裁剪，不照搬 Y700 的 NetworkManager/ADSP 处理。
+   （仅 ramdisk 与 v147 不同，28,508,160 B）。**已写入 `/dev/sde11` 并启动验证**。
+2. **S2 启动基线 + S3 服务/资源审计**（已完成，见下方 08:24 实机进展）：
+   `systemd-analyze time/blame/critical-chain`、启用单元、内存/进程基线；按实测裁剪，
+   不照搬 Y700 的 NetworkManager/ADSP 处理。
 3. **#2 USBHUB/USB3/NIC 回归 → #13 电源键/3 分钟熄屏 → #15 s2idle
    与手动开关 → #14 CPU 调优**（设备）。USB 串口已退役，不回归。
 4. **新功能按难度**：#8 蓝牙音乐 → #7 硬件视频解码 → #10 重力感应 → #11 陀螺仪 →
@@ -80,12 +81,37 @@
 4. 现代休眠下按电源键可唤醒。
 5. 显示系统关闭/恢复、现代休眠唤醒都**尽可能灵敏**（量化目标见需求文档）。
 
-**#13/#15 当前仍是 🟡 待回归**（v55 Phosh 证据不算 GNOME 51 验收）。实现可参考
+**#13/#15 已有 GNOME 51 实机进展（08:24）但仍未完全通过**（见下）。实现可参考
 Y700 的单一熄屏执行器、GNOME ScreenSaver→Mutter DPMS off、电源键去抖等结构，
 但**不能照抄 Y700 的背光节点/数值、面板电源轨或其它硬件参数**；旧的 Phosh helper
 不要启用（见 [docs/requirements.md](docs/requirements.md) 的参考方案与安全边界）。
 
-## 当前状态（v147 回归基线，2026-12-25）
+### 实机进展（2026-12-25 08:24，v148 static-init）
+
+- **S1 已验证**：v148 static-init boot 已写入 `/dev/sde11` 并回读一致。`dmesg` 有
+  `LEMONADES-BOOT: mounting /dev/sda14 on /sysroot`（1.772s）→ `switching to systemd`
+  （1.820s）；systemd running、GDM active。kernel/DTB/cmdline 仍是 v147（#107）。
+- **S2/S3（单次快照）**：启动 1.453s kernel + 3.643s userspace = **5.096s**
+  （v147 基线 5.099s，**总时间无显著改善、在波动范围**）；failed 0；enabled
+  63→**51**、running 26→**24**、system timers 3→**1**；登录后 used 2026→**1920 MB**。
+  去掉 geoclue/upki 两个失败长超时，mask/disable 一批 unit，隐藏 7 个非必要
+  autostart、禁用 snapd*/web-search 扩展；**未动 NetworkManager/netplan/ssh**（WiFi/SSH
+  必需）。详见 [docs/status.md](docs/status.md) 顶部。
+- **#13（PWR-01/02）**：15s idle 复现完整关闭链路（`bl_power=4`、DPMS Off/
+  enabled disabled、display-controller/DSI `runtime suspended`、`dsi0vco_clk`
+  enable_cnt=0、GPU suspended），未进 s2idle。新增并启用
+  `op9r-powerkey-toggle.py`（只读 evdev）：亮屏短按→`ScreenSaver.SetActive(true)`
+  熄屏，熄屏短按→GNOME 唤醒；**uinput 电源键**实测唤醒 0.405s，熄屏/亮屏切换正常。
+  **干净 180s 实测在 190.619s 关屏**（比 180s+≤1s 初始目标慢 10.6s）→ 仍 🟡
+  部分通过，PWR-05 待优化。
+- **#15（PWR-03/04）**：`mem_sleep=[s2idle]`；`rtcwake`+`systemctl suspend` 连续 3 轮
+  `success=3 fail=0`，resume 后 GNOME 会话/显示正常。GNOME Shell 51 系统菜单的
+  Suspend 动作的中文标签已改“休眠”（zh_CN gnome-shell.mo；源码有 `_('Suspend')`）；
+  旧的 `op9r-suspend.desktop`（休眠）仍在。**物理电源键从 s2idle 唤醒仍需手按确认**；
+  PWR-05 未达初始目标 → #15 仍 🟡。
+- 仍缺：#2（未接 USB Hub）、#14 调优、#8（仅有 HID 蓝牙设备，无音频）、#7、#10–#12。
+
+## 当前状态（2026-12-25 08:24，v148 static-init boot；内核 v147 回归基线）
 
 实机为 **Ubuntu 26.10 (stonking) + GNOME Shell 51 / GDM Wayland**（Phosh 包/用户/会话/
 遗留 unit 与脚本均已清理）。GDM **自动登录已关闭**
@@ -93,12 +119,11 @@ Y700 的单一熄屏执行器、GNOME ScreenSaver→Mutter DPMS off、电源键�
 手动登录；这既让 Chrome 能解锁 keyring，也避免自动登录路径的冷启动显示问题。
 
 - **内核**：Linux `7.3.10-lemonades-bringup`，**v147 回归基线**（审计后 `bd3d3ba74` 的干净重建；v120 DP-aware 动态 PD 不变；v135 TFA9874 扬声器 + v142 DMIC 供电/麦克风 + v146 Q6ASM V4/V5 全链路 24-bit；v147 仅 clean rebuild/回归）。
-- **v147 boot**：SHA-256 `cda67f0ed1b77f083365f60bdafa0912fff94b207e96f81a2e7101c5ad71526f`
-  （29,286,400 B），写在 `/dev/sde11` 并回读验证；Image
-  `8c61a11a54f197c96280e473e52aee9b9e17ee01fbd939bf713e94defc2bc8c8`，DTB
-  `014c0d179c0aadde7e585651e21abf8d37cee0f185814fbb4e37597c6a401f91`。
-  回滚镜像 `/root/boot-v146.img`（旧同功能构建）/`/root/boot-v142.img`
-  （16-bit 扬声器+麦克风基线）、`/root/boot-v135.img` 与 `/root/boot-v120.img`。
+- **当前 boot（v148 static-init）**：`artifacts/bringup-v148/boot-v148-static-init.img`
+  （28,508,160 B，SHA-256 `dc831c0332658de1e5791d835f848ae57445f54317728d66f58d568465091da3`）
+  已写入 `/dev/sde11` 并回读一致；initramfs-v45（9,755,055 B，`5a1ee16f…`）是静态 C `/init`。
+  kernel/DTB/cmdline 与 v147 相同（Image `8c61a11a…`，DTB `014c0d17…`）。
+  **回滚** `/root/boot-v147.img`（`cda67f0e…`）；更早的 v146/v142/v135/v120 镜像仍在。
 - **内核源码**：独立 WSL 树 `/home/river/op9r/linux`，分支 `op9r-7.3.10`，基底
   Linux v7.3.10 `ea5adf2e9e93`，**审计后 42 个提交，HEAD `bd3d3ba74`**，标签
   **`v147-audio24-regression-baseline`**（`bd3d3ba74`；同 commit 的审计 tag
@@ -230,10 +255,11 @@ wsl.exe -d Ubuntu-26.04 -u root -- bash -lc '
 
 ## 回滚
 
-- 当前 boot：`/dev/sde11` = v147，SHA-256
-  `cda67f0ed1b77f083365f60bdafa0912fff94b207e96f81a2e7101c5ad71526f`
-  （29,286,400 B）；设备副本 `/root/boot-v147.img`。
-- 回滚：`/root/boot-v146.img`（旧同功能构建）、`/root/boot-v142.img`
+- 当前 boot：`/dev/sde11` = v148 static-init，28,508,160 B，SHA-256
+  `dc831c0332658de1e5791d835f848ae57445f54317728d66f58d568465091da3`；
+  设备副本 `/root/boot-v148-static-init.img`。
+- 回滚：`/root/boot-v147.img`（`cda67f0e…`，旧同功能内核+initramfs-v44）、
+  `/root/boot-v146.img`、`/root/boot-v142.img`
   （16-bit 音频+麦克风基线）、`/root/boot-v135.img`（扬声器）、
   `/root/boot-v120.img`（动态 PD/DP 基线）等；完整列表见
   [AGENTS.md](AGENTS.md) 与 [HANDOFF.md](HANDOFF.md)。

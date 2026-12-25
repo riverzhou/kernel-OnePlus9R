@@ -1,6 +1,74 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-25 07:42（Asia/Shanghai）
+最后更新：2026-12-25 08:24（Asia/Shanghai）
+
+## 实机验证（2026-12-25 08:24）：v148 static-init、S2/S3、#13/#15 进展
+
+- **S1 静态 C init 已真机验证**：用户 07:57 授权后，把
+  `artifacts/bringup-v148/boot-v148-static-init.img`（28,508,160 B，SHA-256
+  `dc831c0332658de1e5791d835f848ae57445f54317728d66f58d568465091da3`）写入
+  `/dev/sde11`；写前 prefix（29,286,400 B）为 v147 `cda67f0e…`，写后 prefix
+  回读 `dc831c03…` 一致。重启 uname 仍 #107；`dmesg`：
+  `[1.772525] LEMONADES-BOOT: mounting /dev/sda14 on /sysroot`、
+  `[1.820827] LEMONADES-BOOT: switching to systemd`；`systemctl is-system-running`
+  = running，GDM active。kernel/DTB/cmdline 与 v147 相同，只有 initramfs。
+  回滚 `/root/boot-v147.img` 仍在。
+- **S2/S3 基线/结果（单次快照，不是统计平均）**：
+  - v147 基线：`systemd-analyze time` 1.722s kernel + 3.377s userspace = 5.099s；
+    failed units geoclue（1m30 级）、upki-fetch（30s）；enabled 63 / running 26 /
+    system timers 3。
+  - v148 static init 后、S3 前：1.834 + 3.411 = 5.246s。
+  - 最终（S3 + 用户态清理后新 boot）：**1.453 + 3.643 = 5.096s**，
+    graphical.target 3.636s；failed 0；enabled **51** / running **24** / system
+    timers **1**；登录后内存 used 2026→**1920 MB**（available 5419→5525 MB）。
+    **总启动时间没有显著改善（在波动范围）；** 明确收益是移除 2 个失败的长超时
+    服务、禁用一批 unit/timer、autostart/扩展精简。
+  - 已 mask：`geoclue.service`、`upki-fetch.{timer,service}`、`udisks2.service`、
+    `ModemManager.service`（#17 后置，需要 modem 时再 unmask）；已 disable：
+    `networkd-dispatcher.service`、`lvm2-monitor.service`、`openvpn.service`、
+    `cloud-init-network.service`、`cloud-init-hotplugd.socket`、
+    `snapd.system-shutdown.service`、`snapd.snap-repair.timer`、
+    `mdcheck_continue.timer`、`mdcheck_start.timer`、`mdmonitor-oneshot.timer`。
+    用户 timers `ubuntu-insights-collect/upload`、`launchpadlib-cache-clean` 已
+    globally+river mask（list-timers 仍列但无 NEXT）；隐藏 autostart 7 个、禁用
+    snapd*/web-search 扩展（保留 dock/appindicators/tiling/myna-shell/ding）。
+    **没有**碰 NetworkManager、netplan-configure 或 ssh：9R 的 WiFi 连接只在
+    `/etc/netplan/90-NM-*.yaml` 中，这几个是网络/SSH 保活必需；重启后 WiFi SSH 正常。
+- **#13/PWR-01/02**：
+  - 15s 临时 idle：22s 后 ScreenSaver active、`bl_power=4`、DSI `dpms=Off`/
+    `enabled=disabled`、display-controller 与 DSI `runtime_status=suspended`、
+    GPU runtime suspended、`dsi0vco_clk` enable_cnt=0；suspend_stats 保持 0
+    （未进 s2idle）。
+  - 新守护 `op9r-powerkey-toggle.py` + unit 已安装并 enable（库内
+    `rootfs/overlay/usr/local/sbin/op9r-powerkey-toggle.py` 与
+    `rootfs/overlay/etc/systemd/system/op9r-powerkey-toggle.service`）。它只读
+    evdev KEY_POWER：亮屏时调 `gnome.ScreenSaver.SetActive(true)`；熄屏时让 GNOME
+    自己唤醒；s2idle resume 后 1s 防重；不写背光/DRM sysfs、不 suspend/poweroff。
+    重启后仍 active/enabled。uinput 实测：亮屏短按→熄屏；再按→恢复；suspend_stats
+    在熄屏/亮屏过程保持 0。
+  - **干净 180s 实测（重启并登录后，uinput KEY_A 记 t0）**：**190.619s** 后
+    `dpms=Off`/`bl_power=4`/ScreenSaver true；未 auto suspend（0/0）。比
+    PWR-05 初始“180s 后 ≤1s”目标慢 10.6s，原因未定位（GNOME 51 自身 idle 检测
+    粒度），**待优化 → #13 仍 🟡 部分，不写成完全通过**。uinput 电源键→dpms On
+    的唤醒延迟实测 **0.405s**（前一次 15s 测试）。另在 s2idle 后曾观察过 KEY_A 后
+    约 30s 就又熄屏，干净重启后未复现，待查 resume 后 idle 计时。
+- **#15/PWR-03/04/05**（上一次 boot，之后已重启）：
+  - `mem_sleep=[s2idle]`；`rtcwake` + `systemctl suspend` 连续 3 轮
+    `success=3 fail=0`：`PM: suspend entry (s2idle)`→`PM: suspend exit`，resume
+    后 GNOME session/显示正常。
+  - GNOME Shell 51 `ui/status/system.js` 有 `_('Suspend')` 系统菜单动作；
+    zh_CN `gnome-shell.mo` 的 Suspend 翻译“挂起”改为“休眠”（备份
+    `/root/gnome-shell.mo.pre-op9r`，gettext 校验=休眠）；旧
+    `op9r-suspend.desktop`（Name=休眠、Exec=systemctl suspend）仍在。
+  - **未做**：s2idle 下物理电源键唤醒（3 轮是 RTC 唤醒）→ PWR-04 仍需用户按键确认；
+    PWR-05 关屏延迟未达初始目标。当前 #15 仍 🟡。
+- **其他现状**：#2 未测（物理 USB Hub/USB3 存储未接）；#14 governor=schedutil，
+  policy0/4/7 max 1.8/2.42/3.1872 GHz，balanced，热区 34–41.5°C，未调优；
+  #8 已配对设备只有 HID（QingLong 4.0、Logi M196），无蓝牙音频设备；
+  #7 venus DTS 节点 upstream 存在但 `status=disabled`、config 无 MEDIA/VENUS；
+  #10–#12 slpi 无驱动/配置 → 未开始。
+- 本轮没有改任何电压/电流/时钟/DTS/config 参数；重启后 WiFi SSH、GDM 登录、
+  2 次 uinput 登录、显示背光/DPMS 正常。测试证据在 ignored `artifacts/baseline/`。
 
 ## 需求更新（2026-12-25 07:42）：休眠节电系统 PWR-01–05（参考 Y700）
 

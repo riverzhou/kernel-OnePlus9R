@@ -1,4 +1,4 @@
-# OnePlus 9R 新会话交接（2026-12-25 07:05，v147 回归基线）
+# OnePlus 9R 新会话交接（2026-12-25 08:24，v148 static-init boot；内核 v147 回归基线）
 
 新会话请**先读本文件**，再按需读 `AGENTS.md`、`docs/status.md` 顶部、
 `docs/kernel-audit-2026-12-25.md`、`docs/v147-regression-baseline.md`。
@@ -18,6 +18,10 @@
 > [docs/requirements.md](docs/requirements.md)（PWR-01–05，参考 Y700）：3 分钟
 > 无输入关背光+GPU 显示链路、电源键恢复、GNOME 菜单“休眠”进 s2idle、
 > s2idle 电源键唤醒、响应灵敏。#13/#15 仍 🟡 待回归；未新增实测。
+> **08:24 实机进展**：S1 static-init 已刷机并验证（v148，28,508,160 B，SHA
+> `dc831c03…`）；S2/S3 单次基线完成；#13/#15 **部分通过**（180s 设定实测
+> 190.619s 关屏；电源键唤醒 0.405s；s2idle RTC 3 轮 success=3/0；待优化
+> PWR-05 延迟和物理按键确认）。详见 [docs/status.md](docs/status.md) 顶部。
 
 ## 1. 当前状态（设备 + 代码）
 
@@ -25,10 +29,12 @@
   Wayland；**GDM 自动登录关闭**，每次重启需用户手动登录 `river`（SSH root 可
   在 GDM 未登录时测试 ALSA）。系统/SSH 入口由用户环境提供，**仓库不写 IP、端口、
   密码、序列号**。
-- 当前设备 boot：**v147** `/dev/sde11` SHA-256
-  `cda67f0ed1b77f083365f60bdafa0912fff94b207e96f81a2e7101c5ad71526f`
-  （29,286,400 B）。设备副本 `/root/boot-v147.img`。
-- v147 Image `8c61a11a54f197c96280e473e52aee9b9e17ee01fbd939bf713e94defc2bc8c8`；
+- 当前设备 boot：**v148 static-init**，`/dev/sde11` prefix SHA-256
+  `dc831c0332658de1e5791d835f848ae57445f54317728d66f58d568465091da3`
+  （28,508,160 B；`artifacts/bringup-v148/boot-v148-static-init.img`）；
+  设备副本 `/root/boot-v148-static-init.img`。回滚 `/root/boot-v147.img`
+  （`cda67f0e…`）。
+- kernel 还是 v147：Image `8c61a11a54f197c96280e473e52aee9b9e17ee01fbd939bf713e94defc2bc8c8`；
   DTB `014c0d179c0aadde7e585651e21abf8d37cee0f185814fbb4e37597c6a401f91`；
   `.config` `8322772a1e9c1ff2214b411f8cae87ce1a32b31b2cb1f40a59331a8d7db6e03b`
   （12099 行）。
@@ -110,8 +116,8 @@
    `bd3d3ba74` 同 commit，源码只是 config 注释/去重；v147 boot Image不同只因
    clean rebuild 的 compile timestamp，不是功能变更。
 10. 驱动路线图未完成项见 [docs/driver-roadmap.md](docs/driver-roadmap.md)：
-    #2 USBHUB/USB3/有线网卡待 v147 回归；#13 GNOME 51 下电源键/3 分钟熄屏、
-    #15 s2idle 与手动开关待回归；#14 CPU 调优未做；#7 硬件视频解码、#8 蓝牙音乐、
+    #2 USBHUB/USB3/有线网卡待回归；#13/#15 已有 GNOME 51 部分实测（见下）；
+    #14 CPU 调优未做；#7 硬件视频解码、#8 蓝牙音乐、
     #10–#12 重力/陀螺仪/光线传感器、#16–#18 相机/Modem/GPS 均未开始。
     v55 的 Phosh 时代证据不能直接算当前完成；`rootfs/overlay/` 里还有 Phosh
     时代电源策略文件（设备上 screen-toggle 已删），不要再启用 Phosh helper。
@@ -119,20 +125,27 @@
     最初内核 bring-up 的调试通道；现在已有网络连接（SSH），完全不需要。v147
     cmdline 没有 `console=ttyGS0` 是预期状态，不是缺口；#0 的 boot 日志
     （`console=tty0`）已验证，状态为 ✅。不要再为 USB 串口安排回归。
-12. **系统优化 S1 静态 C init 候选（本地，未刷机未验证）**：`initramfs/init.c`
+12. **系统优化 S1 静态 C init 已刷机验证（v148）**：`initramfs/init.c`
     → static aarch64 `/init` 532,328 B，替换 BusyBox；initramfs-v45 9,755,055 B
     （-776,664 B / -7.4%），firmware 树与 v44 相同；候选
     `artifacts/bringup-v148/boot-v148-static-init.img`
     SHA-256 `dc831c0332658de1e5791d835f848ae57445f54317728d66f58d568465091da3`
-    只改 ramdisk。待授权后写 `/dev/sde11`，回滚 `/root/boot-v147.img`；详见
-    [docs/system-optimization.md](docs/system-optimization.md)。启动基线（S2）与
-    服务/资源裁剪（S3）需要设备后先测 `systemd-analyze`，不要盲抄 Y700。
-13. **休眠节电需求（2026-12-25 07:42）**：完整 5 条与验收口径/延迟目标见
+    只改 ramdisk。已按 07:57 当次授权写 `/dev/sde11` 并回读一致；dmesg
+    `LEMONADES-BOOT: mounting /dev/sda14 on /sysroot`→`switching to systemd`；
+    systemd running。回滚 `/root/boot-v147.img`；详见
+    [docs/status.md](docs/status.md) 顶部、[docs/system-optimization.md](docs/system-optimization.md)。
+    **S2/S3 已做**：单次 5.096s、failed 0、enabled 63→51、used 2026→1920 MB；
+    启动总时间无显著改善；被 mask 的 udisks2/ModemManager 等按需恢复。
+13. **休眠节电需求（2026-12-25 08:24 部分验收）**：完整 5 条与验收口径/延迟目标见
     [docs/requirements.md](docs/requirements.md)；摘要见 AGENTS §1.3。参考 Y700
     `scripts/y700-screen-toggle.py` 的“单一熄屏执行器 + ScreenSaver→Mutter
     DPMS Off + 电源键去抖”结构；9R 的背光节点/值不同，旧 Phosh helper 不能启用，
-    不要用 DisplayConfig 自动移除内屏/不要动 LAB/IBB 电源轨。当前 #13/#15 仍
-    🟡 待回归，尚未在 GNOME 51 实测。
+    不要用 DisplayConfig 自动移除内屏/不要动 LAB/IBB 电源轨。
+    现在已有 GNOME 51 实测：**#13/#15 仍 🟡 部分**（180s 设定实测 190.619s；
+    uinput 电源键唤醒 0.405s；新守护 `op9r-powerkey-toggle` 已安装 enable；15s
+    idle 全链路关；s2idle RTC 3 轮 3/0；GNOME 系统菜单 Suspend 中文标签已改
+    “休眠”）。**还缺**：物理电源键从 s2idle 唤醒手按确认、PWR-05 的 10.6s 关屏
+    延迟优化、s2idle 后 idle 早熄屏待复现。详见 docs/status.md 顶部。
 
 ## 4. 构建 / 刷写 / 回归命令与路径
 

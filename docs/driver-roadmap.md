@@ -26,11 +26,16 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 - **当前 v147 状态**：**#0–#15 共 16 项中 7 项已完成（0、1、3、4、5、6、9）、
   4 项部分/待回归（2、13、14、15）、5 项未开始（7、8、10、11、12）**；
   #16–#18 后置。今天目标还差 9 项，**不能声称已经完成**。
+- **08:24 实机进展**：S1 static-init 已刷机验证（v148）；S2/S3 单次基线完成
+  （5.096s、failed 0、enabled 63→51、used 2026→1920MB）；#13/#15 **部分通过**
+  （180s 设定实测 190.619s 关屏；uinput 电源键唤醒 0.405s；s2idle RTC 3 轮
+  success=3 fail=0）。仍待 PWR-05 延迟优化、物理电源键确认等。详见
+  [docs/status.md](status.md) 顶部。
 - **USB 串口（#0 的调试通道）**：只是最初 bring-up 的调试手段，现已有网络，用户
   2026-12-25 07:33 确认不再需要、不回归。#0 的 boot 日志由 `console=tty0` 已验证；
   v31 起 cmdline 无 `console=ttyGS0` 不再是缺口。
-- **系统优化（横切任务）**：S1 静态 C init 已本地构建/打包（未刷机、未验证）；
-  S2 启动基线与 S3 服务/资源审计待设备。详见
+- **系统优化（横切任务）**：S1 已刷机验证（v148）；S2/S3 已做单次基线 +
+  服务/资源裁剪（启动总时间未显著改善、资源小降）。详见
   [docs/system-optimization.md](system-optimization.md)。
 
 | 阶段 | # | 驱动模块 / 验收内容 | 当前状态 | 证据 / 缺口 |
@@ -62,12 +67,12 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 
 | 顺序 | 项 | 拆解（子任务） | 通过标准 / 证据 | 当前状态 |
 | ---: | --- | --- | --- | --- |
-| 1 | S1 静态 C init | 写 `initramfs/init.c`（static aarch64）→ 改 `scripts/wsl/build-initramfs.sh` 去掉 BusyBox → 对比 v44/v45 体积与内容 → 重打 v148 候选 boot | ELF static 无 INTERP；initramfs 无 busybox；候选仅 ramdisk 与 v147 不同；文件/哈希记录在 `docs/system-optimization.md` | **本地构建/打包完成，未刷机未验证** |
-| 2 | S2 启动基线 | v147 上取 `systemd-analyze time/blame/critical-chain graphical.target`、`systemctl --failed`、启用单元、`free -m`/进程 top；保存日志（可用只读 `scripts/collect-boot-baseline.sh`） | 有 before/after 可比的真实数字；GNOME 51 基线 | 待设备 |
-| 3 | S3 服务/资源裁剪 | 对照 Y700 清单逐项核 9R：wait-online、user-sessions ordering、无用服务/autostart、GNOME 扩展；**不得裁掉 NM/ADSP/PCIe**；记录每项回滚 | 启动更快、资源更低；WiFi/音频/4K/GNOME 无回归 | 待设备（依赖 S2） |
+| 1 | S1 静态 C init | 写 `initramfs/init.c`（static aarch64）→ 改 `scripts/wsl/build-initramfs.sh` 去掉 BusyBox → 对比 v44/v45 体积与内容 → 重打 v148 候选 boot | ELF static 无 INTERP；initramfs 无 busybox；候选仅 ramdisk 与 v147 不同；文件/哈希记录在 `docs/system-optimization.md` | **已刷机验证（v148，08:24）** |
+| 2 | S2 启动基线 | v147 上取 `systemd-analyze time/blame/critical-chain graphical.target`、`systemctl --failed`、启用单元、`free -m`/进程 top；保存日志（可用只读 `scripts/collect-boot-baseline.sh`） | 有 before/after 可比的真实数字；GNOME 51 基线 | **完成单次（v147 5.099s → v148 5.096s）** |
+| 3 | S3 服务/资源裁剪 | 对照 Y700 清单逐项核 9R：wait-online、user-sessions ordering、无用服务/autostart、GNOME 扩展；**不得裁掉 NM/ADSP/PCIe**；记录每项回滚 | 启动更快、资源更低；WiFi/音频/4K/GNOME 无回归 | **已实施初轮（enabled 63→51、timers 3→1、failed 0；boot time 无显著改善）** |
 | 4 | #2 USBHUB / USB3 / 有线网卡 | 接 USB-C Hub + 有线网卡 + USB3 存储；读 typec roles/CHG_EN/`lsusb -t`/NM DHCP | v147 上实测通过；host+source 时 CHG_EN=0 | 待设备回归 |
-| 5 | #13 电源键 / 3 分钟熄屏 | GNOME 51 下重做短按亮/熄、180s idle 熄背光+显示/DPMS、触摸/电源键恢复；记录 `bl_power`/DPMS；不自动 suspend | 用户目视 + sysfs/journal 证据 | 待设备 |
-| 6 | #15 现代休眠 | 重跑 `systemctl suspend`（s2idle）+ 物理电源键唤醒 + `suspend_stats`；GNOME 手动 Sleep 入口与 sleep-inactive 关闭；resume 后显示/音频/WiFi | 进入/退出日志、success/fail、恢复后功能 | 待设备 |
+| 5 | #13 电源键 / 3 分钟熄屏 | GNOME 51 下重做短按亮/熄、180s idle 熄背光+显示/DPMS、触摸/电源键恢复；记录 `bl_power`/DPMS；不自动 suspend | 用户目视 + sysfs/journal 证据 | **🟡 部分：全链路/电源键/唤醒 0.405s 通过；180s 实测 190.619s 待优化** |
+| 6 | #15 现代休眠 | 重跑 `systemctl suspend`（s2idle）+ 物理电源键唤醒 + `suspend_stats`；GNOME 手动 Sleep 入口与 sleep-inactive 关闭；resume 后显示/音频/WiFi | 进入/退出日志、success/fail、恢复后功能 | **🟡 部分：RTC 3 轮 3/0 通过；物理电源键唤醒待确认** |
 | 7 | #14 CPU 性能调度 | 读 governor/OPP/热状态；评估 schedutil/uclamp；跑性能+热+长时负载并与 s2idle 组合回归 | 性能数字、无热/休眠回归；不关温控 | 部分（仅 DVFS 可用） |
 | 8 | #8 蓝牙音乐 | BlueZ 配对 → WirePlumber/PipeWire A2DP sink → 播放测试（需要蓝牙音频设备） | A2DP 在耳机/音箱实际出声 | 未开始 |
 | 9 | #7 硬件视频解码 | 本机 605 Venus 固件/资源审计 → DTS remoteproc → V4L2 解码器 → 解码测试 | v4l2-ctl/ffmpeg 硬解实际帧、CPU 占用下降 | 未开始 |
@@ -114,36 +119,34 @@ Y700 可参考“单一熄屏执行器 + GNOME ScreenSaver 使 Mutter 进入 DPM
   NetworkManager 是否 DHCP 成功；host+source 时确认 `CHG_EN=0`，不写任何寄存器。
   通过前不要标 ✅。
 
-### #13 电源键 / 3 分钟熄屏 — GNOME 51 待回归
+### #13 电源键 / 3 分钟熄屏 — GNOME 51 部分通过（08:24）
 
 - **完整需求：PWR-01/02，见 [docs/requirements.md](requirements.md)**（含 3 分钟
   关背光+DPMS+GPU 显示链路、电源键恢复/切换、不自动 s2idle、响应延迟目标）。
 - 内核侧：`pm8941_pwrkey` 输入设备（KEY_POWER）已启用，v55 的 DPU/DWC3/面板
   保留电源轨等内核修复在当前补丁链内。
-- 历史证据：v55 在 **Phosh** 下验证过短按电源键亮/熄屏、180s 无输入后
-  `bl_power=4` + screen saver active，触摸/电源键可点亮。
-- 缺口：Phosh 专用的 screen-toggle helper 已从设备删除；迁到 GNOME 51 后
-  电源键行为、3 分钟 idle 自动熄屏（背光 + GPU 显示/DPMS）、触摸或电源键唤醒
-  没有在 v147 重测。`rootfs/overlay/` 里的 Phosh 电源策略文件是历史残留，
-  不能当作当前 GNOME 已部署或已验证的策略。
-- 下一轮验收：确认短按电源键关/开背光与显示、3 分钟无输入后两者关闭（用户可见）、
-  再按电源键或触摸能恢复、长时间不使系统自动 suspend（自动休眠属 #15 的手动开关
-  要求）。记录 `bl_power`、DRM DPMS 状态与电源键输入事件；不写任何背光/电源参数。
+- **2026-12-25 08:24 GNOME 51 实测**：15s idle 复现 ScreenSaver active→
+  `bl_power=4`/DPMS Off/connector disabled/display-controller+DSI suspended/
+  GPU suspended/`dsi0vco_clk` enable_cnt=0；suspend_stats 不增加。干净 180s
+  （uinput KEY_A 记 t0）**190.619s** 后 dpms Off/bl 4（比 180+1s 目标慢 10.6s）。
+  uinput 电源键→dpms On 唤醒 **0.405s**。新守护 `op9r-powerkey-toggle`
+  （rootfs overlay）实现亮屏短按→`ScreenSaver.SetActive(true)`，熄屏短按→
+  GNOME 唤醒，重启后 active/enabled；suspend_stats 在亮/熄过程保持 0。
+- **仍缺 / 待优化**：PWR-05 的 10.6s 关屏延迟；物理手按确认；s2idle 后曾见
+  KEY_A 后 ~30s 又熄屏（干净 boot 未复现，待查）。`rootfs/overlay/` 的
+  Phosh `op9r-screen-toggle.*` 是历史残留，不要启用。
 
-### #15 现代休眠（s2idle）— GNOME 51 待回归
+### #15 现代休眠（s2idle）— GNOME 51 部分通过（08:24）
 
 - **完整需求：PWR-03/04/05，见 [docs/requirements.md](requirements.md)**（GNOME
   系统菜单“休眠”入口、s2idle 电源键唤醒、手动开关不自动休眠、响应延迟目标）。
-- 历史证据（v55）：`systemctl suspend` → `PM: suspend entry (s2idle)` →
-  RTC 20s 或用户物理电源键唤醒 → `PM: suspend exit`；`suspend_stats success=1
-  fail=0`；resume 后保留面板电源轨正常。
-- 缺口：v147（含后续音频、动态 PD、GNOME 51 迁移）没有重新跑过 s2idle；
-  GNOME 下的手动“休眠”入口与“不自动休眠”设置也没有重新确认。历史 Phosh
-  launcher 不能当作当前入口。
-- 下一轮验收：用 SSH/串口或 GNOME 手动入口触发 `systemctl suspend`，确认
-  `PM: suspend entry (s2idle)` → 用户按电源键 → `PM: suspend exit`，记录
-  `suspend_stats`、唤醒源、resume 后显示/音频/WiFi 状态。软件开关必须由用户
-  手动触发，且系统 `sleep-inactive-*=nothing`、不自动 suspend。
+- **2026-12-25 08:24 GNOME 51 实测（上一次 boot）**：`mem_sleep=[s2idle]`；
+  `rtcwake`+`systemctl suspend` 连续 3 轮 success=3 fail=0；resume 后
+  GNOME session/显示正常。GNOME Shell 51 `ui/status/system.js` 有 Suspend 系统
+  菜单动作；zh_CN 翻译已改“休眠”（`gnome-shell.mo`，备份
+  `/root/gnome-shell.mo.pre-op9r`）；`op9r-suspend.desktop` 仍在。
+- **仍缺**：s2idle 下**物理电源键**唤醒（3 轮是 RTC）；PWR-05 关屏延迟；
+  s2idle resume 后 idle 计时是否重置待复测。状态为 🟡 部分通过，不可标全通过。
 
 ### #14 CPU 性能调度 — 只完成基础 DVFS
 
@@ -202,4 +205,5 @@ Y700 可参考“单一熄屏执行器 + GNOME ScreenSaver 使 Mutter 进入 DPM
 3. 硬件安全红线不变：不写新的电压/电流/时钟/PLL/GPIO/时序/背光参数；
    不在未授权情况下刷写；`rootfs/overlay/` 的 Phosh 时代电源策略不要装回 GNOME。
 4. 系统优化（S1–S3）的状态在 [docs/system-optimization.md](system-optimization.md)
-   维护；本次 S1 仅本地构建，**未刷机/未验证**，不要写成已生效。
+   维护；S1 已刷机验证（v148），S2/S3 已有 08:24 单次基线/初轮裁剪。其余未完成
+   项不要写成已生效。

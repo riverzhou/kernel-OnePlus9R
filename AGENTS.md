@@ -35,7 +35,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 7. 真机刷写/启动必须让用户明确知道**目标分区、镜像 SHA-256、风险和回滚镜像**，并取得
    当次授权。没有授权只在本地构建/静态检查/文档工作。详细规则见 §5。
 
-## 1. 当前状态（2026-12-25，v147 回归基线）
+## 1. 当前状态（2026-12-25 08:24，v148 static-init boot；内核 v147 回归基线）
 
 - **设备**：OnePlus 9R / `lemonades` / LE2100 / SM8250-AC，8GB；Bootloader 解锁，保持解锁。
   精确 605 OTA、官方 605 源码、参数审计、全部失败历史见 [docs/status.md](docs/status.md)。
@@ -61,12 +61,12 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   的1提交 config 注释/去重）；`v120-dp-altmode-dynamic-pd.patch` 仍保留。
   full/display 验证用 **`git am --keep-cr`**（42/40 提交→HEAD diff0），增量链
   v116→HEAD 用 `git am --keep-cr`（10提交→diff0）；**不要用 git apply 验证 mailbox**。
-- **当前 boot**：v147 `/dev/sde11`，SHA-256
-  `cda67f0ed1b77f083365f60bdafa0912fff94b207e96f81a2e7101c5ad71526f`（29,286,400 B）；
-  Image `8c61a11a54f197c96280e473e52aee9b9e17ee01fbd939bf713e94defc2bc8c8`，DTB
-  `014c0d179c0aadde7e585651e21abf8d37cee0f185814fbb4e37597c6a401f91`。设备副本
-  `/root/boot-v147.img`；**回滚** `/root/boot-v146.img`（旧同功能构建）、`/root/boot-v142.img`（16-bit 音频+麦克风基线）、`/root/boot-v135.img`（扬声器）、`/root/boot-v120.img`（动态 PD/DP 基线）、`/root/boot-v119.img`、`/root/boot-v118.img`、
-  `/root/boot-v116.img`、`/root/boot-v111.img`、`/root/boot-v110-fallback.img`。
+- **当前 boot（v148 static-init）**：`/dev/sde11` 上 28,508,160 B 的
+  `artifacts/bringup-v148/boot-v148-static-init.img`，SHA-256
+  `dc831c0332658de1e5791d835f848ae57445f54317728d66f58d568465091da3`；initramfs-v45
+  （9,755,055 B，`5a1ee16f…`）是 static C `/init`。kernel/DTB/cmdline 与 v147 相同
+  （Image `8c61a11a…`，DTB `014c0d17…`；uname #107）。**回滚**
+  `/root/boot-v147.img`（`cda67f0e…`）；更早的 v146/v142/v135/v120 等仍在。
 - **显示/GPU**：MSM DRM + DSI AMB655X 1080x2400 120Hz，S3908 触摸；Adreno 650
   Turnip Vulkan。USB‑C DP Alt Mode 外接 ViewSonic VG2781-4K **4K60**（HBR2
   540000、4 lanes、533.28MHz、bpp30），GNOME 登录后 `Page flip failed`=0。
@@ -144,7 +144,8 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 > **07:33 用户确认：USB 串口只用于最初内核 bring-up 调试；现在已有网络连接，完全不
 > 需要、不列为需求、不回归。**
 > 状态口径：✅ 当前 v147 实机已验证；🟡 部分 / 待回归（含只在旧基线验证过）；
-> ⬜ 未开始。**没有当前实机证据不得改成 ✅；S1 只完成本地构建，未刷机未验证。**
+> ⬜ 未开始。**没有当前实机证据不得改成 ✅；S1 已真机验证（v148），#13/#15
+> 08:24 部分实测通过但 PWR-05 等仍未达，不能写全通过。**
 
 | 阶段 | 完成 | 部分 / 待回归 | 未开始 |
 | --- | --- | --- | --- |
@@ -164,16 +165,17 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   OTG/host NIC 未复测，USB Hub 级联未单独验。
 - #7 硬件视频解码、#8 蓝牙音乐、#10 重力感应、#11 陀螺仪、#12 光线传感器：
   **未开始**（没有驱动/配置/验证）；光线传感器只做驱动读取，**不接自动背光**。
-- #13 电源键 / 3 分钟熄屏：v55 的“电源键亮/熄屏 + 180s idle”是在 **Phosh** 下
-  验证的，GNOME 51 下 Phosh helper 已删，v147 未复测；当前 `bl_power`/DPMS、
-  idle 和电源键行为不要宣称完成。细化需求 PWR-01/02 见 §1.3 与
-  [docs/requirements.md](docs/requirements.md)。
+- #13 电源键 / 3 分钟熄屏：**2026-12-25 08:24 GNOME 51 部分实测通过**：15s idle
+  复现完整关闭链路（bl_power=4、DPMS Off、DSI/display-controller/GPU suspended、
+  PLL enable_cnt=0）；180s 设定干净实测 **190.619s** 才关屏（比 180+1s 目标慢
+  10.6s）；uinput 电源键唤醒 0.405s，亮/熄切换由新守护 `op9r-powerkey-toggle`
+  完成；suspend_stats 未自动增加。**仍 🟡**：PWR-05 延迟待优化、物理手按待确认。
 - #14 CPU 性能调度：`qcom-cpufreq-hw` DVFS 与 prime 3.1872GHz OPP 已可用，
   但没有 schedutil/uclamp/热约束的性能调优与基准。
-- #15 现代休眠：v55 的 s2idle（RTC + 物理电源键唤醒、success=1/fail=0）是旧
-  基线；v147 + GNOME 51 未回归，GNOME 下手动“休眠”开关与不自动 suspend 的
-  设置也未重新确认。细化需求 PWR-03/04/05 见 §1.3 与
-  [docs/requirements.md](docs/requirements.md)。
+- #15 现代休眠：**2026-12-25 08:24 GNOME 51 部分实测通过**：mem_sleep=s2idle，
+  rtcwake+systemctl suspend 3 轮 success=3 fail=0；GNOME 系统菜单的 Suspend 动作
+  存在、zh_CN 标签已改“休眠”，op9r-suspend.desktop 仍在；idle 未自动 suspend。
+  **仍 🟡**：s2idle 下物理电源键唤醒待手按确认（3 轮是 RTC），PWR-05 待优化。
 - #16–#18 相机/Modem/GPS 按 07:23 要求**后置，不在今天目标**，均未开始；
   应用能打开 ≠ 硬件可用。
 - 当前统计：#0–#15 中 7 项完成（0、1、3、4、5、6、9）、4 项部分/待回归（2、13、
@@ -182,12 +184,12 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   `op9r-power-policy.*`（设备上 screen-toggle 已删）；不要把它当作当前 GNOME 51
   已部署/已验证的策略，也不要重装 Phosh helper。
 
-### 1.2 系统优化与静态 C init（2026-12-25，仅本地构建，未刷机未验证）
+### 1.2 系统优化与静态 C init（2026-12-25 08:24，v148 已刷机验证）
 
 - 用户要求参考 Y700 系统优化：提高启动速度、降低资源开销、用静态 C 的 init。
   参考 [D:/GitHub/Y700/docs/boot-optimization.md](D:/GitHub/Y700/docs/boot-optimization.md)
   与 Y700 `kernel/initramfs/init.c` 的**结构**；9R 设备名/挂载选项用本工程证据。
-- **S1 已本地完成**：`initramfs/init.c` 编译成 532,328 B static aarch64 `/init`
+- **S1 已真机验证**：`initramfs/init.c` 编译成 532,328 B static aarch64 `/init`
   （无 INTERP，无 glibc 动态依赖），替换 BusyBox + shell。它挂 devtmpfs/proc/sysfs/
   tmpfs `/run` → 等 `/dev/sda14` → ext4 `MS_NOATIME` 挂 `/sysroot` → 移伪文件系统
   → `chroot` → `execve("/usr/lib/systemd/systemd")`；不等待 USB/网络、不写块设备。
@@ -201,13 +203,18 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   候选 boot `artifacts/bringup-v148/boot-v148-static-init.img`：28,508,160 B，
   SHA-256 `dc831c0332658de1e5791d835f848ae57445f54317728d66f58d568465091da3`，
   与 v147 相比**只有 ramdisk 不同**（kernel/DTB/cmdline 相同）。
-- **未写入 `/dev/sde11`、未启动该候选**。真机验证前必须按 §5 告知目标分区/SHA/风险/
-  回滚并取得当次授权；回滚 `/root/boot-v147.img`（`cda67f0e…`）。检查清单与
-  Y700 方法对照见 [docs/system-optimization.md](docs/system-optimization.md)。
-- **待设备**：S2 采集 `systemd-analyze time/blame/critical-chain graphical.target`、
-  启用单元、内存/进程基线；S3 才按实测裁剪。Y700 的 wait-online/服务/GNOME 裁剪
-  不能盲抄：9R 用 NetworkManager 管 WiFi/有线，ADSP（音频）与 PCIe（WiFi）必需，
-  `clk_ignore_unused` 等已在 v48b 移除，`OSM_L3=y`/`LOGO=n` 早已完成。
+- **已按 07:57 用户当次授权写入 `/dev/sde11` 并启动验证**：写前 prefix v147
+  `cda67…`、写后 prefix `dc831c…` 回读一致；`dmesg` 有 `[1.772525] LEMONADES-BOOT:
+  mounting /dev/sda14 on /sysroot` → `[1.820827] … switching to systemd`；
+  systemd running、GDM active，WiFi SSH 正常。回滚 `/root/boot-v147.img`。下一次
+  新镜像仍须当次授权；检查清单与 Y700 对照见 [docs/system-optimization.md](docs/system-optimization.md)。
+- **S2/S3 已完成（单次快照，08:24）**：最终 1.453s kernel + 3.643s userspace =
+  5.096s（v147 5.099s，**总时间无显著改善**）；failed 0、enabled 63→51、
+  running 26→24、system timers 3→1、登录后 used 2026→1920 MB。mask/disable 了
+  geoclue、upki-fetch、udisks2、ModemManager、networkd-dispatcher、lvm2-monitor 等，
+  用户 timers 3 个 mask、7 个 autostart 隐藏、禁用 snapd*/web-search 扩展。
+  **不能动 NetworkManager/netplan-configure/ssh**（WiFi 连接只在 `/etc/netplan/90-NM-*.yaml`）。
+  细节/检索命令/回滚见 [docs/status.md](docs/status.md) 顶部；#13/#15 进展也见该段。
 
 ### 1.3 休眠节电需求（2026-12-25 07:42 更新）
 
@@ -232,7 +239,8 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   不要禁用 panel LAB/IBB 或改电压/电流/时序/时钟（Y700 r4 花屏教训）；不要用
   Mutter DisplayConfig 自动移除内屏（GNOME 51 卡死教训）。
 - 实现/验证前先读 `docs/requirements.md` 的“安全边界”和“验收记录”；未实测不得
-  写通过。当前没有新的 GNOME 51 熄屏/休眠实测。
+  写通过。08:24 已有 GNOME 51 部分验收记录（见 docs/status.md 顶部）；PWR-05
+  未达初始目标，不得写成全通过。
 
 ## 2. 首先阅读
 
@@ -307,7 +315,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   modem/persist 等分区。只允许写经当次授权、已核对 hash 的 **boot 分区 `/dev/sde11`**。
 - 真机试验前必须告诉用户：目标分区、镜像 SHA-256、将改的变量、风险、回滚镜像，并取得当次授权。
   用户说“可以直接刷机”也只覆盖当时告知的试验序列；新变量/新镜像仍应再说明。
-- 写入前读回当前 boot hash 验证，写入后回读验证；保留 `/root/boot-v147.img`（当前）、`/root/boot-v146.img`（旧同功能）、`/root/boot-v142.img`（16-bit回滚）、`/root/boot-v135.img` 和 `/root/boot-v120.img`（回滚）、
+- 写入前读回当前 boot hash 验证，写入后回读验证；保留 `/root/boot-v148-static-init.img`（当前 static-init）、`/root/boot-v147.img`（回滚/旧同功能）、`/root/boot-v146.img`（旧同功能）、`/root/boot-v142.img`（16-bit回滚）、`/root/boot-v135.img` 和 `/root/boot-v120.img`（回滚）、
   `/root/boot-v119.img`、`/root/boot-v118.img`、`/root/boot-v116.img`、
   `/root/boot-v111.img`、`/root/boot-v110-fallback.img`。不要在未知分区或用户未确认时刷写。
 - 用 `fastboot devices` 确认设备；若进入 fastboot，`fastboot reboot` 回系统即可，**不要**顺手刷写。
@@ -332,8 +340,9 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   #16–#18 相机/Modem/GPS 未开始；v146只测48k/24-bit，未测其它采样率或32-bit
   在正常PipeWire路径。耳机/外接音频无可用硬件（用户确认无 USB-C 耳机/转接头）；
   听筒=上方扬声器。逐项见 §1.1 和 [docs/driver-roadmap.md](docs/driver-roadmap.md)。
-  系统优化的 S1 静态 C init 只做过本地构建/静态检查，**候选 boot 未刷机、未启动**，
-  不能写成已验证；启动时间/服务裁剪（S2/S3）尚无当前 GNOME 51 基线。
+  S1 静态 C init 已刷机验证（v148），S2/S3 已有单次基线：5.096s、failed 0、
+  enabled 63→51、used 2026→1920MB（见 docs/status.md 顶部）；#13/#15 仍只是
+  部分通过（PWR-05 等未达）。
 - 提交前 `git status`/`git diff --check`，确保无凭据、设备序列号、私人 IP、SSH 端口、MAC 等
   隐私数据误入；参考仓库许可证/来源保留。提交说明写清版本 hash、变量、证据和回滚。
 - 当前工作区（Windows 仓库）的重要提交：`c46797a`（v111 文档/补丁/Mutter）、
@@ -413,7 +422,8 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
     详见 [docs/kernel-audit-2026-12-25.md](docs/kernel-audit-2026-12-25.md)。
 18. **不要拿 Phosh 时代证据把 #13/#15 标完成**：v55 的电源键亮/熄屏、180s idle、
     s2idle 都是 Phosh 时代验证；迁到 GNOME 51 后 Phosh helper 已从设备删除，
-    v147 没有重测，只能标 🟡 待回归。`rootfs/overlay/` 里仍有 Phosh 时代的
+    v147 没有重测，当时只能标 🟡；08:24 已有部分 GNOME 51 实测（见 §1.1/status）
+    但 PWR-05 等未达，仍不能写全通过。`rootfs/overlay/` 里仍有 Phosh 时代的
     `op9r-screen-toggle.*`、`op9r-power-policy.*` 等历史文件（设备上 screen-toggle
     已删），不能当作当前 GNOME 已部署/已验证的策略，也不要再启用 Phosh helper。
     #7 视频解码、#8 蓝牙音乐、#10–#12 传感器、#16–#18 相机/Modem/GPS 均未开始；
@@ -436,4 +446,5 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
     s2idle 下电源键唤醒已实测。9R 的背光节点/值不同，旧 Phosh helper 已删不能
     启用；不要禁用 LAB/IBB/改电压时序（Y700 r4 花屏），也不要用 Mutter
     DisplayConfig 自动移除内屏（GNOME 51 卡死）。PWR-01–05 的完整验收见
-    [docs/requirements.md](docs/requirements.md)；当前 #13/#15 仍 🟡 待回归。
+    [docs/requirements.md](docs/requirements.md)；当前 #13/#15 为 🟡 部分通过
+    （08:24，PWR-05 延迟未达初始目标）。

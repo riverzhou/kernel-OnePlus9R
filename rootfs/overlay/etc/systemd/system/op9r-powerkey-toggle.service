@@ -1,0 +1,16 @@
+[Unit]
+Description=OnePlus 9R GNOME 51 short-press power-key display toggle
+Documentation=file:///usr/share/doc/op9r/requirements.md
+After=graphical.target
+ConditionPathExists=/dev/input/event0
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -u /usr/local/sbin/op9r-powerkey-toggle.py
+Restart=always
+RestartSec=2
+# No hardware/register writes: this daemon only reads evdev and asks the
+# GNOME session (ScreenSaver D-Bus) to blank via Mutter's normal DPMS path.
+
+[Install]
+WantedBy=graphical.target

@@ -4,11 +4,12 @@
 `kernel/initramfs/init.c`。本页只记录**系统/启动/initramfs** 优化；驱动功能与
 优先级见 [docs/driver-roadmap.md](driver-roadmap.md)。
 
-**状态：2026-12-25 07:23 起的这一轮只完成本地源码、静态编译与候选 initramfs /
-boot 打包；没有刷机，也没有真机启动验证。** 设备当前没有可用的 ADB/SSH 入口；
-真机验证必须等用户提供入口并当次授权。
+**状态：2026-12-25 07:57 用户授权后，v148 static-init 已写入 `/dev/sde11` 并
+真机启动验证；S2/S3 已采单次基线并执行服务裁剪。** 结果与证据见
+[docs/status.md](status.md) 顶部（08:24 段）。#13/#15 仍有部分缺口（PWR-05 等），
+S1/S2/S3 现将按“已完成/已验证”记录。
 
-## 1. 已落地（仅本地构建）
+## 1. 已落地（后经真机验证）
 
 ### 1.1 静态 C 的 `/init` 取代 BusyBox + shell
 
@@ -53,7 +54,7 @@ ADSP（音频）、ath11k/BT、GPU 与 tfa98xx 都被 built-in 驱动在 switch_
 本次没有删任何一个。旧的 `initramfs/bringup-init`、`initramfs/boot-ubuntu-init`
 仍是历史文本，保留但不再由构建脚本安装。
 
-### 1.2 本地验证结果
+### 1.2 本地与真机验证结果
 
 - 新 `/init`：`ELF 64-bit LSB executable, ARM aarch64, statically linked, stripped`；
   `readelf -l` 无 `INTERP`；532,328 B。
@@ -69,11 +70,15 @@ ADSP（音频）、ath11k/BT、GPU 与 tfa98xx 都被 built-in 驱动在 switch_
   OUT=/home/river/op9r/out/initramfs-v45-static-init.cpio.gz \
     bash scripts/wsl/build-initramfs.sh
   ```
-- 打包是本地 `pack_boot_v2.py`；**没有写入 `/dev/sde11`，也没有启动过它**。
+- 打包是本地 `pack_boot_v2.py`；07:57 前未写入；之后按用户当次授权写入
+  `/dev/sde11`（写前 prefix `cda67…`、写后 prefix `dc831c…` 回读一致）并启动：
+  `dmesg` 有 `[1.772525] LEMONADES-BOOT: mounting /dev/sda14 on /sysroot` →
+  `[1.820827] … switching to systemd`；systemd running、GDM active；WiFi SSH 正常。
+  回滚 `/root/boot-v147.img`。启动结果见 §2.4。
 
-## 2. 真机验证（待用户提供入口与当次授权）
+## 2. 真机验证（2026-12-25 08:24 已执行）
 
-### 2.1 刷写前的授权信息
+### 2.1 刷写前的授权信息（07:57 已按此授权执行）
 
 - 目标分区：`/dev/sde11`（boot，唯一允许试的 boot 分区）。
 - 候选：`artifacts/bringup-v148/boot-v148-static-init.img`，28,508,160 B，
@@ -102,7 +107,7 @@ ADSP（音频）、ath11k/BT、GPU 与 tfa98xx 都被 built-in 驱动在 switch_
 如果发现 `/init` 的 mount/exec 路径有问题：按上面回滚到 `/root/boot-v147.img`，
 先保全串口/屏幕日志，再改 C 代码重打包；不要反复写。
 
-### 2.3 启动基线要采集什么（尚未采）
+### 2.3 启动基线采集内容（08:24 已采单次）
 
 - 设备上可先跑（只读、不改硬件）：
   `bash scripts/collect-boot-baseline.sh /tmp/op9r-boot-baseline-$(date +%s)`
@@ -119,6 +124,23 @@ ADSP（音频）、ath11k/BT、GPU 与 tfa98xx 都被 built-in 驱动在 switch_
 - `/proc/1/exe` 在切换后应指向 systemd；`/init` 的 static 属性用 `file`
   验证候选本身（已做）。
 
+### 2.4 2026-12-25 08:24 单次基线结果
+
+- v147 baseline：kernel 1.722s + userspace 3.377s = 5.099s；failed
+  geoclue（1m30 级）、upki-fetch（30s）；enabled 63 / running 26 / system timers 3。
+- v148 static init 后、S3 前：1.834 + 3.411 = 5.246s。
+- 最终（S3 + 用户态清理后新 boot）：**1.453 + 3.643 = 5.096s**，graphical.target
+  3.636s；failed 0；enabled **51** / running **24** / system timers **1**；登录后
+  used 2026→**1920 MB**（available 5419→5525 MB）。
+- **总启动时间没有显著改善（波动范围）**。明确收益是去掉 2 个失败的长超时服务、
+  mask/disable 一批 unit/timer（细节见 docs/status.md）；**未动 NetworkManager、
+  netplan-configure、ssh**（WiFi 连接只在 `/etc/netplan/90-NM-*.yaml`）。
+  系统 timers 剩 `systemd-tmpfiles-clean.timer`；用户 timers 3 个被 mask；
+  7 个非必要 autostart 隐藏、snapd*/web-search 扩展禁用。
+- 单次快照不是统计平均；仍需多 boot 复测才能给统计结论。启动/内存读数由
+  `scripts/collect-boot-baseline.sh` 与 `/root/s2-snapshot.sh` 采集，原始文本在
+  ignored `artifacts/baseline/`。
+
 ## 3. 参考 Y700 的候选人表（不能盲抄）
 
 | Y700 做法 | 9R v147 现状（已读证据） | 本轮/下一步 |
@@ -132,7 +154,7 @@ ADSP（音频）、ath11k/BT、GPU 与 tfa98xx 都被 built-in 驱动在 switch_
 | `CONFIG_LOGO=n` + `logo.nologo` | 9R v42 已做；v147 cmdline 含 `logo.nologo`、config 关闭 LOGO | 已完成 |
 | 禁用 cups/avahi/sssd/lvm2/kdump 等；GNOME autostart/extension 裁剪 | v44 已禁用一批服务（文档有记录），但 GNOME 51 迁移后没有新的 unit/内存基线 | S2/S3 按实测重新列；**不能禁用 9R 的 NetworkManager（WiFi/有线要靠它）** |
 | `loginctl enable-linger` 提前 user@1000（Y700 是自动登录桌面） | 9R 的 GDM 自动登录关闭，手动登录 `river`；linger 可能增加后台开销 | 先测 GDM→登录→GNOME 注册；无数据不要开启 |
-| GNOME `idle-delay`/lock/suspend、logind 电源键 | 9R 的 #13/#15 在 GNOME 51 尚未回归（Phosh 旧策略），不能算已完成 | 与 #13/#15 一起做，不在启动优化里盲改 |
+| GNOME `idle-delay`/lock/suspend、logind 电源键 | 9R 的 #13/#15 08:24 已 GNOME 51 部分实测；PWR-05 及物理电源键待确认（见 status 顶部） | 与 #13/#15 一起做，不在启动优化里盲改 |
 
 ## 4. 资源开销的边界
 
