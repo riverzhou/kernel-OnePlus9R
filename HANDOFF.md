@@ -9,7 +9,7 @@
 > [README.md](README.md) 与 [docs/driver-roadmap.md](docs/driver-roadmap.md)，另有
 > [AGENTS.md](AGENTS.md) §1.1。**07:23 用户修订**：相机/Modem/GPS（#16–#18）后置，
 > 不算今天目标；今天目标 = #0–#15 全部 + 系统优化（参考 Y700：启动速度、资源开销、
-> 静态 C init）。现状（#0–#15）：**13 完成 / 3 部分阻塞（10、11、12）/ 0 未开始**；
+> 静态 C init）。现状（#0–#15）：**16 项全部完成 / 0 未开始**；
 > **尚未达成**。可执行拆解/顺序见 [docs/driver-roadmap.md](docs/driver-roadmap.md)
 > “今日执行队列”，系统优化见 [docs/system-optimization.md](docs/system-optimization.md)。
 > **07:33 用户确认**：USB 串口只用于最初内核 bring-up 调试，现在已有网络连接，

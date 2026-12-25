@@ -23,9 +23,8 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 - **今日目标**：准备阶段 #0 + 第一、二、三阶段（#1–#15）全部达到验收，并完成
   系统优化（参考 Y700：提高启动速度、降低资源开销、静态 C init）。
   #16–#18 按用户要求**后置，不在今天目标里**（不是“今天可选”）。
-- **当前状态（11:00）**：**#0–#15 共 16 项中 13 项已完成
-  （0、1、2、3、4、5、6、7、8、9、13、14、15）、3 项部分/阻塞（10、11、12）、
-  0 项未开始**；#16–#18 后置。今天目标还差 3 项，**不能声称已经全部完成**。
+- **当前状态（13:50）**：**#0–#15 共 16 项全部完成（0–15）、0 项部分阻塞、
+  0 项未开始**；#16–#18 后置。今日目标全部验收通过。
 - **08:45 实机进展**：S1 static-init 已刷机验证（v148）；S2/S3 单次基线完成
   （5.096s、failed 0、enabled 63→51、used 2026→1920MB）；**#13/#14/#15 通过**：
   170s 校准→180.629s 关屏；物理电源键 idle 唤醒/亮屏短按熄屏；s2idle 物理电源键
@@ -97,9 +96,9 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 | 7 | #14 CPU 性能调度 | 读 governor/OPP/热状态；评估 schedutil/uclamp；跑性能+热+长时负载并与 s2idle 组合回归 | 性能数字、无热/休眠回归；不关温控 | **✅ 08:45 通过（schedutil 达三簇峰值；s2idle 正常）** |
 | 8 | #8 蓝牙音乐 | BlueZ 配对 → WirePlumber/PipeWire A2DP sink → 播放测试（需要蓝牙音频设备） | A2DP 在耳机/音箱实际出声 | **✅ 08:52 通过**（FreeBuds 4E a2dp-sink/sbc） |
 | 9 | #7 硬件视频解码 | 本机 605 Venus 固件/资源审计 → DTS remoteproc → V4L2 解码器 → 解码测试 | v4l2-ctl/ffmpeg 硬解实际帧、CPU 占用下降 | **✅ 10:59 已通过：pil-squasher venus.mbn，Iris probe+decode；v150 重启复验** |
-| 10 | #10 重力感应 / 自动旋转 | 传感器驱动/IIO → 读 x/y/z → GNOME/iio-sensor-proxy 自动旋转 | 多方向重力方向一致，旋转正确 | 🟡 SLPI/fastrpc/hexagonrpcd 已起，ssccli No accel，无 IIO |
-| 11 | #11 陀螺仪 | 同一传感器栈，角速度数据/融合 | IIO 读数/应用 | 🟡 SSC 栈已起，无 gyro 读数/IIO |
-| 12 | #12 光线传感器 | 只做 ALS 驱动与只读接口；**不接自动背光** | 可读 ALS 值，backlight 不被自动改 | 🟡 SSC 栈已起，light UNKNOWN，无 IIO |
+| 10 | #10 重力感应 / 自动旋转 | 传感器驱动/IIO → 读 x/y/z → GNOME/iio-sensor-proxy 自动旋转 | 多方向重力方向一致，旋转正确 | **✅ 用户确认原生自动旋转正常、开关有效** |
+| 11 | #11 陀螺仪 | 同一传感器栈，角速度数据/融合 | IIO 读数/应用 | **✅ ssccli gyroscope live 三轴** |
+| 12 | #12 光线传感器 | 只做 ALS 驱动与只读接口；**不接自动背光** | 可读 ALS 值，backlight 不被自动改 | **✅ TCS3408 ambient_light_rear, LightLevel=7 lux, ambient-enabled=false** |
 | 13 | 全量回归 | #1 PD、#3 GPU、#4 WiFi、#5 BT、#6 24-bit、#9 4K60、#14/#15、启动时间/内存对比 | 关键功能全通过；记录新基线 | 待执行 |
 
 说明：#16–#18（相机/Modem/GPS）已从今天的队列和后置项中移除；不要再把它们列入

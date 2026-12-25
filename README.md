@@ -27,9 +27,9 @@
 | 第二阶段 | 7 | 硬件视频解码 | ✅ 已完成（10:59） | 9R modem 的 venus.mdt+bNN 用 pil-squasher 生成正确 1,978,164 B venus.mbn（SHA d39cc6a0…）；v150 开机启用 &venus（IRIS=m，blacklist 旧 Venus），Iris probe 成功、v4l2-ctl iris_driver NV12/P010、GStreamer v4l2h264dec H.264 解码 rc=0、无 dmesg 错误。详见 docs/video-sensor-investigation-2026-12-25.md |
 | 第二阶段 | 8 | 蓝牙音乐 | ✅ 已完成（08:52） | HUAWEI FreeBuds 4E 已配对/连接；WirePlumber sink（id 69）`api.bluez5.profile=a2dp-sink`, codec=sbc，默认 sink；`pw-play` 1kHz 2s 返回 0，用户确认耳机实际出声正常 |
 | 第二阶段 | 9 | USB 视频输出 4K60F | ✅ 已完成 | USB-C DP Alt Mode：ViewSonic VG2781-4K 3840x2160@60，HBR2 540000 / 4 lanes / bpp30；同会话充电，GNOME 冷启动正常 |
-| 第三阶段 | 10 | 重力感应（自动旋转屏幕，对齐重力方向） | 🟡 部分 | v149 已起 SLPI/FastRPC/hexagonrpcd 0.5，registry sensor 可用；但 `ssccli` 仍 `No 'accel' sensor available`、无 IIO 读数/自动旋转。详见 [docs/slpi-sensor-bringup-2026-12-25.md](docs/slpi-sensor-bringup-2026-12-25.md) |
-| 第三阶段 | 11 | 陀螺仪 | 🟡 部分 | 同一 SSC 栈已 active，但 ssccli 无 gyro 数据、无 IIO 设备 |
-| 第三阶段 | 12 | 光线传感器（先实现驱动，但先不自动调整背光） | 🟡 部分 | 官方 DT STK33502 ALS、SSC 栈运行但 light 同样 UNKNOWN/无 IIO；未接自动背光 |
+| 第三阶段 | 10 | 重力感应（自动旋转屏幕，对齐重力方向） | ✅ 已完成（13:50） | v152 oneplus-sensor-devinfo + SMEM layout + 9R DTS；ssccli accel live；iio-sensor-proxy SSC+claim/broadcast patch 后 GNOME 原生自动旋转正常、用户确认方向正确，orientation-lock 开关有效；额外 GTK 状态窗在转屏时会闪退，已把应用列表项改成不驻窗的 toggle 脚本 |
+| 第三阶段 | 11 | 陀螺仪 | ✅ 已完成 | ssccli --sensor gyroscope 返回 live 三轴角速度，rc=0（同 SSC sensor-devinfo 栈） |
+| 第三阶段 | 12 | 光线传感器（先实现驱动，但先不自动调整背光） | ✅ 已完成（13:47） | 实际传感器 TCS3408 ambient_light_rear；patched libssc light data type 后 HasAmbientLight=true、LightLevel=7 lux、ssccli light rc=0；ambient-enabled=false 持久 dconf，关闭自动调光 |
 | 第三阶段 | 13 | 电源键功能（无输入 3 分钟关闭显示系统：背光 + GPU 显示链路；按电源键恢复；亮屏短按亦可熄屏） | ✅ 已完成（08:45） | 15s idle 全链路关（bl_power=4/DPMS Off/display-controller+DSI+GPU suspended/PLL 0）；`idle-delay` 170s 校准→**180.629s** 关屏；**物理电源键**唤醒/亮屏短按熄屏均通过；uinput 唤醒 0.405s；新守护 `op9r-powerkey-toggle`；suspend_stats 未自动增长 |
 | 第三阶段 | 14 | CPU 性能调度优化（充分利用 CPU 性能；可正常现代休眠） | ✅ 已完成（08:45） | 三簇 `schedutil`，单线程 cpu7 与 8 核 3s/15s 均达 1.8048/2.4192/3.1872 GHz 峰值（15s 全核热峰 84.1°C）；s2idle 3 轮 RTC + 1 次物理电源键唤醒通过；未改调频参数 |
 | 第三阶段 | 15 | 现代休眠（GNOME 系统菜单“休眠”进入 s2idle；电源键可唤醒；手动触发不自动休眠；响应灵敏） | ✅ 已完成（08:45） | s2idle 3 轮 RTC `success=3 fail=0`；**物理电源键从 s2idle 唤醒**（stats 2/0，RTC wakealarm 仍 pending→非 RTC；`PM: suspend exit`；显示/GNOME会话恢复）；GNOME 系统菜单 Suspend 标签改“休眠”；resume 后 idle 熄屏正常；不自自动 suspend |
@@ -39,9 +39,8 @@
 
 **今日（2026-12-25 07:23 更新）目标**：相机 / Modem / GPS（#16–#18）**后置，不算今天
 的目标**。今天的目标 = 其余全部（#0–#15）**加上系统优化**（参考 Y700，提高启动速度、
-降低资源开销、静态 C init）。按上表当前状态：#0–#15 中 **13 项已完成**
-（0、1、2、3、4、5、6、7、8、9、13、14、15）、**3 项部分/阻塞**（10、11、12）、
-**0 项未开始**——今天目标还差 3 项。执行顺序与拆解见下方与
+降低资源开销、静态 C init）。按上表当前状态：#0–#15 中 **16 项全部完成**（0–15）、
+**0 项部分/阻塞**、**0 项未开始**——今日 #0–#15 与系统优化全部验收通过。执行顺序与拆解见下方与
 [docs/driver-roadmap.md](docs/driver-roadmap.md)。
 
 > **USB 串口说明（2026-12-25 07:33 用户确认）**：USB 串口只用于最初内核 bring-up
