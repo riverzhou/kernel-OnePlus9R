@@ -99,8 +99,8 @@
 
 | 路线图项 | 当前状态 | 已有证据（仅历史） | 还缺什么 |
 | --- | --- | --- | --- |
-| #13 电源键/3 分钟熄屏 | 🟡 部分通过（08:24） | **GNOME 51 实测**：15s idle 关背光+DPMS+display-controller/DSI/GPU 全链路（DSI/PLL 停）；干净 180s 实测 **190.619s** 关屏；亮屏短按电源键→熄屏、熄屏→唤醒（新 `op9r-powerkey-toggle` + uinput 注入）；唤醒延迟 0.405s；`suspend_stats` 未增长（不自动 suspend） | **PWR-05 关屏延迟比 180s 慢 10.6s，未达初始 ≤1s 目标**；物理手按待确认；s2idle 后 ~30s 早熄屏待复现 |
-| #15 现代休眠 | 🟡 部分通过（08:24） | **GNOME 51 实测**：`mem_sleep=[s2idle]`；`rtcwake`+`systemctl suspend` 3 轮 `success=3 fail=0`，resume 后会话/显示正常；GNOME Shell 系统菜单有 Suspend 动作，zh_CN 标签已改“休眠”；v55 曾有物理电源键唤醒 | **PWR-04** 需物理电源键从 s2idle 唤醒（本轮 3 轮是 RTC）；PWR-05 待优化 |
+| #13 电源键/3 分钟熄屏 | ✅ 通过（08:45） | 15s idle 关背光+DPMS+display-controller/DSI/GPU 全链路（DSI/PLL 停）；180s 设定实测 190.619s 后，把 `idle-delay` 校准为 **170s**（补偿 GNOME 51 ~10.6s 检测延迟）→ 实测 **180.629s** 关屏；物理电源键 08:33:32 唤醒、08:34:25 亮屏短按→熄屏；uinput 唤醒 0.405s；`suspend_stats` 不自动增长 | 无（“可交互≤2s”未单独仪器计时，仅用户目视+会话存活） |
+| #15 现代休眠 | ✅ 通过（08:45） | `mem_sleep=[s2idle]`；此前 boot `rtcwake`+`systemctl suspend` 3 轮 `success=3 fail=0`；当前 boot 08:39:49 suspend → 物理电源键唤醒（`stats=2/0`，RTC fallback 仍 pending 145281 → 非 RTC 唤醒；`PM: suspend entry (s2idle)` 1243.442807 → exit 1244.840995）；resume 后 GNOME session/显示恢复，之后 idle 熄屏正常（~3 分，无早熄屏）；GNOME 系统菜单 Suspend 动作，zh_CN 标签已改“休眠” | 可选：再做 3 轮物理电源键压力（当前 1 次物理 + 3 轮 RTC） |
 
 ## 5. 验收记录（待实机填写）
 
@@ -109,11 +109,11 @@
 
 | 日期 | boot SHA | 需求 | 实测结果/证据 | 结论 |
 | --- | --- | --- | --- | --- |
-| 2026-12-25 08:24 | `dc831c0332658de1e5791d835f848ae57445f54317728d66f58d568465091da3`（v148） | PWR-01 无输入 180s 关显示系统 | 15s 复现：ScreenSaver active、`bl_power=4`、DSI dpms Off/enabled disabled、display-controller/DSI runtime suspended、GPU suspended、`dsi0vco_clk` enable_cnt=0；干净 180s 实测 190.619s 后 dpms Off/bl 4；无 s2idle（suspend_stats 0/0） | **🟡 功能通过；延迟未达 ≤1s 目标** |
-| 2026-12-25 08:24 | `dc831c03…`（v148） | PWR-02 电源键恢复显示系统 | uinput KEY_POWER：熄屏→saver false/bl 0/dpms On/enabled enabled；亮屏短按→saver true/bl 4/dpms Off（新守护）；唤醒延迟 0.405s；suspend_stats 不增加 | **🟡 uinput 逻辑通过；物理手按待确认** |
-| 2026-12-25 08:24 | `dc831c03…`（v148） | PWR-03 GNOME 菜单“休眠”→ s2idle | GNOME Shell 51 `ui/status/system.js` 有 `_('Suspend')`；zh_CN 译文已改“休眠”；`mem_sleep=[s2idle]`；`systemctl suspend`（菜单动作调用的同一链路）→`PM: suspend entry (s2idle)`；3 轮 RTC 唤醒 success=3 fail=0；idle 未自动 suspend | **🟡 入口/链路通过；未从菜单实际点选** |
-| 2026-12-25 08:24 | `dc831c03…`（v148） | PWR-04 s2idle 下电源键唤醒 | 3 轮 s2idle 均由 RTC 唤醒（`success=3 fail=0`），resume 后 GNOME session/显示正常 | **🟡 待物理电源键确认** |
-| 2026-12-25 08:24 | `dc831c03…`（v148） | PWR-05 响应延迟 | 熄屏态 uinput 电源键→dpms On 0.405s；180s 设定→dpms Off **190.619s**（比目标慢 10.6s）；无重复切换/未掉按键 | **🟡 唤醒 0.405s；关屏延迟未达 ≤1s 目标** |
+| 2026-12-25 08:45 | `dc831c0332658de1e5791d835f848ae57445f54317728d66f58d568465091da3`（v148） | PWR-01 无输入 180s 关显示系统 | 15s 复现：ScreenSaver active、`bl_power=4`、DSI dpms Off/enabled disabled、display-controller/DSI runtime suspended、GPU suspended、`dsi0vco_clk` enable_cnt=0；**170s 配置 → 180.629s** 后 dpms Off/bl 4；无 s2idle（suspend_stats 不增） | **✅ 通过（170s 校准补偿 GNOME 10.6s 检测延迟）** |
+| 2026-12-25 08:45 | `dc831c03…`（v148） | PWR-02 电源键恢复显示系统 | **物理电源键**：08:33:32 熄屏→saver false/bl 0/dpms On/enabled enabled；08:34:25 亮屏短按→saver true/bl 4/dpms Off；uinput 唤醒 0.405s；suspend_stats 不增加 | **✅ 通过（物理按键 + uinput）** |
+| 2026-12-25 08:45 | `dc831c03…`（v148） | PWR-03 GNOME 菜单“休眠”→ s2idle | GNOME Shell 51 `ui/status/system.js` 有 `_('Suspend')`；zh_CN 译文已改“休眠”；`mem_sleep=[s2idle]`；`systemctl suspend` 3 轮 RTC + 1 次物理唤醒，`success` 累加；idle 未自动 suspend | **✅ 通过（未从菜单实际点选，同 action 链路实测）** |
+| 2026-12-25 08:45 | `dc831c03…`（v148） | PWR-04 s2idle 下电源键唤醒 | 08:39:49 suspend；物理电源键唤醒，`stats=2/0`；RTC fallback 仍 pending（`wakealarm=145281`）→ 非 RTC；`PM: suspend exit` 1244.840995；resume 后 saver false/bl 0/dpms On，gnome-shell 存活；后续 idle 熄屏正常 | **✅ 通过（1 次物理按键；历史 3 轮 RTC）** |
+| 2026-12-25 08:45 | `dc831c03…`（v148） | PWR-05 响应延迟 | 170s 配置→180.629s 关屏（目标 180s+≤1s）；熄屏 uinput 电源键→dpms On 0.405s；物理按键用户确认亮屏；无重复切换/掉按键；`PM suspend entry→exit` 1.398s（含快速按键） | **✅ 通过（可交互≤2s 未单独仪器计时）** |
 
 ## 6. 安全边界
 

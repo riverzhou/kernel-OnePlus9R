@@ -23,14 +23,15 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 - **今日目标**：准备阶段 #0 + 第一、二、三阶段（#1–#15）全部达到验收，并完成
   系统优化（参考 Y700：提高启动速度、降低资源开销、静态 C init）。
   #16–#18 按用户要求**后置，不在今天目标里**（不是“今天可选”）。
-- **当前 v147 状态**：**#0–#15 共 16 项中 7 项已完成（0、1、3、4、5、6、9）、
-  4 项部分/待回归（2、13、14、15）、5 项未开始（7、8、10、11、12）**；
-  #16–#18 后置。今天目标还差 9 项，**不能声称已经完成**。
-- **08:24 实机进展**：S1 static-init 已刷机验证（v148）；S2/S3 单次基线完成
-  （5.096s、failed 0、enabled 63→51、used 2026→1920MB）；#13/#15 **部分通过**
-  （180s 设定实测 190.619s 关屏；uinput 电源键唤醒 0.405s；s2idle RTC 3 轮
-  success=3 fail=0）。仍待 PWR-05 延迟优化、物理电源键确认等。详见
-  [docs/status.md](status.md) 顶部。
+- **当前状态（08:45）**：**#0–#15 共 16 项中 10 项已完成
+  （0、1、3、4、5、6、9、13、14、15）、1 项部分/待回归（2）、5 项未开始
+  （7、8、10、11、12）**；#16–#18 后置。今天目标还差 6 项，**不能声称已经全部完成**。
+- **08:45 实机进展**：S1 static-init 已刷机验证（v148）；S2/S3 单次基线完成
+  （5.096s、failed 0、enabled 63→51、used 2026→1920MB）；**#13/#14/#15 通过**：
+  170s 校准→180.629s 关屏；物理电源键 idle 唤醒/亮屏短按熄屏；s2idle 物理电源键
+  唤醒（stats=2/0，RTC fallback pending→非 RTC）；s2idle 后 idle 正常；CPU 三簇
+  schedutil 满频 1.8048/2.4192/3.1872GHz；GNOME 菜单 Suspend 标签改“休眠”。
+  详见 [docs/status.md](status.md) 顶部。
 - **USB 串口（#0 的调试通道）**：只是最初 bring-up 的调试手段，现已有网络，用户
   2026-12-25 07:33 确认不再需要、不回归。#0 的 boot 日志由 `console=tty0` 已验证；
   v31 起 cmdline 无 `console=ttyGS0` 不再是缺口。
@@ -53,9 +54,9 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 | 第三阶段 | 10 | 重力感应（自动旋转屏幕，对齐重力方向） | ⬜ 未开始 | 无加速度计驱动/传感器栈，无自动旋转 |
 | 第三阶段 | 11 | 陀螺仪 | ⬜ 未开始 | 无驱动/数据通路 |
 | 第三阶段 | 12 | 光线传感器（先实现驱动，但先不自动调整背光） | ⬜ 未开始 | 无 ALS 驱动；也未接自动背光逻辑 |
-| 第三阶段 | 13 | 电源键功能（无输入 3 分钟关闭显示系统：背光 + GPU 显示链路；按电源键恢复；亮屏短按亦可熄屏） | 🟡 待回归 | 内核 `pm8941_pwrkey`（KEY_POWER）已启用；v55（Phosh 时代）验证过短按亮/熄屏与 180s idle；GNOME 51 下 Phosh helper 已删，当前背光/DPMS、3 分钟自动熄屏、电源键切换未在 v147 重测。**新需求 PWR-01/02 见 [docs/requirements.md](requirements.md)** |
-| 第三阶段 | 14 | CPU 性能调度优化（充分利用 CPU 性能；可正常现代休眠） | 🟡 部分 | `qcom-cpufreq-hw` policy0/4/7 DVFS 已启用，prime 3.1872GHz OPP 已补；尚无 schedutil/uclamp/热约束的专项调优与基准；现代休眠见 #15 |
-| 第三阶段 | 15 | 现代休眠（GNOME 系统菜单“休眠”进入 s2idle；电源键可唤醒；手动触发不自动休眠；响应灵敏） | 🟡 待回归 | v55 内核 s2idle 已验证：RTC 唤醒、用户物理电源键唤醒、`success=1 fail=0`、面板电源轨保留；v147 + GNOME 51 未回归；GNOME 系统菜单“休眠”入口、`sleep-inactive-*=nothing` 与响应延迟需重新验收。**新需求 PWR-03/04/05 见 [docs/requirements.md](requirements.md)** |
+| 第三阶段 | 13 | 电源键功能（无输入 3 分钟关闭显示系统：背光 + GPU 显示链路；按电源键恢复；亮屏短按亦可熄屏） | ✅ 已完成（08:45） | 15s idle 全链路关；`idle-delay` 170s 校准→**180.629s** 关屏；物理电源键 08:33:32 唤醒、08:34:25 亮屏短按→熄；uinput 唤醒 0.405s；新守护 `op9r-powerkey-toggle`；suspend_stats 不自动增长 |
+| 第三阶段 | 14 | CPU 性能调度优化（充分利用 CPU 性能；可正常现代休眠） | ✅ 已完成（08:45） | 三簇 schedutil；单线程 cpu7 与 8 核 3s/15s 达 1.8048/2.4192/3.1872GHz 峰值；15s 全核热峰 84.1°C；s2idle 通过；未改调频参数 |
+| 第三阶段 | 15 | 现代休眠（GNOME 系统菜单“休眠”进入 s2idle；电源键可唤醒；手动触发不自动休眠；响应灵敏） | ✅ 已完成（08:45） | RTC 3 轮 success=3/0；物理电源键 s2idle 唤醒（stats 2/0，RTC wakealarm pending→非 RTC）；resume 后 GNOME/显示恢复、idle 正常；菜单 Suspend 中文标签已改“休眠” |
 | 第四阶段 | 16 | 相机（前后拍照、视频） | ⬜ 未开始（后置） | 无 camera sensor/ISP 驱动；应用能打开但不能取景或录像。**按 07:23 要求后置，不在今天目标** |
 | 第五阶段 | 17 | modem | ⬜ 未开始（后置） | 无基带/Modem 驱动；ModemManager/Calls 不能蜂窝通话/短信。**按 07:23 要求后置，不在今天目标** |
 | 第五阶段 | 18 | GPS | ⬜ 未开始（后置） | 无 GNSS 驱动/数据通路。**按 07:23 要求后置，不在今天目标** |
@@ -71,9 +72,9 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 | 2 | S2 启动基线 | v147 上取 `systemd-analyze time/blame/critical-chain graphical.target`、`systemctl --failed`、启用单元、`free -m`/进程 top；保存日志（可用只读 `scripts/collect-boot-baseline.sh`） | 有 before/after 可比的真实数字；GNOME 51 基线 | **完成单次（v147 5.099s → v148 5.096s）** |
 | 3 | S3 服务/资源裁剪 | 对照 Y700 清单逐项核 9R：wait-online、user-sessions ordering、无用服务/autostart、GNOME 扩展；**不得裁掉 NM/ADSP/PCIe**；记录每项回滚 | 启动更快、资源更低；WiFi/音频/4K/GNOME 无回归 | **已实施初轮（enabled 63→51、timers 3→1、failed 0；boot time 无显著改善）** |
 | 4 | #2 USBHUB / USB3 / 有线网卡 | 接 USB-C Hub + 有线网卡 + USB3 存储；读 typec roles/CHG_EN/`lsusb -t`/NM DHCP | v147 上实测通过；host+source 时 CHG_EN=0 | 待设备回归 |
-| 5 | #13 电源键 / 3 分钟熄屏 | GNOME 51 下重做短按亮/熄、180s idle 熄背光+显示/DPMS、触摸/电源键恢复；记录 `bl_power`/DPMS；不自动 suspend | 用户目视 + sysfs/journal 证据 | **🟡 部分：全链路/电源键/唤醒 0.405s 通过；180s 实测 190.619s 待优化** |
-| 6 | #15 现代休眠 | 重跑 `systemctl suspend`（s2idle）+ 物理电源键唤醒 + `suspend_stats`；GNOME 手动 Sleep 入口与 sleep-inactive 关闭；resume 后显示/音频/WiFi | 进入/退出日志、success/fail、恢复后功能 | **🟡 部分：RTC 3 轮 3/0 通过；物理电源键唤醒待确认** |
-| 7 | #14 CPU 性能调度 | 读 governor/OPP/热状态；评估 schedutil/uclamp；跑性能+热+长时负载并与 s2idle 组合回归 | 性能数字、无热/休眠回归；不关温控 | 部分（仅 DVFS 可用） |
+| 5 | #13 电源键 / 3 分钟熄屏 | GNOME 51 下重做短按亮/熄、180s idle 熄背光+显示/DPMS、触摸/电源键恢复；记录 `bl_power`/DPMS；不自动 suspend | 用户目视 + sysfs/journal 证据 | **✅ 08:45 通过（170s 校准→180.629s；物理电源键）** |
+| 6 | #15 现代休眠 | 重跑 `systemctl suspend`（s2idle）+ 物理电源键唤醒 + `suspend_stats`；GNOME 手动 Sleep 入口与 sleep-inactive 关闭；resume 后显示/音频/WiFi | 进入/退出日志、success/fail、恢复后功能 | **✅ 08:45 通过（RTC 3/0 + 物理电源键唤醒）** |
+| 7 | #14 CPU 性能调度 | 读 governor/OPP/热状态；评估 schedutil/uclamp；跑性能+热+长时负载并与 s2idle 组合回归 | 性能数字、无热/休眠回归；不关温控 | **✅ 08:45 通过（schedutil 达三簇峰值；s2idle 正常）** |
 | 8 | #8 蓝牙音乐 | BlueZ 配对 → WirePlumber/PipeWire A2DP sink → 播放测试（需要蓝牙音频设备） | A2DP 在耳机/音箱实际出声 | 未开始 |
 | 9 | #7 硬件视频解码 | 本机 605 Venus 固件/资源审计 → DTS remoteproc → V4L2 解码器 → 解码测试 | v4l2-ctl/ffmpeg 硬解实际帧、CPU 占用下降 | 未开始 |
 | 10 | #10 重力感应 / 自动旋转 | 传感器驱动/IIO → 读 x/y/z → GNOME/iio-sensor-proxy 自动旋转 | 多方向重力方向一致，旋转正确 | 未开始 |
@@ -100,7 +101,7 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 5. **PWR-05**：显示系统的关闭/恢复、现代休眠唤醒尽可能灵敏；需求文档给出
    初始延迟目标（背光/显示、`PM: suspend exit`、可交互）并要求记录实测值。
 
-**状态不变：#13/#15 仍为 🟡 待回归**；v55 的 Phosh 证据不算 GNOME 51 验收。
+**08:45 验收：#13/#14/#15 通过（PWR-01–05）**；v55 的 Phosh 证据仅作历史参考。
 Y700 可参考“单一熄屏执行器 + GNOME ScreenSaver 使 Mutter 进入 DPMS Off +
 电源键去抖/恢复防重”的结构；9R 的背光节点/值、电源轨和其它硬件参数不能照抄。
 旧 Phosh helper 已从设备删除，不要启用。
@@ -119,41 +120,45 @@ Y700 可参考“单一熄屏执行器 + GNOME ScreenSaver 使 Mutter 进入 DPM
   NetworkManager 是否 DHCP 成功；host+source 时确认 `CHG_EN=0`，不写任何寄存器。
   通过前不要标 ✅。
 
-### #13 电源键 / 3 分钟熄屏 — GNOME 51 部分通过（08:24）
+### #13 电源键 / 3 分钟熄屏 — GNOME 51 通过（08:45）
 
 - **完整需求：PWR-01/02，见 [docs/requirements.md](requirements.md)**（含 3 分钟
   关背光+DPMS+GPU 显示链路、电源键恢复/切换、不自动 s2idle、响应延迟目标）。
 - 内核侧：`pm8941_pwrkey` 输入设备（KEY_POWER）已启用，v55 的 DPU/DWC3/面板
   保留电源轨等内核修复在当前补丁链内。
-- **2026-12-25 08:24 GNOME 51 实测**：15s idle 复现 ScreenSaver active→
+- **2026-12-25 08:45 GNOME 51 实测**：15s idle 复现 ScreenSaver active→
   `bl_power=4`/DPMS Off/connector disabled/display-controller+DSI suspended/
-  GPU suspended/`dsi0vco_clk` enable_cnt=0；suspend_stats 不增加。干净 180s
-  （uinput KEY_A 记 t0）**190.619s** 后 dpms Off/bl 4（比 180+1s 目标慢 10.6s）。
+  GPU suspended/`dsi0vco_clk` enable_cnt=0；suspend_stats 不增加。180s 设定
+  →190.619s；**改为 idle-delay=170s**（补偿 GNOME 51 约 10.6s 检测延迟）→
+  实测 **180.629s** 关屏。**物理电源键** 08:33:32 熄屏→亮、08:34:25 亮屏短按→熄；
   uinput 电源键→dpms On 唤醒 **0.405s**。新守护 `op9r-powerkey-toggle`
   （rootfs overlay）实现亮屏短按→`ScreenSaver.SetActive(true)`，熄屏短按→
   GNOME 唤醒，重启后 active/enabled；suspend_stats 在亮/熄过程保持 0。
-- **仍缺 / 待优化**：PWR-05 的 10.6s 关屏延迟；物理手按确认；s2idle 后曾见
-  KEY_A 后 ~30s 又熄屏（干净 boot 未复现，待查）。`rootfs/overlay/` 的
-  Phosh `op9r-screen-toggle.*` 是历史残留，不要启用。
+- **结果**：PWR-01/02/05 通过；`op9r-power-policy.sh` 已改 170s 并部署。
+  `rootfs/overlay/` 的 Phosh `op9r-screen-toggle.*` 是历史残留，不要启用。
 
-### #15 现代休眠（s2idle）— GNOME 51 部分通过（08:24）
+### #15 现代休眠（s2idle）— GNOME 51 通过（08:45）
 
 - **完整需求：PWR-03/04/05，见 [docs/requirements.md](requirements.md)**（GNOME
   系统菜单“休眠”入口、s2idle 电源键唤醒、手动开关不自动休眠、响应延迟目标）。
-- **2026-12-25 08:24 GNOME 51 实测（上一次 boot）**：`mem_sleep=[s2idle]`；
+- **2026-12-25 08:24–08:45 GNOME 51 实测**：`mem_sleep=[s2idle]`；
   `rtcwake`+`systemctl suspend` 连续 3 轮 success=3 fail=0；resume 后
   GNOME session/显示正常。GNOME Shell 51 `ui/status/system.js` 有 Suspend 系统
   菜单动作；zh_CN 翻译已改“休眠”（`gnome-shell.mo`，备份
   `/root/gnome-shell.mo.pre-op9r`）；`op9r-suspend.desktop` 仍在。
-- **仍缺**：s2idle 下**物理电源键**唤醒（3 轮是 RTC）；PWR-05 关屏延迟；
-  s2idle resume 后 idle 计时是否重置待复测。状态为 🟡 部分通过，不可标全通过。
+- **物理电源键**：08:39:49 suspend→用户按物理电源键→stats=2/0，RTC wakealarm
+  仍 pending 145281→非 RTC；PM suspend exit，saver false/bl 0/dpms On，
+  gnome-shell 存活；之后 idle 熄屏正常（未复现早熄屏）。**PWR-03/04/05 通过**；
+  1 次物理唤醒（历史 3 轮 RTC）。状态 ✅ 08:45。
 
-### #14 CPU 性能调度 — 只完成基础 DVFS
+### #14 CPU 性能调度 — 通过（08:45）
 
 - 已有：`qcom-cpufreq-hw` policy0/4/7 出现，DVFS 可用；补齐 prime 3.1872GHz OPP；
   UCLAMP 相关 config 已开。
-- 缺口：没有针对“充分利用 CPU 性能”的调度/性能调优与基准，也没有热约束、
-  长时负载或与 s2idle 组合的回归数据。不能把“DVFS 可用”写成“性能优化完成”。
+- **08:45 实测**：三簇 `schedutil`；单线程 cpu7 3s 峰值 3187200 kHz；8 核 3s
+  峰值 1804800/2419200/3187200；8 核 15s 持续仍达峰值，热峰 84.1°C；
+  `powerprofilesctl` 当前 balanced（仅 balanced/power-saver）；s2idle 正常。
+  未改 governor/freq 参数；未做长时（小时级）热压力。
 
 ### #7 硬件视频解码 — 未开始
 

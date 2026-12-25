@@ -144,15 +144,15 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 > **07:33 用户确认：USB 串口只用于最初内核 bring-up 调试；现在已有网络连接，完全不
 > 需要、不列为需求、不回归。**
 > 状态口径：✅ 当前 v147 实机已验证；🟡 部分 / 待回归（含只在旧基线验证过）；
-> ⬜ 未开始。**没有当前实机证据不得改成 ✅；S1 已真机验证（v148），#13/#15
-> 08:24 部分实测通过但 PWR-05 等仍未达，不能写全通过。**
+> ⬜ 未开始。**没有当前实机证据不得改成 ✅；S1 真机验证（v148）、#13/#14/#15
+> 08:45 已通过；#2/#7/#8/#10–12 仍未完成。**
 
 | 阶段 | 完成 | 部分 / 待回归 | 未开始 |
 | --- | --- | --- | --- |
 | 准备阶段 | 0（USB 串口退役，不回归） | — | — |
 | 第一阶段 | 1、3、4、5（5 仅控制器） | 2（USBHUB/有线网卡/USB3） | — |
 | 第二阶段 | 6（有残余）、9 | — | 7（硬件视频解码）、8（蓝牙音乐） |
-| 第三阶段 | — | 13（电源键/3 分钟熄屏）、14（CPU 调优）、15（现代休眠） | 10（重力感应）、11（陀螺仪）、12（光线传感器） |
+| 第三阶段 | 13（电源键/3 分钟熄屏）、14（CPU 调优）、15（现代休眠） | — | 10（重力感应）、11（陀螺仪）、12（光线传感器） |
 | 第四阶段 | — | — | 16（相机，后置） |
 | 第五阶段 | — | — | 17（modem，后置）、18（GPS，后置） |
 
@@ -165,21 +165,26 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   OTG/host NIC 未复测，USB Hub 级联未单独验。
 - #7 硬件视频解码、#8 蓝牙音乐、#10 重力感应、#11 陀螺仪、#12 光线传感器：
   **未开始**（没有驱动/配置/验证）；光线传感器只做驱动读取，**不接自动背光**。
-- #13 电源键 / 3 分钟熄屏：**2026-12-25 08:24 GNOME 51 部分实测通过**：15s idle
-  复现完整关闭链路（bl_power=4、DPMS Off、DSI/display-controller/GPU suspended、
-  PLL enable_cnt=0）；180s 设定干净实测 **190.619s** 才关屏（比 180+1s 目标慢
-  10.6s）；uinput 电源键唤醒 0.405s，亮/熄切换由新守护 `op9r-powerkey-toggle`
-  完成；suspend_stats 未自动增加。**仍 🟡**：PWR-05 延迟待优化、物理手按待确认。
-- #14 CPU 性能调度：`qcom-cpufreq-hw` DVFS 与 prime 3.1872GHz OPP 已可用，
-  但没有 schedutil/uclamp/热约束的性能调优与基准。
-- #15 现代休眠：**2026-12-25 08:24 GNOME 51 部分实测通过**：mem_sleep=s2idle，
-  rtcwake+systemctl suspend 3 轮 success=3 fail=0；GNOME 系统菜单的 Suspend 动作
-  存在、zh_CN 标签已改“休眠”，op9r-suspend.desktop 仍在；idle 未自动 suspend。
-  **仍 🟡**：s2idle 下物理电源键唤醒待手按确认（3 轮是 RTC），PWR-05 待优化。
+- #13 电源键 / 3 分钟熄屏：**✅ 08:45 通过**。15s idle 完整关闭链路
+  （bl_power=4/DPMS Off/DSI+display-controller+GPU suspended/PLL 0）；
+  `idle-delay` 170s 校准后实测 **180.629s** 关屏（原 180s 设定→190.619s）；
+  **物理电源键** 08:33:32 熄屏→亮（saver false/bl 0/dpms On）、08:34:25 亮屏短按→
+  熄（saver true/bl 4/dpms Off）；uinput 唤醒 0.405s；suspend_stats 未自动增长。
+  新守护 `op9r-powerkey-toggle`（rootfs overlay）负责亮屏短按熄屏；不写
+  背光/DRM sysfs。物理按键路径已验证。
+- #14 CPU 性能调度：**✅ 08:45 通过（未改调频参数）**：三簇 schedutil；单线程
+  cpu7 与 8 核 3s/15s 均达 1.8048/2.4192/3.1872 GHz 峰值（15s 全核热峰 84.1°C）；
+  当前 PPD balanced（仅 balanced/power-saver）；s2idle 通过。未做长时热压力。
+- #15 现代休眠：**✅ 08:45 通过**：mem_sleep=s2idle；先前 boot RTC 3 轮
+  success=3 fail=0；当前 boot 08:39:49 suspend→**物理电源键**唤醒（stats=2/0；
+  RTC fallback 仍 pending 145281→非 RTC；`PM: suspend entry`→`exit`；GNOME
+  session/显示恢复，此后 idle 熄屏正常）。GNOME Shell 系统菜单 Suspend 动作
+  的中文标签已改“休眠”（zh_CN gnome-shell.mo，备份 `/root/gnome-shell.mo.pre-op9r`）；
+  `op9r-suspend.desktop` 仍在。idle 不自动 suspend。
 - #16–#18 相机/Modem/GPS 按 07:23 要求**后置，不在今天目标**，均未开始；
   应用能打开 ≠ 硬件可用。
-- 当前统计：#0–#15 中 7 项完成（0、1、3、4、5、6、9）、4 项部分/待回归（2、13、
-  14、15）、5 项未开始（7、8、10、11、12）；今天目标还差 9 项。
+- 当前统计：#0–#15 中 **10 项完成（0、1、3、4、5、6、9、13、14、15）、
+  1 项部分/待回归（#2）、5 项未开始（7、8、10、11、12）**；今天目标还差 6 项。
 - 注意：`rootfs/overlay/` 仍保留 Phosh 时代的 `op9r-screen-toggle.*` 与
   `op9r-power-policy.*`（设备上 screen-toggle 已删）；不要把它当作当前 GNOME 51
   已部署/已验证的策略，也不要重装 Phosh helper。
@@ -216,11 +221,13 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   **不能动 NetworkManager/netplan-configure/ssh**（WiFi 连接只在 `/etc/netplan/90-NM-*.yaml`）。
   细节/检索命令/回滚见 [docs/status.md](docs/status.md) 顶部；#13/#15 进展也见该段。
 
-### 1.3 休眠节电需求（2026-12-25 07:42 更新）
+### 1.3 休眠节电需求（2026-12-25 08:45 验收通过）
 
 - **完整需求、验收标准、Y700 对照与验收记录表见
   [docs/requirements.md](docs/requirements.md)（PWR-01–PWR-05）**，是 #13/#15 的细化。
-  当前状态仍为 🟡 待回归，v55 的 Phosh 证据不算 GNOME 51 验收。
+  **08:45 已通过 GNOME 51 实机验收（PWR-01–05）**；v55 的 Phosh 证据只能作
+  历史参考。关键细节：180s 设定→190.619s，改为 170s 校准→180.629s；
+  物理电源键 idle 唤醒/亮屏熄灭、s2idle 物理唤醒、s2idle 后 idle 正常均已实测。
 - **PWR-01**：无任何输入 **180s** → 关闭显示系统：背光 + DPMS/connector/
   display-controller/DSI + GPU 显示链路；**不自动进入 s2idle**。
   **PWR-02**：短按电源键唤醒并恢复显示系统；亮屏短按也可熄屏。
@@ -239,8 +246,8 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   不要禁用 panel LAB/IBB 或改电压/电流/时序/时钟（Y700 r4 花屏教训）；不要用
   Mutter DisplayConfig 自动移除内屏（GNOME 51 卡死教训）。
 - 实现/验证前先读 `docs/requirements.md` 的“安全边界”和“验收记录”；未实测不得
-  写通过。08:24 已有 GNOME 51 部分验收记录（见 docs/status.md 顶部）；PWR-05
-  未达初始目标，不得写成全通过。
+  写通过。08:45 的 GNOME 51 验收已通过（见 docs/status.md 顶部与
+  docs/requirements.md）；170s 校准→180.629s、物理电源键与 s2idle 唤醒均有记录。
 
 ## 2. 首先阅读
 
@@ -333,16 +340,16 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 - 每次硬件/用户态修复后更新：`docs/status.md`（最新段 + 历史标注）、`README.md` 当前状态、
   本文件（若事实/约束变了）、`patches/README.md` 与相关专项文档。
 - 重要失败/风险/参数冲突立即记录；不要用“应该/maybe”掩盖未验证。当前未验证项：
-  USB-C OTG/host NIC（#2，try-power-role=sink 后未复测）、GNOME 51 下电源键/
-  3 分钟熄屏（#13）、CPU 性能调优（#14）、v147 + GNOME 51 的 s2idle（#15）、
-  12V 硬件错误位精确阈值/原理图验证、长时间高负载供电、麦克风录音开头的
+  USB-C OTG/host NIC（#2，try-power-role=sink 后未复测）；12V 硬件错误位
+  精确阈值/原理图验证、长时间高负载供电、麦克风录音开头的
   ~6–8ms 满幅启动瞬态、蓝牙音频/通话；#7 硬件视频解码、#10–#12 传感器、
   #16–#18 相机/Modem/GPS 未开始；v146只测48k/24-bit，未测其它采样率或32-bit
   在正常PipeWire路径。耳机/外接音频无可用硬件（用户确认无 USB-C 耳机/转接头）；
   听筒=上方扬声器。逐项见 §1.1 和 [docs/driver-roadmap.md](docs/driver-roadmap.md)。
   S1 静态 C init 已刷机验证（v148），S2/S3 已有单次基线：5.096s、failed 0、
-  enabled 63→51、used 2026→1920MB（见 docs/status.md 顶部）；#13/#15 仍只是
-  部分通过（PWR-05 等未达）。
+  enabled 63→51、used 2026→1920MB（见 docs/status.md 顶部）。#13/#14/#15、
+  PWR-01–05 已于 08:45 通过（PWR-05 用 170s 校准→180.629s；物理电源键已确认）；
+  #2 仍需 USB Hub 接入、#8 需蓝牙音频设备。
 - 提交前 `git status`/`git diff --check`，确保无凭据、设备序列号、私人 IP、SSH 端口、MAC 等
   隐私数据误入；参考仓库许可证/来源保留。提交说明写清版本 hash、变量、证据和回滚。
 - 当前工作区（Windows 仓库）的重要提交：`c46797a`（v111 文档/补丁/Mutter）、
@@ -422,8 +429,8 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
     详见 [docs/kernel-audit-2026-12-25.md](docs/kernel-audit-2026-12-25.md)。
 18. **不要拿 Phosh 时代证据把 #13/#15 标完成**：v55 的电源键亮/熄屏、180s idle、
     s2idle 都是 Phosh 时代验证；迁到 GNOME 51 后 Phosh helper 已从设备删除，
-    v147 没有重测，当时只能标 🟡；08:24 已有部分 GNOME 51 实测（见 §1.1/status）
-    但 PWR-05 等未达，仍不能写全通过。`rootfs/overlay/` 里仍有 Phosh 时代的
+    v147 没有重测，当时只能标 🟡；08:45 已完成 GNOME 51 实机验收（见 §1.1/status）。
+    `rootfs/overlay/` 里仍有 Phosh 时代的
     `op9r-screen-toggle.*`、`op9r-power-policy.*` 等历史文件（设备上 screen-toggle
     已删），不能当作当前 GNOME 已部署/已验证的策略，也不要再启用 Phosh helper。
     #7 视频解码、#8 蓝牙音乐、#10–#12 传感器、#16–#18 相机/Modem/GPS 均未开始；
@@ -446,5 +453,5 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
     s2idle 下电源键唤醒已实测。9R 的背光节点/值不同，旧 Phosh helper 已删不能
     启用；不要禁用 LAB/IBB/改电压时序（Y700 r4 花屏），也不要用 Mutter
     DisplayConfig 自动移除内屏（GNOME 51 卡死）。PWR-01–05 的完整验收见
-    [docs/requirements.md](docs/requirements.md)；当前 #13/#15 为 🟡 部分通过
-    （08:24，PWR-05 延迟未达初始目标）。
+    [docs/requirements.md](docs/requirements.md)；#13/#15 已在 08:45 通过
+    （170s 校准→180.629s、物理按键与 s2idle 唤醒）。

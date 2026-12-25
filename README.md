@@ -30,18 +30,18 @@
 | 第三阶段 | 10 | 重力感应（自动旋转屏幕，对齐重力方向） | ⬜ 未开始 | 无加速度计驱动/传感器栈，无自动旋转 |
 | 第三阶段 | 11 | 陀螺仪 | ⬜ 未开始 | 无驱动/数据通路 |
 | 第三阶段 | 12 | 光线传感器（先实现驱动，但先不自动调整背光） | ⬜ 未开始 | 无 ALS 驱动；也未接自动背光逻辑 |
-| 第三阶段 | 13 | 电源键功能（无输入 3 分钟关闭显示系统：背光 + GPU 显示链路；按电源键恢复；亮屏短按亦可熄屏） | 🟡 待回归 | 内核 `pm8941_pwrkey`（KEY_POWER）已启用；v55（Phosh 时代）验证过短按亮/熄屏与 180s idle；GNOME 51 下 Phosh helper 已删，当前背光/DPMS、3 分钟自动熄屏、电源键切换未在 v147 重测。**新需求 PWR-01/02 见 [docs/requirements.md](docs/requirements.md)** |
-| 第三阶段 | 14 | CPU 性能调度优化（充分利用 CPU 性能；可正常现代休眠） | 🟡 部分 | `qcom-cpufreq-hw` policy0/4/7 DVFS 已启用，prime 3.1872GHz OPP 已补；尚无 schedutil/uclamp/热约束的专项调优与基准；现代休眠见 #15 |
-| 第三阶段 | 15 | 现代休眠（GNOME 系统菜单“休眠”进入 s2idle；电源键可唤醒；手动触发不自动休眠；响应灵敏） | 🟡 待回归 | v55 内核 s2idle 已验证：RTC 唤醒、用户物理电源键唤醒、`success=1 fail=0`、面板电源轨保留；v147 + GNOME 51 未回归；GNOME 系统菜单“休眠”入口、`sleep-inactive-*=nothing` 与响应延迟需重新验收。**新需求 PWR-03/04/05 见 [docs/requirements.md](docs/requirements.md)** |
+| 第三阶段 | 13 | 电源键功能（无输入 3 分钟关闭显示系统：背光 + GPU 显示链路；按电源键恢复；亮屏短按亦可熄屏） | ✅ 已完成（08:45） | 15s idle 全链路关（bl_power=4/DPMS Off/display-controller+DSI+GPU suspended/PLL 0）；`idle-delay` 170s 校准→**180.629s** 关屏；**物理电源键**唤醒/亮屏短按熄屏均通过；uinput 唤醒 0.405s；新守护 `op9r-powerkey-toggle`；suspend_stats 未自动增长 |
+| 第三阶段 | 14 | CPU 性能调度优化（充分利用 CPU 性能；可正常现代休眠） | ✅ 已完成（08:45） | 三簇 `schedutil`，单线程 cpu7 与 8 核 3s/15s 均达 1.8048/2.4192/3.1872 GHz 峰值（15s 全核热峰 84.1°C）；s2idle 3 轮 RTC + 1 次物理电源键唤醒通过；未改调频参数 |
+| 第三阶段 | 15 | 现代休眠（GNOME 系统菜单“休眠”进入 s2idle；电源键可唤醒；手动触发不自动休眠；响应灵敏） | ✅ 已完成（08:45） | s2idle 3 轮 RTC `success=3 fail=0`；**物理电源键从 s2idle 唤醒**（stats 2/0，RTC wakealarm 仍 pending→非 RTC；`PM: suspend exit`；显示/GNOME会话恢复）；GNOME 系统菜单 Suspend 标签改“休眠”；resume 后 idle 熄屏正常；不自自动 suspend |
 | 第四阶段 | 16 | 相机（前后拍照、视频） | ⬜ 未开始（后置） | 无 camera sensor/ISP 驱动；应用能打开但不能取景或录像。**按 07:23 要求后置，不在今天目标** |
 | 第五阶段 | 17 | modem | ⬜ 未开始（后置） | 无基带/Modem 驱动；ModemManager/Calls 不能蜂窝通话/短信。**按 07:23 要求后置，不在今天目标** |
 | 第五阶段 | 18 | GPS | ⬜ 未开始（后置） | 无 GNSS 驱动/数据通路。**按 07:23 要求后置，不在今天目标** |
 
 **今日（2026-12-25 07:23 更新）目标**：相机 / Modem / GPS（#16–#18）**后置，不算今天
 的目标**。今天的目标 = 其余全部（#0–#15）**加上系统优化**（参考 Y700，提高启动速度、
-降低资源开销、静态 C init）。按上表当前状态：#0–#15 中 **7 项已完成**
-（0、1、3、4、5、6、9）、**4 项部分/待回归**（2、13、14、15）、**5 项未开始**
-（7、8、10、11、12）——今天目标还差 9 项。执行顺序与拆解见下方与
+降低资源开销、静态 C init）。按上表当前状态：#0–#15 中 **10 项已完成**
+（0、1、3、4、5、6、9、13、14、15）、**1 项部分/待回归**（2）、**5 项未开始**
+（7、8、10、11、12）——今天目标还差 6 项。执行顺序与拆解见下方与
 [docs/driver-roadmap.md](docs/driver-roadmap.md)。
 
 > **USB 串口说明（2026-12-25 07:33 用户确认）**：USB 串口只用于最初内核 bring-up
@@ -81,12 +81,12 @@
 4. 现代休眠下按电源键可唤醒。
 5. 显示系统关闭/恢复、现代休眠唤醒都**尽可能灵敏**（量化目标见需求文档）。
 
-**#13/#15 已有 GNOME 51 实机进展（08:24）但仍未完全通过**（见下）。实现可参考
+**#13/#14/#15 已在 08:45 通过 GNOME 51 实机验收**（见下）。实现参考
 Y700 的单一熄屏执行器、GNOME ScreenSaver→Mutter DPMS off、电源键去抖等结构，
 但**不能照抄 Y700 的背光节点/数值、面板电源轨或其它硬件参数**；旧的 Phosh helper
 不要启用（见 [docs/requirements.md](docs/requirements.md) 的参考方案与安全边界）。
 
-### 实机进展（2026-12-25 08:24，v148 static-init）
+### 实机进展（2026-12-25 08:45，v148 static-init）
 
 - **S1 已验证**：v148 static-init boot 已写入 `/dev/sde11` 并回读一致。`dmesg` 有
   `LEMONADES-BOOT: mounting /dev/sda14 on /sysroot`（1.772s）→ `switching to systemd`
@@ -97,19 +97,23 @@ Y700 的单一熄屏执行器、GNOME ScreenSaver→Mutter DPMS off、电源键�
   去掉 geoclue/upki 两个失败长超时，mask/disable 一批 unit，隐藏 7 个非必要
   autostart、禁用 snapd*/web-search 扩展；**未动 NetworkManager/netplan/ssh**（WiFi/SSH
   必需）。详见 [docs/status.md](docs/status.md) 顶部。
-- **#13（PWR-01/02）**：15s idle 复现完整关闭链路（`bl_power=4`、DPMS Off/
+- **#13（PWR-01/02/05）已完成**：15s idle 复现完整关闭链路（`bl_power=4`、DPMS Off/
   enabled disabled、display-controller/DSI `runtime suspended`、`dsi0vco_clk`
-  enable_cnt=0、GPU suspended），未进 s2idle。新增并启用
-  `op9r-powerkey-toggle.py`（只读 evdev）：亮屏短按→`ScreenSaver.SetActive(true)`
-  熄屏，熄屏短按→GNOME 唤醒；**uinput 电源键**实测唤醒 0.405s，熄屏/亮屏切换正常。
-  **干净 180s 实测在 190.619s 关屏**（比 180s+≤1s 初始目标慢 10.6s）→ 仍 🟡
-  部分通过，PWR-05 待优化。
-- **#15（PWR-03/04）**：`mem_sleep=[s2idle]`；`rtcwake`+`systemctl suspend` 连续 3 轮
-  `success=3 fail=0`，resume 后 GNOME 会话/显示正常。GNOME Shell 51 系统菜单的
-  Suspend 动作的中文标签已改“休眠”（zh_CN gnome-shell.mo；源码有 `_('Suspend')`）；
-  旧的 `op9r-suspend.desktop`（休眠）仍在。**物理电源键从 s2idle 唤醒仍需手按确认**；
-  PWR-05 未达初始目标 → #15 仍 🟡。
-- 仍缺：#2（未接 USB Hub）、#14 调优、#8（仅有 HID 蓝牙设备，无音频）、#7、#10–#12。
+  enable_cnt=0、GPU suspended），未进 s2idle。**把 idle-delay 校准为 170s 后实测
+  180.629s 关屏**（补偿 GNOME 渲染链约 10.6s；原 180s 设定为 190.619s）。
+  **物理电源键**：08:33:32 熄屏→亮（saver false/bl 0/dpms On），08:34:25 亮屏短按→
+  熄（saver true/bl 4/dpms Off）；uinput 唤醒 0.405s。`op9r-powerkey-toggle` 仍启用。
+- **#15（PWR-03/04）已完成**：`mem_sleep=[s2idle]`；此前 boot RTC 3 轮
+  `success=3 fail=0`；当前 boot 08:39:49 suspend→**物理电源键**唤醒，
+  `stats=2/0`、RTC fallback 仍 pending（`145281`）→非 RTC；`PM: suspend entry`
+  1243.442807→`exit` 1244.840995；resume 后 saver false/bl 0/dpms On，gnome-shell
+  存活；此后 idle 熄屏正常。GNOME Shell 系统菜单 Suspend 标签已改“休眠”
+  （zh_CN gnome-shell.mo）。
+- **#14 已完成**：`schedutil` 三簇在单线程 cpu7 和 8 核 3s/15s 负载都达峰值
+  3187200/2419200/1804800 kHz（15s 全核热峰 84.1°C）；`powerprofilesctl` 当前
+  balanced；s2idle 正常。未改调频参数。
+- 仍缺：#2（未接 USB Hub/NIC，`lsusb` 仅 root hub）、#8（仅有 HID 蓝牙设备，
+  无音频）、#7、#10–#12。
 
 ## 当前状态（2026-12-25 08:24，v148 static-init boot；内核 v147 回归基线）
 

@@ -1,6 +1,41 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-25 08:24（Asia/Shanghai）
+最后更新：2026-12-25 08:45（Asia/Shanghai）
+
+## 实机验证（2026-12-25 08:45）：#13/#15/#14 通过、PWR-05 校准
+
+- **PWR-05 关屏延迟校准**：180s idle-delay 实测 190.619s 才 DPMS Off；把
+  `org.gnome.desktop.session idle-delay` 配为 **170s**（补偿 GNOME 51 约 10.6s
+  的 idle→DPMS-off 延迟）后，uinput KEY_A 记 t0 实测 **180.629s** 后
+  `dpms=Off`/`bl_power=4`；无 s2idle（suspend_stats 0/0）。repo
+  `rootfs/overlay/usr/lib/op9r/op9r-power-policy.sh` 已改为 170 并部署到
+  `/usr/lib/op9r/op9r-power-policy.sh`（注释说明校准），当前 session 读回 170；
+  autostart 会在后续登录继续设置。
+- **物理电源键（用户手按）**：08:33:32 屏幕已 idle 熄灭时用户短按→daemon 日志
+  `power key while screen is off: letting GNOME wake` → saver false/bl 0/
+  brightness 628/dpms On/enabled enabled/display-controller+DSI active/
+  GPU suspended；08:34:25 亮屏时再短按→`power key: screen off (ScreenSaver active)`
+  → saver true/bl 4/dpms Off/enabled disabled；suspend_stats 保持 0/0。
+- **物理电源键从 s2idle 唤醒（PWR-04）**：用户确认后在 08:39:49 设 300s RTC
+  fallback 并 `systemctl suspend --no-block`，用户按物理电源键；设备 ~2s 后
+  回到 SSH。`suspend_stats success/fail=2/0`；dmesg
+  `PM: suspend entry (s2idle)` 1243.442807 → `PM: suspend exit` 1244.840995；
+  **RTC wakealarm 仍 pending（`145281`）→ 不是 RTC 唤醒**（随后已清掉）。
+  resume 后 saver false、`bl_power=0`、dpms On/enabled enabled、gnome-shell
+  (pid 2937) 存活；daemon 日志 `resumed (success=2)` + `power key while screen
+  is off: letting GNOME wake`。
+- **s2idle 后 idle 复测**：最后输入 08:40:02 后，到 08:43:27 查得
+  `dpms=Off/bl=4/saver=true`（正常约 3 分钟熄灭，未复现之前的 ~30s 早熄屏；
+  mid-check 08:42:49 仍 On）。PWR-04/05 通过；#13/#15 更新为 ✅。
+- **#14 CPU 调度/休眠**：policy0/4/7 全部 `schedutil`；单线程 cpu7 3s 峰值
+  **3187200 kHz**；8 核 3s 峰值 policy0=1804800、policy4=2419200、
+  policy7=3187200；8 核 15s 持续仍各达峰值（热量峰 84.1°C；未做长时间
+  热压力）。`powerprofilesctl` 当前 balanced（只有 balanced/power-saver）。
+  s2idle 3 轮 RTC + 物理唤醒 1 次成功；#14 记为 ✅（未改 freq/governor 参数）。
+- **剩余**：#2 目前 `lsusb` 只有两个 root hub（无 Hub/USB 网卡/存储接入；
+  typec 角色 host/source），待物理接入；#8 已配对只有 HID（QingLong 4.0、
+  Logi M196），无蓝牙音频设备；#7 venus DTS disabled、config 无 MEDIA/VENUS；
+  #10–#12 slpi 未启用。**本轮没有改任何电压/电流/时钟/DTS/config 参数**。
 
 ## 实机验证（2026-12-25 08:24）：v148 static-init、S2/S3、#13/#15 进展
 

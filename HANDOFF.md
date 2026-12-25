@@ -9,7 +9,7 @@
 > [README.md](README.md) 与 [docs/driver-roadmap.md](docs/driver-roadmap.md)，另有
 > [AGENTS.md](AGENTS.md) §1.1。**07:23 用户修订**：相机/Modem/GPS（#16–#18）后置，
 > 不算今天目标；今天目标 = #0–#15 全部 + 系统优化（参考 Y700：启动速度、资源开销、
-> 静态 C init）。v147 现状（#0–#15）：7 完成 / 4 部分或待回归 / 5 未开始；
+> 静态 C init）。现状（#0–#15）：**10 完成 / 1 部分或待回归（#2）/ 5 未开始**；
 > **尚未达成**。可执行拆解/顺序见 [docs/driver-roadmap.md](docs/driver-roadmap.md)
 > “今日执行队列”，系统优化见 [docs/system-optimization.md](docs/system-optimization.md)。
 > **07:33 用户确认**：USB 串口只用于最初内核 bring-up 调试，现在已有网络连接，
@@ -17,11 +17,14 @@
 > **07:42 需求更新**：休眠节电需求出现在
 > [docs/requirements.md](docs/requirements.md)（PWR-01–05，参考 Y700）：3 分钟
 > 无输入关背光+GPU 显示链路、电源键恢复、GNOME 菜单“休眠”进 s2idle、
-> s2idle 电源键唤醒、响应灵敏。#13/#15 仍 🟡 待回归；未新增实测。
+> s2idle 电源键唤醒、响应灵敏（08:45 已验收通过）。
 > **08:24 实机进展**：S1 static-init 已刷机并验证（v148，28,508,160 B，SHA
-> `dc831c03…`）；S2/S3 单次基线完成；#13/#15 **部分通过**（180s 设定实测
-> 190.619s 关屏；电源键唤醒 0.405s；s2idle RTC 3 轮 success=3/0；待优化
-> PWR-05 延迟和物理按键确认）。详见 [docs/status.md](docs/status.md) 顶部。
+> `dc831c03…`）；S2/S3 单次基线完成。
+> **08:45 实机进展**：#13/#14/#15 已通过（PWR-05 用 170s 校准→**180.629s**
+> 关屏；物理电源键 idle 唤醒/亮屏短按熄屏；s2idle 物理电源键唤醒 stats=2/0
+> 且 RTC fallback pending→非 RTC；CPU schedutil 满频 1.8048/2.4192/3.1872GHz；
+> GNOME 菜单 Suspend 标签改“休眠”）。**仍缺**：#2（USB Hub 接入）、#8
+> （蓝牙音频设备）、#7、#10–#12。详见 [docs/status.md](docs/status.md) 顶部。
 
 ## 1. 当前状态（设备 + 代码）
 
@@ -141,11 +144,17 @@
     `scripts/y700-screen-toggle.py` 的“单一熄屏执行器 + ScreenSaver→Mutter
     DPMS Off + 电源键去抖”结构；9R 的背光节点/值不同，旧 Phosh helper 不能启用，
     不要用 DisplayConfig 自动移除内屏/不要动 LAB/IBB 电源轨。
-    现在已有 GNOME 51 实测：**#13/#15 仍 🟡 部分**（180s 设定实测 190.619s；
-    uinput 电源键唤醒 0.405s；新守护 `op9r-powerkey-toggle` 已安装 enable；15s
-    idle 全链路关；s2idle RTC 3 轮 3/0；GNOME 系统菜单 Suspend 中文标签已改
-    “休眠”）。**还缺**：物理电源键从 s2idle 唤醒手按确认、PWR-05 的 10.6s 关屏
-    延迟优化、s2idle 后 idle 早熄屏待复现。详见 docs/status.md 顶部。
+    现在已有 GNOME 51 完整验收：#13/#14/#15 **08:45 通过**。
+    - 180s 设定→190.619s；把 `idle-delay` 改 **170s** 校准→**180.629s** 关屏
+      （repo `rootfs/overlay/usr/lib/op9r/op9r-power-policy.sh` 已改 170）。
+    - 物理电源键：08:33:32 idle 熄屏后唤醒；08:34:25 亮屏短按熄屏；s2idle 下
+      08:39:49 suspend→物理电源键唤醒（stats=2/0，RTC wakealarm 仍 pending
+      145281→非 RTC；PM suspend exit；GNOME session/显示恢复）。之后 idle 正常。
+    - CPU：三簇 schedutil，单线程/8核 3s/15s 达 1.8048/2.4192/3.1872 GHz；
+      15s 全核热峰 84.1°C；s2idle 通过。
+    - GNOME Shell 系统菜单 Suspend 中文标签已改“休眠”；`op9r-suspend.desktop`
+      仍在。新守护 `op9r-powerkey-toggle` 已安装 enable。
+    仍缺：#2 USB Hub、#8 蓝牙音频设备、#7、#10–#12。详见 docs/status.md 顶部。
 
 ## 4. 构建 / 刷写 / 回归命令与路径
 
