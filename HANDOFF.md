@@ -1,4 +1,6 @@
-# OnePlus 9R 新会话交接（2026-12-25 09:52，v149 SLPI boot；内核 v147 + SLPI/fastrpc）
+# OnePlus 9R 新会话交接（2026-12-25 14:10，v152 sensor-devinfo boot）
+
+> 最新审核：WSL HEAD `cd85cbf1a`，tag `v152-sensor-devinfo` / `audit-2026-12-25-v152`；完整证据见 docs/status.md 顶部与 docs/kernel-audit-v152-2026-12-25.md。以下 09:52 段落为历史记录。
 
 新会话请**先读本文件**，再按需读 `AGENTS.md`、`docs/status.md` 顶部、
 `docs/kernel-audit-2026-12-25.md`、`docs/v147-regression-baseline.md`。

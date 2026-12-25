@@ -35,7 +35,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 7. 真机刷写/启动必须让用户明确知道**目标分区、镜像 SHA-256、风险和回滚镜像**，并取得
    当次授权。没有授权只在本地构建/静态检查/文档工作。详细规则见 §5。
 
-## 1. 当前状态（2026-12-25 09:52，v149 SLPI boot；内核 v147 + SLPI/fastrpc）
+## 1. 当前状态（2026-12-25 14:10，v152 sensor-devinfo boot；内核 v152 + SLPI/fastrpc + sensor-devinfo）
 
 - **设备**：OnePlus 9R / `lemonades` / LE2100 / SM8250-AC，8GB；Bootloader 解锁，保持解锁。
   精确 605 OTA、官方 605 源码、参数审计、全部失败历史见 [docs/status.md](docs/status.md)。
@@ -124,8 +124,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   [docs/audio-24bit-v146.md](docs/audio-24bit-v146.md)、
   [docs/audio-mic-v142.md](docs/audio-mic-v142.md) 与
   [docs/audio-speaker-v135.md](docs/audio-speaker-v135.md)。
-  相机、Modem 蜂窝、GPS 后置（未开始）；硬件视频解码 #7 已试验但 PAS/TZ -22
-  阻塞；重力/陀螺仪/光线传感器未开始（依赖 OPLUS sensor hub/SLPI）；
+  相机、Modem 蜂窝、GPS 后置（未开始）；硬件视频解码 #7 与重力/陀螺仪/光线传感器 #10–#12 已于 13:50 全部通过；
   **蓝牙音频 #8 已 08:52 通过（FreeBuds 4E A2DP/sbc 实听）**。
   厂商快充 MCU 未启用。逐项状态见 §1.1。
 - **Phosh 已彻底清理（2026-12-24 晚）**：删除遗留的 `op9r-screen-toggle.service`、
@@ -137,7 +136,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   显示器 USB hub 的 `usb1-port1: connect-debounce failed`。不要宣称当前 `dmesg -l
   err,warn` 为 0。
 
-### 1.1 驱动模块路线图（2026-12-25 07:23 用户修订，当前 v147 状态）
+### 1.1 驱动模块路线图（2026-12-25 14:10 最终状态；旧段以本表与 status 顶部为准）
 
 > **今日（2026-12-25 07:23）目标**：**相机 / Modem / GPS（#16–#18）后置，不算今天
 > 的目标**；今天的目标 = 其余全部（#0–#15）全部达到验收 + 系统优化（参考 Y700，
@@ -146,7 +145,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 > 的“今日执行队列”与 [docs/system-optimization.md](docs/system-optimization.md)。
 > **07:33 用户确认：USB 串口只用于最初内核 bring-up 调试；现在已有网络连接，完全不
 > 需要、不列为需求、不回归。**
-> 状态口径：✅ 当前 v147 实机已验证；🟡 部分 / 待回归（含只在旧基线验证过）；
+> 状态口径：✅ 当前 v152 实机已验证；🟡 部分 / 待回归（含只在旧基线验证过）；
 > ⬜ 未开始。**没有当前实机证据不得改成 ✅；S1 真机验证（v148）、#13/#14/#15
 > 08:45 已通过；#2/#8 08:52 已通过；全部 #0–#15 已通过。**
 
@@ -154,8 +153,8 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 | --- | --- | --- | --- |
 | 准备阶段 | 0（USB 串口退役，不回归） | — | — |
 | 第一阶段 | 1、2、3、4、5（5 仅控制器） | — | — |
-| 第二阶段 | 6（有残余）、8、9 | 7（硬件视频解码，PAS/TZ -22 阻塞） | — |
-| 第三阶段 | 13（电源键/3 分钟熄屏）、14（CPU 调优）、15（现代休眠） | 10、11、12（SLPI 栈起，无传感器读数） | — |
+| 第二阶段 | 6（有残余）、7、8、9 | — | — |
+| 第三阶段 | 10、11、12、13、14、15 | — | — |
 | 第四阶段 | — | — | 16（相机，后置） |
 | 第五阶段 | — | — | 17（modem，后置）、18（GPS，后置） |
 
@@ -446,9 +445,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
     `rootfs/overlay/` 里仍有 Phosh 时代的
     `op9r-screen-toggle.*`、`op9r-power-policy.*` 等历史文件（设备上 screen-toggle
     已删），不能当作当前 GNOME 已部署/已验证的策略，也不要再启用 Phosh helper。
-    #7 视频解码、#8 蓝牙音乐、#10–#12 传感器、#16–#18 相机/Modem/GPS 均未开始；
-    桌面 app 能打开不等于硬件驱动可用。逐项缺口见 §1.1 与
-    [docs/driver-roadmap.md](docs/driver-roadmap.md)。
+    #7 视频解码、#8 蓝牙音乐、#10–#12 传感器均已完成；#16–#18 相机/Modem/GPS 后置未开始。
 19. **Y700 的系统优化不能照搬**：9R 的 NetworkManager 管 WiFi/有线，ADSP（音频）和
     PCIe（WiFi）必需，GPU/BT 固件同样在 switch_root 前被请求；不能照 Y700 关
     adsp/cdsp/slpi/pcie 或 NetworkManager。9R 已完成 `OSM_L3=y`（v40）、

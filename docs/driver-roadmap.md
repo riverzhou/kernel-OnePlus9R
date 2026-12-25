@@ -9,11 +9,11 @@
 不列为需求、不回归。**
 本轮只新增了静态 C init 的本地构建与文档，**没有新增实机测试**。状态依据
 v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段及各专项文档），
-不能把旧基线证据当作当前 v147 已经复测。
+当前验证基线已更新为 v152（2026-12-25 14:10），v152 审核见 docs/kernel-audit-v152-2026-12-25.md。
 
 状态口径：
 
-- **✅ 已完成**：已在当前 v147 基线实机验证，达到该条的验收内容。
+- **✅ 已完成**：已在当前 v152 基线实机验证，达到该条的验收内容。
 - **🟡 部分 / 待回归**：有可用部分，但验收内容未全部达到；或只在旧基线验证过，
   当前 v147 + GNOME 51 尚未回归。
 - **⬜ 未开始**：没有驱动/代码/配置，或有界面但不能实际使用硬件。
@@ -70,9 +70,9 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 | 第二阶段 | 7 | 硬件视频解码 | ✅ 已完成（10:59） | pil-squasher 正确 venus.mbn 1,978,164B；v150 开机 &venus + Iris probe 成功；v4l2-ctl iris_driver NV12/P010；gst v4l2h264dec H.264 rc=0；reboot 后复验通过 |
 | 第二阶段 | 8 | 蓝牙音乐 | ✅ 已完成（08:52） | HUAWEI FreeBuds 4E 已连接；WirePlumber sink id69 a2dp-sink/sbc 默认；`pw-play` 1kHz 2s rc=0，用户确认耳机实际出声正常 |
 | 第二阶段 | 9 | USB 视频输出 4K60F | ✅ 已完成 | USB-C DP Alt Mode：ViewSonic VG2781-4K 3840x2160@60，HBR2 540000 / 4 lanes / bpp30；同会话充电，GNOME 冷启动正常 |
-| 第三阶段 | 10 | 重力感应（自动旋转屏幕，对齐重力方向） | 🟡 部分（09:52） | v149 SLPI/FastRPC/hexagonrpcd 0.5 active、registry 可见，但 ssccli No accel sensor available；无 IIO、无自动旋转 |
-| 第三阶段 | 11 | 陀螺仪 | 🟡 部分（09:52） | 同一 SSC 栈已起，但无 gyro 读数、无 IIO 设备 |
-| 第三阶段 | 12 | 光线传感器（先实现驱动，但先不自动调整背光） | 🟡 部分（09:52） | STK33502 配置存在、SSC 栈 active 但 ssccli light UNKNOWN/无 IIO；未接自动背光 |
+| 第三阶段 | 10 | 重力感应（自动旋转屏幕，对齐重力方向） | ✅ 已完成（13:50 用户确认） | v152 sensor-devinfo；GNOME 自动旋转正常、自带开关有效；鼠标模式 helper 正常 |
+| 第三阶段 | 11 | 陀螺仪 | ✅ 已完成 | ssccli gyroscope 返回 live 三轴角速度 |
+| 第三阶段 | 12 | 光线传感器（先实现驱动，但先不自动调整背光） | ✅ 已完成 | TCS3408 ambient_light_rear；HasAmbientLight=true、LightLevel=7 lux；ambient-enabled=false 持久 dconf |
 | 第三阶段 | 13 | 电源键功能（无输入 3 分钟关闭显示系统：背光 + GPU 显示链路；按电源键恢复；亮屏短按亦可熄屏） | ✅ 已完成（08:45） | 15s idle 全链路关；`idle-delay` 170s 校准→**180.629s** 关屏；物理电源键 08:33:32 唤醒、08:34:25 亮屏短按→熄；uinput 唤醒 0.405s；新守护 `op9r-powerkey-toggle`；suspend_stats 不自动增长 |
 | 第三阶段 | 14 | CPU 性能调度优化（充分利用 CPU 性能；可正常现代休眠） | ✅ 已完成（08:45） | 三簇 schedutil；单线程 cpu7 与 8 核 3s/15s 达 1.8048/2.4192/3.1872GHz 峰值；15s 全核热峰 84.1°C；s2idle 通过；未改调频参数 |
 | 第三阶段 | 15 | 现代休眠（GNOME 系统菜单“休眠”进入 s2idle；电源键可唤醒；手动触发不自动休眠；响应灵敏） | ✅ 已完成（08:45） | RTC 3 轮 success=3/0；物理电源键 s2idle 唤醒（stats 2/0，RTC wakealarm pending→非 RTC）；resume 后 GNOME/显示恢复、idle 正常；菜单 Suspend 中文标签已改“休眠” |
