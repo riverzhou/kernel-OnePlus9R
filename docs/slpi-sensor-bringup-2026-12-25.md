@@ -237,3 +237,35 @@ Browser MCP 恢复后读到元宝搜索结果（24 条来源）：
 - 下一步应移植 8 Pro 的 oneplus-sensor-devinfo 驱动 + 绑定 + 基于 9R 原厂
   `oplus_sensor` 节点数据填 DTS，然后 reboot 检查 dmesg 是否解析 SMEM item 130 /
   `unexpected SMEM item size`。当前尚未实现，未知需不需要额外 patch。
+
+
+## 10. 11:12 v152：移植 OnePlus sensor-devinfo 后加速度计/陀螺仪终于有数据
+
+- 从 `artifacts/o8pro-nura`（OnePlus 8 Pro Nura 主line项目）移植：
+  - `oneplus,sensor-devinfo.yaml` binding
+  - `drivers/soc/qcom/oneplus-sensor-devinfo.c` + Kconfig/Makefile
+  - 0046 / 0049 legacy 4684-byte SMEM layout / 0061 size-driven 2-chip/3-chip layout 补丁
+  - 用 9R 官方 20828 `kona-20828-sensor.dtsi` 的 `oplus_sensor` 节点数据生成
+    `sensor-devinfo` DTS（compatible 改为 `oneplus,sensor-devinfo`），并
+    `CONFIG_QCOM_ONEPLUS_SENSOR_DEVINFO=y`（SMEM=y）。
+  - 保留 v150 `&venus` 启用/正确 pil-squasher 固件。
+- **v152 boot** `artifacts/bringup-v152/boot-v152-sensor-devinfo.img`，28,508,160 B，
+  SHA-256 `36e845fb977d81acd098af6afe617b64ec6ca0efafc226fe0cb17817f0a8f44a`，
+  kernel gz 18,570,052 B、DTB 175,477 B（含 sensor-devinfo 节点与 &venus），
+  initramfs-v45 不变。按用户授权写 `/dev/sde11` 并回读一致，重启成功
+  （boot `fe2eaa67…`）。
+- 结果：systemd running、failed 0、hexagonrpcd active、SLPI running、
+  v4l2-ctl 仍识别 iris_driver（v150 视频能力保留）。
+  - `ssccli --sensor accelerometer --timeout 8` 返回 live 三轴数据，例如
+    `Accelerometer sensor measurement: X=8.644890 Y=-0.058188 Z=4.672664 m/s²`，
+    rc=0（多次采样）。
+  - `ssccli --sensor gyroscope --timeout 5` 返回 live 三轴角速度
+    `X=0.000573 Y=0.009649 Z=0.002745 m/s`，rc=0。
+    → **#10/#11 的硬件传感链路终于有数据**。
+  - `ssccli --sensor light` 仍 `Unable to initialize light sensor: UNKNOWN`；
+    `iio-sensor-proxy 3.9`（Ubuntu 包）一启动即 `No sensors or missing kernel drivers
+    for the sensors. Exiting`，D-Bus 也没有 net.hadess.SensorProxy（说明包可能没有 SSC
+    backend；GNOME 自动旋转尚未验证）。所以 #10/#11 的「GNOME 自动旋转」验收仍需
+    iio-sensor-proxy/libssc 构建，当前只确认了 ssccli 读数值；标为部分进展不冒充全部通过。
+- WSL commit `1df025d075cca3fdb30f3340dd637d8822bbb7f4`，tag `v152-sensor-devinfo`，
+  patches `patches/v152-sensor-devinfo.patch` + full 刷新。回滚仍 v150/v149。

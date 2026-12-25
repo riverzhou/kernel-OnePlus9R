@@ -2,6 +2,18 @@
 
 最后更新：2026-12-25 11:00（Asia/Shanghai）
 
+## 实机验证（2026-12-25 11:12）：v152 sensor-devinfo 移植成功，accel/gyro 首次出数
+
+- 移植 OnePlus 8 Pro Nura 的 `oneplus-sensor-devinfo` 驱动 + SMEM legacy/2-3-chip 布局补丁，
+  用 9R 原厂 `kona-20828-sensor.dtsi` 的 `oplus_sensor` 数据生成 DTS；`CONFIG_QCOM_ONEPLUS_SENSOR_DEVINFO=y`。
+  v152 boot `36e845fb…` 写入 `/dev/sde11` 回读一致，boot `fe2eaa67…`。
+- `ssccli --sensor accelerometer` 返回 live 三轴（如 X=8.64 Y=-0.06 Z=4.67 m/s²，rc=0）；
+  `--sensor gyroscope` 返回 live 三轴角速度（rc=0）。#10/#11 的硬件链路成功。
+- `ssccli --sensor light` 仍 UNKNOWN；Ubuntu `iio-sensor-proxy 3.9` 没有 SSC backend
+  （启动即 `No sensors or missing kernel drivers`），D-Bus net.hadess.SensorProxy 不存在；
+  GNOME 自动旋转尚未验证。#10/#11 仍可能需自建 iio-sensor-proxy(-Dssc-support=enabled) 完成
+  GUI 验收；#12 光感仍阻塞。统计仍 13 完成 / 3 项部分（#10–#12）等待完成验收。
+- WSL commit `1df025d0` tag `v152-sensor-devinfo`；video (v150) 与 SLPI 在 v152 均正常。
 ## 实机验证（2026-12-25 11:00）：#7 硬件视频解码突破，**v150 已通过**
 
 - **根因**：此前手工 `cat venus.mdt b00..b19` 得到的 946,028 B 文件格式不对，
