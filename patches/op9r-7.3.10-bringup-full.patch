@@ -1,7 +1,7 @@
 From bd2eb6d908e73aa00fe0ede9df77b3daedca9cb5 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Wed, 23 Dec 2026 19:24:19 +0800
-Subject: [PATCH 01/42] arm64: dts: qcom: add minimal OnePlus 9R build for
+Subject: [PATCH 01/43] arm64: dts: qcom: add minimal OnePlus 9R build for
  Linux 7.3.10
 
 Starts from pristine upstream v7.3.10. DTS uses exact OTA LE2100_14.0.0.605 selected DTB/DTBO data and OnePlusOSS exact-605 source for reserved memory, machine IDs, UFS supplies and regulator bounds. Initial bringup keeps charger, panel, touch, audio, radio and DSP drivers off.
@@ -470,7 +470,7 @@ index 000000000..50c80a630
 From 4f76d71145ee8fb472bb891bd22cb238315e0edd Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Wed, 23 Dec 2026 22:05:36 +0800
-Subject: [PATCH 02/42] arm64: dts: qcom: lemonades: add USB2 serial and
+Subject: [PATCH 02/43] arm64: dts: qcom: lemonades: add USB2 serial and
  reserve GPIO banks
 
 ---
@@ -612,7 +612,7 @@ index 50c80a630..4399caf88 100644
 From 5b00df775c04df08784b3813e2de9998627c114a Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 00:05:42 +0800
-Subject: [PATCH 03/42] arm64: dts: qcom: lemonades: add MSM display, S3908
+Subject: [PATCH 03/43] arm64: dts: qcom: lemonades: add MSM display, S3908
  touch and USB3 host
 
 Adapt the display/touch patches from minhtritt1996/lemonades-linux (panel-samsung-amb655x, Synaptics S3908, DSI clock guard, optional GPU regulators, DPU LMS selection) to Linux 7.3.10. Board supplies, reset/IRQ, pinctrl and PDO/current limits come from the exact LE2100_14.0.0.605 CN01 DTB and OnePlusOSS 605 source. Remove simple-framebuffer and build MSM DRM/DSI with PM8150B TCPM, USB3 QMP PHY, VBUS regulator and common USB NIC drivers. Kernel logo is disabled.
@@ -2333,7 +2333,7 @@ index 000000000..48fdb2958
 From 7d04ceb1688b4781f1912029cc23b4adb8f76f19 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 01:10:28 +0800
-Subject: [PATCH 04/42] arm64: dts: qcom: lemonades: add safe charging, QCA6390
+Subject: [PATCH 04/43] arm64: dts: qcom: lemonades: add safe charging, QCA6390
  WiFi and Bluetooth
 
 Charging: expose BQ27541 on i2c16 and MP2650 CHG_EN gate on i2c5. The community MP2650 driver is extended with DWC3 role-switch gating (only USB_ROLE_DEVICE/sink may charge) and 95% start / 100% end; CC/CV/EOC/recharge remain in charger hardware. No charge voltage/current registers are written.
@@ -3145,7 +3145,7 @@ index 000000000..5a4023583
 From d86f072ff3e400f27ce53ad4cf8ffddf16a62db2 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 02:36:46 +0800
-Subject: [PATCH 05/42] arm64: dts: qcom: lemonades: enable PM8150 power key
+Subject: [PATCH 05/43] arm64: dts: qcom: lemonades: enable PM8150 power key
 
 Enable the mainline pm8941-pwrkey child of PM8150 PON (KEY_POWER). Build in qcom-pon and pwrkey so the weakey input device exists; tested: pressing the physical power button wakes a DPMS-blanked screen. No electrical setting is changed.
 ---
@@ -3191,7 +3191,7 @@ index 4d7a9024f..7141e5576 100644
 From acdf040e1e1ac2d93c408f48e474f164ebd80657 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 02:36:47 +0800
-Subject: [PATCH 06/42] power: supply: mp2650: apply official 605 PD input and
+Subject: [PATCH 06/43] power: supply: mp2650: apply official 605 PD input and
  fast-charge limits
 
 On the 9R the MP2650 stays at bootloader defaults REG00/REG0F=1.5A and REG02=0.3A, unlike Y700 whose SMB5 policy sets ICL/FCC from PD contract. Add a 5s policy: only with USB_ROLE_DEVICE, TCPM online, a PD contract (USB_TYPE), and BQ27541 at 16..45C, set REG00/REG0F to min(3A, CURRENT_MAX) and REG02 to the official qcom,pd_temp_normal_fastchg_current_ma=3A. Else restore probe-time boot defaults. Values derive from exact LE2100 605 kona-mtp.dtsi; float voltage is not written. Tested: 9V/3A PD, regs 0x3C/0x3C/0x3C, BQ Charging positive current.
@@ -3473,7 +3473,7 @@ index 5a4023583..8d908afc5 100644
 From 3a6b6fe9144c79c07d4ba7ae22acf2d4e8674ae0 Mon Sep 17 00:00:00 2001
 From: Jiekai He <i@seaslug.moe>
 Date: Mon, 14 Dec 2026 06:05:04 +0800
-Subject: [PATCH 07/42] usb: typec: qcom-pmic-typec: write TYPEC_MODE_CFG and
+Subject: [PATCH 07/43] usb: typec: qcom-pmic-typec: write TYPEC_MODE_CFG and
  hold CCOUT on set_cc
 
 qcom_pmic_typec_port_set_cc() computes EN_SRC_ONLY / EN_SNK_ONLY but
@@ -3632,7 +3632,7 @@ index d3523435f..08ab1e547 100644
 From 03481605e9fc1a4ee6d35782e843b435fb22c6f4 Mon Sep 17 00:00:00 2001
 From: Jiekai He <i@seaslug.moe>
 Date: Mon, 14 Dec 2026 06:05:05 +0800
-Subject: [PATCH 08/42] usb: typec: qcom-pmic-typec: fix Hard Reset frame type,
+Subject: [PATCH 08/43] usb: typec: qcom-pmic-typec: fix Hard Reset frame type,
  SIG_TX completion, and RX restart
 
 Fix three defects in qcom_pmic_typec_pdphy:
@@ -3765,7 +3765,7 @@ index 926fa017e..818768882 100644
 From 400889e7318954344fb46efa0924a0e59cce6de7 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 02:58:53 +0800
-Subject: [PATCH 09/42] arm64: dts: qcom: lemonades: enable Adreno 650 GPU and
+Subject: [PATCH 09/43] arm64: dts: qcom: lemonades: enable Adreno 650 GPU and
  a650 zap firmware
 
 ---
@@ -3808,7 +3808,7 @@ index 3a72510b5..d01d80c41 100644
 From 962e1c78bef8dc8e4e44f04db002c735edb077f7 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:20:47 +0800
-Subject: [PATCH 10/42] arm64: dts: qcom: lemonades: document 9R-signed a650
+Subject: [PATCH 10/43] arm64: dts: qcom: lemonades: document 9R-signed a650
  zap provenance
 
 ---
@@ -3845,7 +3845,7 @@ index d01d80c41..d4a35806f 100644
 From 2e32898915dc02a4f8bfe24fd911044bea8b63f8 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:20:47 +0800
-Subject: [PATCH 11/42] arm64: configs: lemonades: enable QCOM OSM L3
+Subject: [PATCH 11/43] arm64: configs: lemonades: enable QCOM OSM L3
  interconnect
 
 The OSM L3 driver was =m and not loaded; the 18590000.interconnect consumer was missing, so qcom-cpufreq-hw stayed deferred forever (Failed to find icc paths). Build it in to enable CPU DVFS and clear that deferred probe.
@@ -3870,7 +3870,7 @@ index 7141e5576..e9753f600 100644
 From fa5ca531ffbba5a6becf9e4d3ef97d8b05abc646 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:20:48 +0800
-Subject: [PATCH 12/42] Bluetooth: hci_qca: demote benign late IBS wake-ack to
+Subject: [PATCH 12/43] Bluetooth: hci_qca: demote benign late IBS wake-ack to
  debug
 
 The QCA6390 occasionally emits a stale HCI_IBS_WAKE_ACK after reaching TX_ASLEEP. It is harmless (BT scans/connects work), but BT_ERR at each boot looks like a failure. Keep the state and real wake timeout errors intact; only this late-ACK case is BT_DBG.
@@ -3902,7 +3902,7 @@ index fda05b040..67ee58ff4 100644
 From 3a346ecf696e4e32fc908f4e5324780772587f27 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:24:28 +0800
-Subject: [PATCH 13/42] arm64: dts: qcom: lemonades: add SM8250-AC 3.1872GHz
+Subject: [PATCH 13/43] arm64: dts: qcom: lemonades: add SM8250-AC 3.1872GHz
  Prime OPP
 
 The hardware LUT on this SD870/SM8250-AC reports 3187200 kHz, but upstream sm8250.dtsi stops at cpu7_opp21/3.0912GHz, so qcom-cpufreq-hw logs Voltage update failed and marks the top OPP invalid. Add cpu7_opp22 with the same 8368000/51609600 peak-bandwidth tuple used by the other SM8250-AC K40S and Y700 trees.
@@ -3939,7 +3939,7 @@ index d4a35806f..2bf64eef7 100644
 From 8ef553fbd2d7136a74f513b4dca8f15135a15169 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:45:33 +0800
-Subject: [PATCH 14/42] fix: avoid bootloader logo corruption and DSI clock
+Subject: [PATCH 14/43] fix: avoid bootloader logo corruption and DSI clock
  warnings (K40S-proven display fixes)
 
 Adapt K40S final display fixes to 9R: in dispcc-sm8250 probe, before any PLL writes assert the panel reset through TLMM SOUTH tile GPIO75 (of_iomap index 1, 0x4b004, out_bit 1; pinctrl-sm8250 table), because the bootloader logo is still scanning. Do not parent-enable an unprepared orphan in clk_core_reparent_orphans_nolock (eliminates DSI PLL lock WARN stack). Use fresh zeroed MSM_BO_SCANOUT|MSM_BO_WC fbdev GEM, not stale MSM_BO_STOLEN memory. K40S values are not copied: only behavior; reset pin is 9R GPIO75.
@@ -4085,7 +4085,7 @@ index dd6d6c507..b2d7f48b2 100644
 From acf4d7083646b037422bb3bc62ebe6b56ae9c04e Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 03:52:16 +0800
-Subject: [PATCH 15/42] arm64: configs: lemonades: build FUSE in (=y)
+Subject: [PATCH 15/43] arm64: configs: lemonades: build FUSE in (=y)
 
 FUSE was =m but the no-modules bring-up kernel has no modules installed, so /dev/fuse and the document portal failed (no file picker/portal documents). Build CONFIG_FUSE_FS=y so xdg-document-portal can mount its FUSE portal.
 ---
@@ -4109,7 +4109,7 @@ index e9753f600..f3f5f2ea1 100644
 From de181606e702c8259c6e25d46d63b2ab81d94067 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 04:00:47 +0800
-Subject: [PATCH 16/42] fix: align safe 605 hardware parameters and panel mode
+Subject: [PATCH 16/43] fix: align safe 605 hardware parameters and panel mode
  selector (remediation stage 1)
 
 Apply Stage 1 evidence-backed 605 alignment: MP2650 current clamp (no invented 500mA floor or 3A fallback; CHG_EN inhibited for unknown/<500mA contract), drop PCIe vddpe-3v3 L11 consumption, source PDO 5V/1.5A + SUSPEND, op-sink 15W, BT_EN drive2/pull-down, UART6 official pinctrl, I2C5 400kHz, touch reset output-low, panel connector assignment + NULL crtc guard, Landlock=y for localsearch, stale comments. Kernel boot fixes earlier v42/v43 stay.
@@ -6243,7 +6243,7 @@ index 8d908afc5..5c9766b18 100644
 From e11b44d4dc07d0500dda19dc68be424bbb9ce28c Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 04:06:19 +0800
-Subject: [PATCH 17/42] fix: use stock 120Hz panel timing and normal backlight
+Subject: [PATCH 17/43] fix: use stock 120Hz panel timing and normal backlight
  range (remediation stage 2)
 
 Per exact 605: 120Hz vfront 4/vsync 2404/2408/vtotal 2416/clock 342105 kHz; normal backlight max 2047 (default 360); trailing 53 20 + 110ms only in 60Hz branch; log computed vrefresh to prove connector assignment. Connector fix from stage 1 lets on() choose the 120Hz 0x60 0x10 command.
@@ -6329,7 +6329,7 @@ index 0afa2b04c..807d34f65 100644
 From 037134e1c30a28f18d6c21c64a13bda252d67e95 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 04:11:21 +0800
-Subject: [PATCH 18/42] fix: align panel power rails/sequence and USB3 QMP L18
+Subject: [PATCH 18/43] fix: align panel power rails/sequence and USB3 QMP L18
  to official 605 (remediation stage 3)
 
 Panel: add PM8150A L2C vout 1.28V, add vout-supply, and enable supplies one by one at official voltages/order vddio 1.8V -> vout 1.28V -> vdd 3.104-3.304V (regulator_bulk_enable is async). USB3 QMP: set L18 fixed 912mV and correct the swapped vdda-phy=L18, vdda-pll=L9 mapping per 605. Panel prepare/unprepare remains reversible/reference-counted.
@@ -8444,7 +8444,7 @@ index 807d34f65..51296064b 100644
 From 45fe7f037837316a14290e494bf52b4144c9b570 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:11:35 +0800
-Subject: [PATCH 19/42] fix: adopt Y700 safe warning/config experience,
+Subject: [PATCH 19/43] fix: adopt Y700 safe warning/config experience,
  optional pcie vddpe, and aligned Image wrapper
 
 Adopt per-file warning demotions from Y700 b8f9d98c2: UFS ICE warn->info, optional vdd-hba info->dbg, PSCI DENIED/NOT_SUPPORTED info->debug, bq27 data-memory warn->dbg. PCIe qcom: vddpe-3v3 optional via devm_regulator_get_optional (NULL absent, no dummy warning). Config from Y700 P0: RTC_DRV_PM8XXX, UCLAMP_TASK/GROUP, HIDRAW/UHID/INPUT_UINPUT, BT_LE/RFCOMM/RFCOMM_TTY/BNEP/HIDP =y. Add Y700-proven wrap_image.py: 0x180000 AArch64 trampoline to put real _text at 0xa0200000. Next boot also removes clk_ignore_unused pd_ignore_unused (consumer cleanup now).
@@ -8923,7 +8923,7 @@ index 169dbc1a7..cca1de616 100644
 From d20fb0096b854622f179e612ce3926cf47de388c Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:28:39 +0800
-Subject: [PATCH 20/42] revert: drop unsafe optional vddpe change (NULL
+Subject: [PATCH 20/43] revert: drop unsafe optional vddpe change (NULL
  regulator_enable crash)
 
 devm_regulator_get_optional returning NULL was stored in bulk_data; regulator_bulk_enable calls regulator_enable(NULL) which dereferences rdev and crashes. Restore the safe bulk request (dummy warning returns) for recovery. Keep Y700 per-file warning demotions, P0 config and wrapped aligned Image.
@@ -9000,7 +9000,7 @@ index bbfb6e937..13c172bf4 100644
 From 81d461d10c1af2445dc79ff6ebbfd623f64e1e3f Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:43:16 +0800
-Subject: [PATCH 21/42] fix: optional vddpe supply without NULL bulk enable
+Subject: [PATCH 21/43] fix: optional vddpe supply without NULL bulk enable
  (safe retry)
 
 Use normal bulk get for vdda and devm_regulator_get_optional for vddpe-3v3; bulk enable/disable count is derived from present consumers so a missing vddpe is skipped (requires no regulator_enable(NULL)). Suppresses the dummy-regulator warning for a valid 605 DT lacking vddpe.
@@ -9170,7 +9170,7 @@ index 13c172bf4..c913a9ecb 100644
 From 58637f29631ac81620d4c2d43c4915a7753e9c49 Mon Sep 17 00:00:00 2001
 From: OnePlus9R Bring-up <op9r@localhost>
 Date: Thu, 24 Dec 2026 07:51:01 +0800
-Subject: [PATCH 22/42] fix: pin QCA6390 WiFi MAC to factory mail from DT
+Subject: [PATCH 22/43] fix: pin QCA6390 WiFi MAC to factory mail from DT
  local-mac-address
 
 Firmware WMI ready event gave a different 00:03:7F:12:xx:xx each boot (4C4C/7272/5959) and NM cloned-mac-address only changed the netdev address, causing WPA CONN_FAILED. Add standard local-mac-address [00 03 7f 12 6c 6c] to wifi@0; ath11k_mac_register reads it via device_get_mac_address and uses ar->mac_addr in WMI vdev-up. Value is the documented factory WiFi MAC (BT local-bd-address is its locally-administered form).
@@ -11243,7 +11243,7 @@ index 81c569868..60e1e2953 100644
 From 6f9e05cb55a9c3d17d57f60c3cfbc45c6e3765db Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 08:19:19 +0800
-Subject: [PATCH 23/42] fix: align remaining exact-605 USB2/3 and PCIe PHY
+Subject: [PATCH 23/43] fix: align remaining exact-605 USB2/3 and PCIe PHY
  tuning
 
 Use the exact LE2100 14.0.0.605 values for the USB2 HS PHY param-override fields via the mainline typed properties, the DWC3 HIRD threshold/tx-fifo-resize/LPM-erratum/sysdev flags, and the SM8250 USB3-DP and PCIe Gen3x1 QMP init tables. Add the 605 ramoops devinfo-size and finish stale DTS comments. Verified the 144 USB3 and 96 PCIe PHY writes against the stock qmp/phy sequences.
@@ -11465,7 +11465,7 @@ index 17c53ae62..6e6171741 100644
 From 525c71a93fbbfe5aee8a54c5ae044c65e6837ef1 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 08:57:15 +0800
-Subject: [PATCH 24/42] arm64: dts: qcom: lemonades: complete R10 parent
+Subject: [PATCH 24/43] arm64: dts: qcom: lemonades: complete R10 parent
  supplies
 
 Adopt the four community-consensus LDO parent groups absent from the 605 DTS: vdd-l2-l10=BOB, vdd-l1-l8=S4A, vdd-l2-l3=S8C, vdd-l7-l11=BOB. Also raise vreg_bob minimum to the exact-605 qcom,init-voltage 3312000 uV so L2A 3072 mV and L11C 3104 mV keep headroom; no other voltage/current value changes.
@@ -11541,7 +11541,7 @@ index 49e224ffc..98280eb01 100644
 From af2693ca2ea2f3b956602d91af4621fb44d6f748 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 09:11:58 +0800
-Subject: [PATCH 25/42] drm: panel-samsung-amb655x: retain initialized power
+Subject: [PATCH 25/43] drm: panel-samsung-amb655x: retain initialized power
  rails across unprepare
 
 Port the Y700 r5 s2idle resume method (patch 0064): after the first successful prepare keep the already-correct vddio/vout/vdd rails enabled across unprepare, and on resume only repeat reset + panel init. The exact-605 power-up order and voltages are unchanged; this prevents suspend-time rail disable/re-enable failures. No voltage/current values are changed.
@@ -11639,7 +11639,7 @@ index 51296064b..5263862d2 100644
 From 394e45a01f1a348a22eec00bc639607392229387 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 09:11:59 +0800
-Subject: [PATCH 26/42] power: supply: mp2650: skip charger policy I/O while
+Subject: [PATCH 26/43] power: supply: mp2650: skip charger policy I/O while
  suspended
 
 Port the suspend-safety idea of Y700 patch 0063: the periodic MP2650 policy work can run after its I2C controller is suspended. Self-rearm without touching I2C while pm_suspend_target_state != PM_SUSPEND_ON. No charging policy or register values change.
@@ -11685,7 +11685,7 @@ index 5c9766b18..412451f39 100644
 From c1606a8692a6fb66155078a46b12ffe3be18ad68 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 09:42:39 +0800
-Subject: [PATCH 27/42] arm64: dts: qcom: lemonades: drop sysdev_is_parent from
+Subject: [PATCH 27/43] arm64: dts: qcom: lemonades: drop sysdev_is_parent from
  DWC3
 
 Mainline puts iommus = <&apps_smmu 0x0 0x0> on the child dwc3 node; its qcom wrapper parent has no IOMMU mapping. linux,sysdev_is_parent made DWC3 allocate/map with the parent, producing arm-smmu context faults at g_serial connect and at every suspend/resume. Keep the child DMA master. All other 605 DWC3 properties remain.
@@ -11729,7 +11729,7 @@ index 98280eb01..6ff55bf62 100644
 From 2af252a6f3dd0a65a3c9a9f7366187a616e05539 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 10:00:19 +0800
-Subject: [PATCH 28/42] usb: dwc3: qcom: check HS-PHY L2 only for
+Subject: [PATCH 28/43] usb: dwc3: qcom: check HS-PHY L2 only for
  wakeup-capable host
 
 Adopt the fix proposed upstream by Fabricio Akio (2026-09-28, message-id 20260928-dwc3-qcom-l2-check-v1-1-43c5c6e97922@gmail.com, reviewed/acked in thread). In peripheral mode dwc3_gadget_suspend disconnects and powers the PHY off before the glue suspends, so the link never enters L2; the unconditional check logged HS-PHY not in L2 on every 9R s2idle. Only a host with wakeup enabled relies on L2 retention. Restrict the check to that case in both dwc3-qcom and dwc3-qcom-legacy; no clock/regulator/sequence change. 9R binds the legacy glue and reproduced the false warning on every s2idle before this change.
@@ -11799,7 +11799,7 @@ index ac68b4218..e0920da28 100644
 From 597f944c2b8ef58197086fff6b4524f7790066e1 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 10:08:04 +0800
-Subject: [PATCH 29/42] drm/msm/dpu: demote inactive-CRTC no-encoder query to
+Subject: [PATCH 29/43] drm/msm/dpu: demote inactive-CRTC no-encoder query to
  debug
 
 During normal screen-off / suspend transitions Phoc disables the connector and wlroots can still query vblank/scanout position briefly. dpu_crtc_get_vblank_counter() and dpu_crtc_get_scanout_position() already return 0/false when no encoder is attached but printed DRM_ERROR, producing a spurious ERROR on the 9R when suspending from an active screen. These are query paths for an inactive CRTC, not hardware faults; use DRM_DEBUG_KMS without changing any register/clock/power operation.
@@ -11836,7 +11836,7 @@ index 42d0a529b..9cdfbd9ad 100644
 From ad765ca9dfdfdee941944a90d540b8165c8ea4fb Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 10:44:18 +0800
-Subject: [PATCH 30/42] arm64: dts: qcom: lemonades: enable USB-C DisplayPort
+Subject: [PATCH 30/43] arm64: dts: qcom: lemonades: enable USB-C DisplayPort
  alt mode
 
 Wire the stock SM8250 USB3/DP QMP combo PHY to DP: enable mdss_dp, set 4-lane HBR3-capable link frequencies, register the QMP mode switch and add the stock FSA4480@42 SBU/AUX switch on i2c15. Add the DisplayPort altmode object to the PM8150B TCPM connector and SBU port; use the standard 0x1c46 DP VDO and leave no board-specific data-lanes mapping (defaults). Build TYPEC_DP_ALTMODE and TYPEC_MUX_FSA4480 built-in.
@@ -14453,7 +14453,7 @@ index aa77b6804..8e54e16a9 100644
 From a41c73733a82106b07c4b07e0a403354d3cab06a Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 22:35:10 +0800
-Subject: [PATCH 31/42] sound: add SM8250 OnePlus 9R audio bring-up
+Subject: [PATCH 31/43] sound: add SM8250 OnePlus 9R audio bring-up
 
 Integrate the v57 LPASS/QDSP6, SoundWire WCD938x and TFA987x audio work into the 9R tree. This is the audio code that was already built into the v110/v116 test Images but had remained uncommitted. It is not a new hardware parameter change; source-only snapshot before the v116 baseline.
 ---
@@ -15530,7 +15530,7 @@ index 3137c091b..413c3abce 100644
 From 49677864801e4e7e699d35030a36167ba2c91a93 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 22:35:15 +0800
-Subject: [PATCH 32/42] arm64: dts: qcom: lemonades: add v116 DP 4K60 and
+Subject: [PATCH 32/43] arm64: dts: qcom: lemonades: add v116 DP 4K60 and
  PD/charger baseline
 
 Include the v104-v110 USB-C DP Alt Mode work, v111 MP2650 power-sink gating and v116 non-PD normal-temp limits. PD sink advertises 5V/3A and 9V/3A only: 12V/2.25A triggers PM8150B VBUS_ERROR on 9R despite the stock default-sink-caps listing it. Non-PD normal-temp uses stock 605 2A/1.1A; PD uses tcpm CURRENT_MAX up to 3A. No float-voltage write.
@@ -16181,7 +16181,7 @@ index 412451f39..5bcaa815a 100644
 From 3241bdb1a091fd2352c5bd0a09b0331703a4e6aa Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 23:21:23 +0800
-Subject: [PATCH 33/42] arm64: dts: qcom: lemonades: add selectable PD
+Subject: [PATCH 33/43] arm64: dts: qcom: lemonades: add selectable PD
  capability sets
 
 v118 showed 5V/3A (15W) is stable with the ViewSonic 4K60 DP output and
@@ -16302,7 +16302,7 @@ index e3c1ac09a..0f9f97630 100644
 From 809e14fd29c8a2189d0802d88f7ddfe12b38bdd1 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Thu, 24 Dec 2026 23:29:07 +0800
-Subject: [PATCH 34/42] usb: typec: tcpm: select sink PDOs by DisplayPort Alt
+Subject: [PATCH 34/43] usb: typec: tcpm: select sink PDOs by DisplayPort Alt
  Mode
 
 On the OnePlus 9R, 9V/3A (27W) is unstable with 4K60 DP plus the
@@ -16559,7 +16559,7 @@ index ef1541084..da6e9ec51 100644
 From d859fe6bc227d1848ed37da073ac78700fda76ba Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Fri, 25 Dec 2026 01:07:59 +0800
-Subject: [PATCH 35/42] sound: fix OnePlus 9R TFA9874 speaker path and force
+Subject: [PATCH 35/43] sound: fix OnePlus 9R TFA9874 speaker path and force
  Q6ASM S16 frontend
 
 The previous custom TFA987x driver used a wrong register map and its TDM
@@ -18017,7 +18017,7 @@ index 11d54e1e5..d0982bac9 100644
 From 2656d271cc2bae9d5abeca0d3ae3f3eeea097e00 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Fri, 25 Dec 2026 01:38:59 +0800
-Subject: [PATCH 36/42] sound: route OnePlus 9R DMIC supplies and fix VA
+Subject: [PATCH 36/43] sound: route OnePlus 9R DMIC supplies and fix VA
  capture channels
 
 Microphone capture returned only a short start transient followed by zeros
@@ -18107,7 +18107,7 @@ index d0982bac9..7ff8be172 100644
 From 532714135a58d2636a9cf9e0f16f5011ea88d43c Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Fri, 25 Dec 2026 05:56:15 +0800
-Subject: [PATCH 37/42] audio: drop S16-only Q6ASM workaround before 24-bit
+Subject: [PATCH 37/43] audio: drop S16-only Q6ASM workaround before 24-bit
  V4/V5 backport
 
 The S16-only DAI formats were a workaround for S24_LE being decoded 48 dB
@@ -18185,7 +18185,7 @@ index d4ac2bedd..2866fcf00 100644
 From ac0317b6b47b1830b6b2d7f8feee44d5c11098b1 Mon Sep 17 00:00:00 2001
 From: Srinivas Kandagatla <srinivas.kandagatla@oss.qualcomm.com>
 Date: Thu, 26 Nov 2026 11:57:37 +0000
-Subject: [PATCH 38/42] ASoC: qcom: q6asm: fix 24-bit PCM level via media
+Subject: [PATCH 38/43] ASoC: qcom: q6asm: fix 24-bit PCM level via media
  format V4/V5
 
 q6asm uses ASM_MEDIA_FMT_MULTI_CHANNEL_PCM_V2 for every LINEAR_PCM
@@ -18616,7 +18616,7 @@ index 6fafda5bd..2d969dbff 100644
 From 676e0c8e323134c9b5c08ea81b57dc0fcf36ef65 Mon Sep 17 00:00:00 2001
 From: Srinivas Kandagatla <srinivas.kandagatla@oss.qualcomm.com>
 Date: Thu, 26 Nov 2026 11:57:38 +0000
-Subject: [PATCH 39/42] ASoC: qcom: q6dsp: add S24_LE and S32_LE to MI2S
+Subject: [PATCH 39/43] ASoC: qcom: q6dsp: add S24_LE and S32_LE to MI2S
  playback DAIs
 
 The DSP supports 24 and 32-bit samples on the MI2S ports. However, the
@@ -18722,7 +18722,7 @@ index d076c99f1..6ff972ca0 100644
 From 9b42907228ec7cd97c8c19d9be7ba71c0c810150 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Fri, 25 Dec 2026 05:56:29 +0800
-Subject: [PATCH 40/42] audio: use S24_LE CDC DMA BE when Q6ASM capture
+Subject: [PATCH 40/43] audio: use S24_LE CDC DMA BE when Q6ASM capture
  negotiates S24_3LE
 
 ---
@@ -18757,7 +18757,7 @@ index 7ff8be172..9c28544ef 100644
 From 8c63ea7213a9c497ec2ee6b0cc7b2a3c1a16857e Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Fri, 25 Dec 2026 06:11:05 +0800
-Subject: [PATCH 41/42] audio: prefer S24_3LE on Q6ASM playback FE (omit S32_LE
+Subject: [PATCH 41/43] audio: prefer S24_3LE on Q6ASM playback FE (omit S32_LE
  from DAI)
 
 ---
@@ -18797,7 +18797,7 @@ index 5ad5f50ae..43e1672b2 100644
 From bd3d3ba740b8b6c6039ecb0197e16100fcf1ac32 Mon Sep 17 00:00:00 2001
 From: River Zhou <riverzhou2000@163.com>
 Date: Fri, 25 Dec 2026 06:37:49 +0800
-Subject: [PATCH 42/42] arm64: configs: lemonades: refresh comments and drop
+Subject: [PATCH 42/43] arm64: configs: lemonades: refresh comments and drop
  duplicate RPROC symbol
 
 ---
@@ -18876,6 +18876,299 @@ index fefedc40e..c9d18b199 100644
  
  CONFIG_QRTR_SMD=y
 -
+-- 
+2.43.0
+
+
+From 9903669b090e9bb24e9e8ed600b30909e3e95812 Mon Sep 17 00:00:00 2001
+From: River Zhou <riverzhou2000@163.com>
+Date: Fri, 25 Dec 2026 09:50:22 +0800
+Subject: [PATCH 43/43] arm64: dts: lemonades: enable SLPI and FastRPC CMA;
+ fastrpc: revert client-id changes
+
+Enable the sm8250 SLPI remoteproc and add an 8 MiB shared-dma-pool fastrpc_mem for SDSP/CDSP, taken from the same-model lemonades-linux reference (0011/0012). Revert the client_id additions in fastrpc so the SLPI userland protocol works with hexagonrpcd 0.5.0. Required for #10-#12 sensor bring-up.
+---
+ .../dts/qcom/sm8250-oneplus-lemonades.dts     | 15 +++++
+ arch/arm64/boot/dts/qcom/sm8250.dtsi          |  2 +
+ drivers/misc/fastrpc.c                        | 58 +++++++++----------
+ 3 files changed, 45 insertions(+), 30 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+index 673ed4f82..c0884de2e 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
++++ b/arch/arm64/boot/dts/qcom/sm8250-oneplus-lemonades.dts
+@@ -184,6 +184,16 @@ slpi_mem: memory@90600000 {
+ 			reg = <0x0 0x90600000 0x0 0x1500000>;
+ 			no-map;
+ 		};
++		/* 8 MiB runtime CMA pool for SLPI/CDSP FastRPC, per same-model
++		 * lemonades mainline reference; dynamic allocation, no fixed address. */
++		fastrpc_mem: fastrpc {
++			compatible = "shared-dma-pool";
++			alloc-ranges = <0x0 0x80000000 0x0 0x78000000>;
++			alignment = <0x0 0x400000>;
++			size = <0x0 0x800000>;
++			reusable;
++		};
++
+ 
+ 		adsp_mem: memory@91b00000 {
+ 			reg = <0x0 0x91b00000 0x0 0x2500000>;
+@@ -1546,6 +1556,11 @@ &adsp {
+ 	status = "okay";
+ };
+ 
++&slpi {
++	firmware-name = "qcom/sm8250/slpi/slpi.mdt";
++	status = "okay";
++};
++
+ &tlmm {
+ 	tert_mi2s_suspend: tert-mi2s-suspend-state {
+ 		sck-pins {
+diff --git a/arch/arm64/boot/dts/qcom/sm8250.dtsi b/arch/arm64/boot/dts/qcom/sm8250.dtsi
+index 66ad12185..cd1d83543 100644
+--- a/arch/arm64/boot/dts/qcom/sm8250.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm8250.dtsi
+@@ -3131,6 +3131,7 @@ fastrpc {
+ 					qcom,glink-channels = "fastrpcglink-apps-dsp";
+ 					label = "sdsp";
+ 					qcom,non-secure-domain;
++					memory-region = <&fastrpc_mem>;
+ 					#address-cells = <1>;
+ 					#size-cells = <0>;
+ 
+@@ -3833,6 +3834,7 @@ fastrpc {
+ 					qcom,glink-channels = "fastrpcglink-apps-dsp";
+ 					label = "cdsp";
+ 					qcom,non-secure-domain;
++					memory-region = <&fastrpc_mem>;
+ 					#address-cells = <1>;
+ 					#size-cells = <0>;
+ 
+diff --git a/drivers/misc/fastrpc.c b/drivers/misc/fastrpc.c
+index 439bd7e26..07988e4e7 100644
+--- a/drivers/misc/fastrpc.c
++++ b/drivers/misc/fastrpc.c
+@@ -167,14 +167,14 @@ struct fastrpc_mmap_rsp_msg {
+ };
+ 
+ struct fastrpc_mmap_req_msg {
+-	s32 client_id;
++	s32 pgid;
+ 	u32 flags;
+ 	u64 vaddr;
+ 	s32 num;
+ };
+ 
+ struct fastrpc_mem_map_req_msg {
+-	s32 client_id;
++	s32 pgid;
+ 	s32 fd;
+ 	s32 offset;
+ 	u32 flags;
+@@ -184,20 +184,20 @@ struct fastrpc_mem_map_req_msg {
+ };
+ 
+ struct fastrpc_munmap_req_msg {
+-	s32 client_id;
++	s32 pgid;
+ 	u64 vaddr;
+ 	u64 size;
+ };
+ 
+ struct fastrpc_mem_unmap_req_msg {
+-	s32 client_id;
++	s32 pgid;
+ 	s32 fd;
+ 	u64 vaddrin;
+ 	u64 len;
+ };
+ 
+ struct fastrpc_msg {
+-	int client_id;		/* process client id */
++	int pid;		/* process group id */
+ 	int tid;		/* thread id */
+ 	u64 ctx;		/* invoke caller context */
+ 	u32 handle;	/* handle to invoke */
+@@ -263,7 +263,7 @@ struct fastrpc_invoke_ctx {
+ 	int nbufs;
+ 	int retval;
+ 	int pid;
+-	int client_id;
++	int tgid;
+ 	u32 sc;
+ 	u64 *fdlist;
+ 	u32 *crc;
+@@ -350,7 +350,7 @@ struct fastrpc_user {
+ 	struct fastrpc_session_ctx *sctx;
+ 	struct fastrpc_buf *init_mem;
+ 
+-	int client_id;
++	int tgid;
+ 	int pd;
+ 	bool is_secure_dev;
+ 	/* Flags poll mode state */
+@@ -731,7 +731,7 @@ static struct fastrpc_invoke_ctx *fastrpc_context_alloc(
+ 	ctx->sc = sc;
+ 	ctx->retval = -1;
+ 	ctx->pid = current->pid;
+-	ctx->client_id = user->client_id;
++	ctx->tgid = user->tgid;
+ 	ctx->cctx = cctx;
+ 	init_completion(&ctx->work);
+ 	INIT_WORK(&ctx->put_work, fastrpc_context_put_wq);
+@@ -1283,11 +1283,11 @@ static int fastrpc_invoke_send(struct fastrpc_session_ctx *sctx,
+ 	int ret;
+ 
+ 	cctx = fl->cctx;
+-	msg->client_id = fl->client_id;
++	msg->pid = fl->tgid;
+ 	msg->tid = current->pid;
+ 
+ 	if (kernel)
+-		msg->client_id = 0;
++		msg->pid = 0;
+ 
+ 	msg->ctx = ctx->ctxid | fl->pd;
+ 	msg->handle = handle;
+@@ -1480,7 +1480,7 @@ static int fastrpc_init_create_static_process(struct fastrpc_user *fl,
+ 	char *name;
+ 	int err;
+ 	struct {
+-		int client_id;
++		int pgid;
+ 		u32 namelen;
+ 		u32 pageslen;
+ 	} inbuf;
+@@ -1514,7 +1514,7 @@ static int fastrpc_init_create_static_process(struct fastrpc_user *fl,
+ 		err = PTR_ERR(name);
+ 		goto err;
+ 	}
+-	inbuf.client_id = fl->client_id;
++	inbuf.pgid = fl->tgid;
+ 	inbuf.namelen = init.namelen;
+ 	inbuf.pageslen = 0;
+ 
+@@ -1587,7 +1587,7 @@ static int fastrpc_init_create_process(struct fastrpc_user *fl,
+ 	int memlen;
+ 	int err;
+ 	struct {
+-		int client_id;
++		int pgid;
+ 		u32 namelen;
+ 		u32 filelen;
+ 		u32 pageslen;
+@@ -1619,7 +1619,7 @@ static int fastrpc_init_create_process(struct fastrpc_user *fl,
+ 		goto err;
+ 	}
+ 
+-	inbuf.client_id = fl->client_id;
++	inbuf.pgid = fl->tgid;
+ 	inbuf.namelen = strlen(current->comm) + 1;
+ 	inbuf.filelen = init.filelen;
+ 	inbuf.pageslen = 1;
+@@ -1693,9 +1693,8 @@ static int fastrpc_init_create_process(struct fastrpc_user *fl,
+ }
+ 
+ static struct fastrpc_session_ctx *fastrpc_session_alloc(
+-					struct fastrpc_user *fl)
++					struct fastrpc_channel_ctx *cctx)
+ {
+-	struct fastrpc_channel_ctx *cctx = fl->cctx;
+ 	struct fastrpc_session_ctx *session = NULL;
+ 	unsigned long flags;
+ 	int i;
+@@ -1705,8 +1704,6 @@ static struct fastrpc_session_ctx *fastrpc_session_alloc(
+ 		if (!cctx->session[i].used && cctx->session[i].valid) {
+ 			cctx->session[i].used = true;
+ 			session = &cctx->session[i];
+-			/* any non-zero ID will work, session_idx + 1 is the simplest one */
+-			fl->client_id = i + 1;
+ 			break;
+ 		}
+ 	}
+@@ -1728,12 +1725,12 @@ static void fastrpc_session_free(struct fastrpc_channel_ctx *cctx,
+ static int fastrpc_release_current_dsp_process(struct fastrpc_user *fl)
+ {
+ 	struct fastrpc_invoke_args args[1];
+-	int client_id = 0;
++	int tgid = 0;
+ 	u32 sc;
+ 
+-	client_id = fl->client_id;
+-	args[0].ptr = (u64)(uintptr_t) &client_id;
+-	args[0].length = sizeof(client_id);
++	tgid = fl->tgid;
++	args[0].ptr = (u64)(uintptr_t) &tgid;
++	args[0].length = sizeof(tgid);
+ 	args[0].fd = -1;
+ 	sc = FASTRPC_SCALARS(FASTRPC_RMID_INIT_RELEASE, 1, 0);
+ 
+@@ -1785,10 +1782,11 @@ static int fastrpc_device_open(struct inode *inode, struct file *filp)
+ 	INIT_LIST_HEAD(&fl->maps);
+ 	INIT_LIST_HEAD(&fl->mmaps);
+ 	INIT_LIST_HEAD(&fl->user);
++	fl->tgid = current->tgid;
+ 	fl->cctx = cctx;
+ 	fl->is_secure_dev = fdevice->secure;
+ 
+-	fl->sctx = fastrpc_session_alloc(fl);
++	fl->sctx = fastrpc_session_alloc(cctx);
+ 	if (!fl->sctx) {
+ 		dev_err(&cctx->rpdev->dev, "No session available\n");
+ 		mutex_destroy(&fl->mutex);
+@@ -1849,11 +1847,11 @@ static int fastrpc_dmabuf_alloc(struct fastrpc_user *fl, char __user *argp)
+ static int fastrpc_init_attach(struct fastrpc_user *fl, int pd)
+ {
+ 	struct fastrpc_invoke_args args[1];
+-	int client_id = fl->client_id;
++	int tgid = fl->tgid;
+ 	u32 sc;
+ 
+-	args[0].ptr = (u64)(uintptr_t) &client_id;
+-	args[0].length = sizeof(client_id);
++	args[0].ptr = (u64)(uintptr_t) &tgid;
++	args[0].length = sizeof(tgid);
+ 	args[0].fd = -1;
+ 	sc = FASTRPC_SCALARS(FASTRPC_RMID_INIT_ATTACH, 1, 0);
+ 	fl->pd = pd;
+@@ -2022,7 +2020,7 @@ static int fastrpc_req_munmap_impl(struct fastrpc_user *fl, struct fastrpc_buf *
+ 	int err;
+ 	u32 sc;
+ 
+-	req_msg.client_id = fl->client_id;
++	req_msg.pgid = fl->tgid;
+ 	req_msg.size = buf->size;
+ 	req_msg.vaddr = buf->raddr;
+ 
+@@ -2111,7 +2109,7 @@ static int fastrpc_req_mmap(struct fastrpc_user *fl, char __user *argp)
+ 		return err;
+ 	}
+ 
+-	req_msg.client_id = fl->client_id;
++	req_msg.pgid = fl->tgid;
+ 	req_msg.flags = req.flags;
+ 	req_msg.vaddr = req.vaddrin;
+ 	req_msg.num = sizeof(pages);
+@@ -2187,7 +2185,7 @@ static int fastrpc_req_mem_unmap_impl(struct fastrpc_user *fl, struct fastrpc_me
+ 		return -EINVAL;
+ 	}
+ 
+-	req_msg.client_id = fl->client_id;
++	req_msg.pgid = fl->tgid;
+ 	req_msg.len = map->len;
+ 	req_msg.vaddrin = map->raddr;
+ 	req_msg.fd = map->fd;
+@@ -2240,7 +2238,7 @@ static int fastrpc_req_mem_map(struct fastrpc_user *fl, char __user *argp)
+ 		return err;
+ 	}
+ 
+-	req_msg.client_id = fl->client_id;
++	req_msg.pgid = fl->tgid;
+ 	req_msg.fd = req.fd;
+ 	req_msg.offset = req.offset;
+ 	req_msg.vaddrin = req.vaddrin;
 -- 
 2.43.0
 

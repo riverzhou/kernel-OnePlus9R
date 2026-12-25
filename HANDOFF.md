@@ -1,4 +1,4 @@
-# OnePlus 9R 新会话交接（2026-12-25 08:24，v148 static-init boot；内核 v147 回归基线）
+# OnePlus 9R 新会话交接（2026-12-25 09:52，v149 SLPI boot；内核 v147 + SLPI/fastrpc）
 
 新会话请**先读本文件**，再按需读 `AGENTS.md`、`docs/status.md` 顶部、
 `docs/kernel-audit-2026-12-25.md`、`docs/v147-regression-baseline.md`。
@@ -9,7 +9,7 @@
 > [README.md](README.md) 与 [docs/driver-roadmap.md](docs/driver-roadmap.md)，另有
 > [AGENTS.md](AGENTS.md) §1.1。**07:23 用户修订**：相机/Modem/GPS（#16–#18）后置，
 > 不算今天目标；今天目标 = #0–#15 全部 + 系统优化（参考 Y700：启动速度、资源开销、
-> 静态 C init）。现状（#0–#15）：**12 完成 / 1 部分阻塞（7）/ 3 未开始（10、11、12）**；
+> 静态 C init）。现状（#0–#15）：**12 完成 / 4 部分阻塞（7、10、11、12）/ 0 未开始**；
 > **尚未达成**。可执行拆解/顺序见 [docs/driver-roadmap.md](docs/driver-roadmap.md)
 > “今日执行队列”，系统优化见 [docs/system-optimization.md](docs/system-optimization.md)。
 > **07:33 用户确认**：USB 串口只用于最初内核 bring-up 调试，现在已有网络连接，
@@ -39,6 +39,17 @@
 > libssc-bin、libhexagonrpc0.4。默认 hexagonrpcd.service 因无 /dev/fastrpc-sdsp 失败
 > （attach EPERM，exit4），已 disable --now 三个 unit 并 reset-failed；failed=0。
 > 下一步需新 boot DTS（fastrpc_mem CMA + &slpi）+ sensor config/registry，仍未通过。
+> **09:52 v149/SLPI 实机进展**：v149 boot（`artifacts/bringup-v149/boot-v149-slpi-fastrpc.img`，
+> SHA `951b4ab9…6c8b`；WSL `9903669b0` tag `v149-slpi-fastrpc`）已获当次授权刷 `/dev/sde11`
+> 并回读一致。DTS 加 fastrpc_mem 8MiB CMA、SDSP/CDSP memory-region、`&slpi`；fastrpc
+> 应用同型号参考 client_id 回退。timer 在 boot 后 rebind SLPI（dmesg up），hexagonrpcd
+> 0.5（7 补丁，自建）已 active，`/dev/fastrpc-sdsp` 存在；vendor/ODM sensor config、
+> socinfo、persist registry 505 条副本已就位。但 `ssccli` 仍
+> `No 'accel' sensor available` / `UNKNOWN`（light 同），无 IIO → #10–#12 仍 🟡 部分，
+> 不通过。GDM greeter 20min 自动 suspend 已被确认是 WiFi “掉线”原因，已加
+> `/usr/share/gdm/dconf/99-op9r-no-autosuspend`；timer 避免 boot 回归
+> （critical-chain graphical 3.222s）。详见 [docs/slpi-sensor-bringup-2026-12-25.md](docs/slpi-sensor-bringup-2026-12-25.md)。
+> 用户 09:35 提示参考 **K40S 项目的视频解码**（#7，下一轮先看）。
 
 ## 1. 当前状态（设备 + 代码）
 
@@ -46,20 +57,20 @@
   Wayland；**GDM 自动登录关闭**，每次重启需用户手动登录 `river`（SSH root 可
   在 GDM 未登录时测试 ALSA）。系统/SSH 入口由用户环境提供，**仓库不写 IP、端口、
   密码、序列号**。
-- 当前设备 boot：**v148 static-init**，`/dev/sde11` prefix SHA-256
-  `dc831c0332658de1e5791d835f848ae57445f54317728d66f58d568465091da3`
-  （28,508,160 B；`artifacts/bringup-v148/boot-v148-static-init.img`）；
-  设备副本 `/root/boot-v148-static-init.img`。回滚 `/root/boot-v147.img`
-  （`cda67f0e…`）。
-- kernel 还是 v147：Image `8c61a11a54f197c96280e473e52aee9b9e17ee01fbd939bf713e94defc2bc8c8`；
-  DTB `014c0d179c0aadde7e585651e21abf8d37cee0f185814fbb4e37597c6a401f91`；
-  `.config` `8322772a1e9c1ff2214b411f8cae87ce1a32b31b2cb1f40a59331a8d7db6e03b`
-  （12099 行）。
+- 当前设备 boot：**v149 SLPI**，`/dev/sde11` prefix SHA-256
+  `951b4ab9a87eb5edd8921f9bd8e66ccdf6cd00dc0342de3758575b2edece6c8b`
+  （28,508,160 B；`artifacts/bringup-v149/boot-v149-slpi-fastrpc.img`）；
+  设备副本 `/root/boot-v149-slpi-fastrpc.img`。回滚 `/root/boot-v148-static-init.img`
+  （`dc831c…`）/`/root/boot-v147.img`（`cda67f0e…`）。
+- kernel：Image gz 同 v148（`8c61a11a…`）；v149 DTB
+  `657c9acabe8ab6fe4d22234b932820f3af6070668beedd2be016077ad76ae254`（173,300 B）
+  新增 SLPI/fastrpc_mem；`.config` 未变。
 - 代码在 **WSL `/home/river/op9r/linux`**（独立 git，分支 `op9r-7.3.10`，上游基底
-  v7.3.10 `ea5adf2e9e93`），**HEAD `bd3d3ba74`，42 commits**，工作树干净。
-  标签（都指向同一 commit `bd3d3ba74`）：
-  - **`v147-audio24-regression-baseline`**（当前回归基线）
-  - `v146-audit-20261225`（内核审计 tag）
+  v7.3.10 `ea5adf2e9e93`），**HEAD `9903669b0`，43 commits**，工作树干净。
+  标签 **`v149-slpi-fastrpc`** 指当前；v147 回归基线 tag
+  `v147-audio24-regression-baseline`=`bd3d3ba74`（42 commits）；`v146-audit-20261225`
+  同一旧 commit。
+  - 旧 v147 回归 tag 与 v146 功能 tag 仍保留；
   - 前序功能 tag `v146-audio-24bit-baseline` = `8c63ea721`（41 commits）
   - 再前序 `v142-audio-mic-baseline`=`2656d271c`、`v135-audio-baseline`=`d859fe6bc`、
     `v120-baseline`=`809e14fd2`。

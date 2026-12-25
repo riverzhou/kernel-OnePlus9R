@@ -1,0 +1,107 @@
+# #10–#12 SLPI Sensor Core bring-up（2026-12-25 09:50）— 🟡 栈起来了，物理传感器仍无读数
+
+**结论：现在可以启动 SLPI、FastRPC SDSP 与 hexagonrpcd 0.5，registry 传感器可见，
+但 libssc `ssccli` 仍报 `No 'accel' sensor available` / `Unable to initialize accelerometer
+sensor: UNKNOWN`。因此 #10–#12 仍不能通过；状态从 ⬜ 未开始改为 🟡 部分（仅底层栈）。**
+
+## 1. 内核/DTS（v149；WSL tag `v149-slpi-fastrpc` = `9903669b0`）
+
+在既有无 SLPI 的 v147 内核上新增 1 个提交（同型号参考
+`D:/GitHub/op9r-ref-lemonades-linux` 0001/0011/0012 的结构；没有新增电气参数）：
+
+- `&slpi { firmware-name = "qcom/sm8250/slpi/slpi.mdt"; status = "okay"; }`
+- 8MiB runtime CMA pool `fastrpc_mem`：`alloc-ranges=<0x80000000 0x78000000>`,
+  `alignment=4MiB`, `size=8MiB`, `reusable`（动态分配，无固定 reg）；把它作为
+  SDSP 与 CDSP 的 `fastrpc` 节点 `memory-region`（ADSP 继续用原
+  `adsp-rpc-remote-heap`）。
+- `drivers/misc/fastrpc.c` 应用同型号参考 0012 的 client_id 回归回退：
+  不应用时 hexagonrpcd 0.5 一启动就 `Unsupported handle: 4294967295` 并退出；
+  应用后 daemon 持续 active。
+- 新 boot 候选 `artifacts/bringup-v149/boot-v149-slpi-fastrpc.img`：
+  SHA-256 `951b4ab9a87eb5edd8921f9bd8e66ccdf6cd00dc0342de3758575b2edece6c8b`，
+  28,508,160 B；DTB SHA-256 `657c9acabe8ab6fe4d22234b932820f3af6070668beedd2be016077ad76ae254`
+  （173,300 B），kernel gz 与 initramfs-v45 与 v148 完全相同；cmdline 相同。
+  已获用户当次授权写 `/dev/sde11`（写前 `dc831c…` 回读、写后 `951b4a…` 回读一致）。
+  **回滚 `/root/boot-v148-static-init.img`（`dc831c…`）仍可用。**
+- 首次 v149 启动时 `slpi` 在 rootfs 挂载前 probe，`request_firmware(...slpi.mdt)`
+  返回 -ENOENT；rootfs 的 `/usr/lib/firmware/qcom/sm8250/slpi/` 已有 24 个
+  `slpi.*` 文件（8.1MB，来自只读 `/dev/sde4` modem 分区 image；未写 modem）。
+  因此增加 rootfs 的 `op9r-slpi-rebind.timer`（OnBootSec=2s）→ 执行
+  `/usr/local/sbin/op9r-slpi-rebind.sh`：unbind/rebind `5c00000.remoteproc`，
+  等 4s，再 modprobe fastrpc。v149 重新启动后 dmesg 显示 SLPI
+  `remote processor slpi is now up`（5.34s），`/dev/fastrpc-sdsp` 出现。
+  之后 `op9r-hexagonrpcd-launch.timer`（OnBootSec=9s）启动 hexagonrpcd。
+- **启动时间回归的教训**：一开始把 rebind 设为 `WantedBy=multi-user.target` 的
+  5.2s oneshot，并直接 enable hexagonrpcd.service，graphical.target 被拖到
+  **9.1–10.9s**（critical-chain: graphical→hexagonrpcd→op9r-slpi-rebind）。改成
+  两个 timer、不再 enable hexagonrpcd.service 后，critical-chain 的
+  graphical.target 回到 **3.222s**；`systemd-analyze time` 仍打印
+  1.792s+7.142s=8.934s（包含了 timer 的启动任务，待确认统计口径）。不要再把
+  这两个服务作为 multi-user 的 Wants；否则启动优化会被抵消。
+
+## 2. 用户态（rootfs 上已安装；未提交二进制）
+
+- `hexagonrpcd 0.4.0`（Ubuntu）不支持 registry 写入/虚拟目录；改从
+  `D:/GitHub/y700-ref-shio-ubuntu/platform/sources/hexagonrpc` 的 0.5.0 源码包
+  在设备本机编译，应用 7 个 Shio/armada 补丁（sns_registry、listener、static pd、
+  writable hexagonfs、writable registry、large callbacks、enumerate virtual dirs）。
+  安装到 `/usr/local/bin/hexagonrpcd` 和 `/usr/local/lib/aarch64-linux-gnu/libhexagonrpc.so.0.5`。
+  另在 `rpcd_builder.c` 加了一个 `/odm` 虚拟目录（映射到 prefix/odm/），使 DSP 能
+  看到 OnePlus 的 `/odm/etc/sensor/config`；这是本地补丁（未入 patch 集）。
+- Ubuntu 包额外安装：`libssc2 0.4.4-2`、`libssc-bin`、
+  `libhexagonrpc0.4 0.4.0-1`。`ssccli` 来自 libssc-bin；`iio-sensor-proxy 3.9-1ubuntu1`
+  已装但无 IIO 设备。
+- 服务 drop-in：`/etc/systemd/system/hexagonrpcd.service.d/override.conf`：
+  ```
+  ExecStart=/usr/local/bin/hexagonrpcd -f /dev/fastrpc-sdsp -d sdsp -s \
+      -R /usr/share/qcom/sm8250/OnePlus/lemonades
+  ReadWritePaths=/var/lib/hexagonrpcd /usr/share/qcom/.../sensors /usr/share/qcom/.../odm
+  Restart=always
+  ```
+  hexagonrpcd.service 由 `op9r-hexagonrpcd-launch.timer` 启动；service 本体 disabled，
+  timer enabled。`op9r-slpi-rebind.timer` 也 enabled。
+- 文件树 `/usr/share/qcom/sm8250/OnePlus/lemonades/`：
+  - `sensors/config/` 84 个来自本机 vendor 的 JSON；
+  - `sensors/sns_reg.conf` ← vendor `etc/sensors/sns_reg_config`；
+  - `/odm` 的 15 个文件（含 14 个 `sensor_config.json` 配置 + `sensor_config.json`）
+    复制到 prefix/odm；rootfs 另外也创建了 `/odm/etc/sensor` 同内容。
+  - `socinfo/{soc_id=356,hw_platform=MTP,platform_version=65536,platform_subtype=0,platform_subtype_id=0,revision=0}`
+    （本机没有 `/sys/devices/soc0`，由我们按 SM8250 证据补全；需要继续验证）。
+  - `sensors/registry/registry -> /var/lib/hexagonrpcd/registry`（505 条目，从只读
+    persist `/dev/sda2/sensors/registry` 复制；未写 persist），
+    `sensors/sns_reg_version -> /var/lib/hexagonrpcd/sns_reg_version`。
+  - 状态目录与 prefix/sensors 都 chown fastrpc；加 `ReadWritePaths` 后 registry
+    rename 权限错误消失。
+- 当前 `hexagonrpcd` active、SLPI running、`/dev/fastrpc-sdsp` 存在。
+  `ssccli -v --sensor accelerometer`：registry 传感器 `available`，但 discovery
+  后明确 **`No 'accel' sensor available`**，最后 `Unable to initialize accelerometer
+  sensor: UNKNOWN`；light 同样。`/sys/bus/iio/devices` 无传感器。
+- hexagonrpcd 日志仍有缺少项的警告（可能是可选库，但尚未排除与无 accel 有关）：
+  `sns_bring_to_ear.so`、`wigig_sensing.so`、`oemconfig.so`、
+  `/mnt/vendor/persist/engineermode/cali_coe`。`sensors/config` 的扫描路径
+  /odm、/vendor 都已被它打开（之前 `/odm/etc/sensor/config` 不存在的错误已消失）；
+  registry 的 write/rename 权限错误也已消失。
+- 下一步：判断为何 sensor registry 的 discovery 没看到 accel；可能是 socinfo
+  值/ODM 配置过滤、缺少 vendor 动态库、sensor registry 条目兼容性或 libssc/SLPI
+  firmware 版本。参考同型号 `op9r-ref-lemonades-linux` 也只到 SLPI registry 工作、
+  ssccli 没有 accel/gyro，没有可抄的完成方案。
+
+## 3. GDM greeter 自动 suspend 导致 WiFi 断线（同时发现并修复）
+
+用户观察到“WiFi 掉线且未自动重连”。原因不是 ath11k 崩：09:39:23 的日志显示
+**gsd-power（PID 1261，GDM greeter 的 user@60578.service）调用 logind suspend**，
+随后 `PM: suspend entry (s2idle)`；NetworkManager 进入 ASLEEP 并断开 WiFi。当前
+river 会话的 `sleep-inactive-*-type=nothing` 只对 river 生效，GDM greeter 自己的
+dconf 默认仍会 20 分钟后 suspend。修复：
+- 新增 `/usr/share/gdm/dconf/99-op9r-no-autosuspend`（power: sleep-inactive-*-timeout=0,
+  sleep-inactive-*-type=nothing, power-button-action=nothing），运行
+  `/usr/share/gdm/generate-config` 重新编译 `/var/lib/gdm3/greeter-dconf-defaults`。
+- 需要再等 >20min/或在 greeter 下实测确认不会自动 suspend；**尚未走完时间验证**。
+- 这也是 #13/#15 “手动触发、不自动 suspend”的一个新场景：登录后的 river 已经
+  正确，GDM 登录屏此前漏掉；不要把它当 WiFi 驱动问题。
+
+## 4. 仍未完成
+
+`#10/#11/#12` 仍 🟡 部分/阻塞：SLPI、fastrpc、hexagonrpcd、registry、config
+都起来了，但 `ssccli` 看不到加速度计/光传感器，无 IIO 设备、无读数、无自动旋转。
+不得把“栈已启动”写成“传感器功能通过”。

@@ -23,9 +23,9 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 - **今日目标**：准备阶段 #0 + 第一、二、三阶段（#1–#15）全部达到验收，并完成
   系统优化（参考 Y700：提高启动速度、降低资源开销、静态 C init）。
   #16–#18 按用户要求**后置，不在今天目标里**（不是“今天可选”）。
-- **当前状态（09:15）**：**#0–#15 共 16 项中 12 项已完成
-  （0、1、2、3、4、5、6、8、9、13、14、15）、1 项部分/阻塞（7）、3 项未开始
-  （10、11、12）**；#16–#18 后置。今天目标还差 4 项，**不能声称已经全部完成**。
+- **当前状态（09:52）**：**#0–#15 共 16 项中 12 项已完成
+  （0、1、2、3、4、5、6、8、9、13、14、15）、4 项部分/阻塞（7、10、11、12）、
+  0 项未开始**；#16–#18 后置。今天目标还差 4 项，**不能声称已经全部完成**。
 - **08:45 实机进展**：S1 static-init 已刷机验证（v148）；S2/S3 单次基线完成
   （5.096s、failed 0、enabled 63→51、used 2026→1920MB）；**#13/#14/#15 通过**：
   170s 校准→180.629s 关屏；物理电源键 idle 唤醒/亮屏短按熄屏；s2idle 物理电源键
@@ -44,6 +44,14 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
   [docs/video-sensor-investigation-2026-12-25.md](video-sensor-investigation-2026-12-25.md)。
   #10–12 无 IIO，官方 DT 是 OPLUS sensor-devinfo，依赖 SLPI/sensor hub；无
   SLPI firmware，同型号参考也未出 accel/gyro → 未开始。
+- **09:52 实机进展（v149 SLPI）**：v149 boot（SHA `951b4a…`）已刷 /dev/sde11；
+  DTS 启 `&slpi` + fastrpc_mem 8MiB + SDSP/CDSP memory-region，fastrpc
+  client_id 回退；timer 在 boot 后 rebind SLPI（dmesg up），hexagonrpcd 0.5
+  + vendor/ODM config + persist registry 505 条副本 active，`/dev/fastrpc-sdsp`
+  在；但 `ssccli` 仍 `No 'accel' sensor available`/`UNKNOWN`（light 同）→
+  #10–12 转 **🟡 部分（仅栈）**，未通过。GDM greeter 20min 自动 suspend 导致
+  WiFi 看似掉线，已加 dconf no-autosuspend；timer 化避免 boot 回归（critical
+  graphical 3.222s）。详见 [docs/slpi-sensor-bringup-2026-12-25.md](slpi-sensor-bringup-2026-12-25.md)。
 - **USB 串口（#0 的调试通道）**：只是最初 bring-up 的调试手段，现已有网络，用户
   2026-12-25 07:33 确认不再需要、不回归。#0 的 boot 日志由 `console=tty0` 已验证；
   v31 起 cmdline 无 `console=ttyGS0` 不再是缺口。
@@ -63,9 +71,9 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 | 第二阶段 | 7 | 硬件视频解码 | 🟡 阻塞（试验未通过） | live config MEDIA/VENUS/IRIS=m；DT disabled。runtime overlay 启用后 Iris/Venus match，但 SCM PAS init_image 返回 -22；PAS migration+use_tzmem 也 -22；无 /dev/video、无解码 |
 | 第二阶段 | 8 | 蓝牙音乐 | ✅ 已完成（08:52） | HUAWEI FreeBuds 4E 已连接；WirePlumber sink id69 a2dp-sink/sbc 默认；`pw-play` 1kHz 2s rc=0，用户确认耳机实际出声正常 |
 | 第二阶段 | 9 | USB 视频输出 4K60F | ✅ 已完成 | USB-C DP Alt Mode：ViewSonic VG2781-4K 3840x2160@60，HBR2 540000 / 4 lanes / bpp30；同会话充电，GNOME 冷启动正常 |
-| 第三阶段 | 10 | 重力感应（自动旋转屏幕，对齐重力方向） | ⬜ 未开始（已定位依赖） | 无 IIO；官方 DT OPLUS sensor-devinfo（BMI260/ICM4X6XX），依赖 SLPI/sensor hub；rootfs 无 SLPI firmware |
-| 第三阶段 | 11 | 陀螺仪 | ⬜ 未开始（已定位依赖） | 同 #10；同型号参考 SLPI 尚未通过 ssccli 看见 accel/gyro |
-| 第三阶段 | 12 | 光线传感器（先实现驱动，但先不自动调整背光） | ⬜ 未开始（已定位依赖） | 官方 DT STK33502（bus5/irq122）；无 IIO 驱动/SLPI firmware；未接自动背光 |
+| 第三阶段 | 10 | 重力感应（自动旋转屏幕，对齐重力方向） | 🟡 部分（09:52） | v149 SLPI/FastRPC/hexagonrpcd 0.5 active、registry 可见，但 ssccli No accel sensor available；无 IIO、无自动旋转 |
+| 第三阶段 | 11 | 陀螺仪 | 🟡 部分（09:52） | 同一 SSC 栈已起，但无 gyro 读数、无 IIO 设备 |
+| 第三阶段 | 12 | 光线传感器（先实现驱动，但先不自动调整背光） | 🟡 部分（09:52） | STK33502 配置存在、SSC 栈 active 但 ssccli light UNKNOWN/无 IIO；未接自动背光 |
 | 第三阶段 | 13 | 电源键功能（无输入 3 分钟关闭显示系统：背光 + GPU 显示链路；按电源键恢复；亮屏短按亦可熄屏） | ✅ 已完成（08:45） | 15s idle 全链路关；`idle-delay` 170s 校准→**180.629s** 关屏；物理电源键 08:33:32 唤醒、08:34:25 亮屏短按→熄；uinput 唤醒 0.405s；新守护 `op9r-powerkey-toggle`；suspend_stats 不自动增长 |
 | 第三阶段 | 14 | CPU 性能调度优化（充分利用 CPU 性能；可正常现代休眠） | ✅ 已完成（08:45） | 三簇 schedutil；单线程 cpu7 与 8 核 3s/15s 达 1.8048/2.4192/3.1872GHz 峰值；15s 全核热峰 84.1°C；s2idle 通过；未改调频参数 |
 | 第三阶段 | 15 | 现代休眠（GNOME 系统菜单“休眠”进入 s2idle；电源键可唤醒；手动触发不自动休眠；响应灵敏） | ✅ 已完成（08:45） | RTC 3 轮 success=3/0；物理电源键 s2idle 唤醒（stats 2/0，RTC wakealarm pending→非 RTC）；resume 后 GNOME/显示恢复、idle 正常；菜单 Suspend 中文标签已改“休眠” |
@@ -89,9 +97,9 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 | 7 | #14 CPU 性能调度 | 读 governor/OPP/热状态；评估 schedutil/uclamp；跑性能+热+长时负载并与 s2idle 组合回归 | 性能数字、无热/休眠回归；不关温控 | **✅ 08:45 通过（schedutil 达三簇峰值；s2idle 正常）** |
 | 8 | #8 蓝牙音乐 | BlueZ 配对 → WirePlumber/PipeWire A2DP sink → 播放测试（需要蓝牙音频设备） | A2DP 在耳机/音箱实际出声 | **✅ 08:52 通过**（FreeBuds 4E a2dp-sink/sbc） |
 | 9 | #7 硬件视频解码 | 本机 605 Venus 固件/资源审计 → DTS remoteproc → V4L2 解码器 → 解码测试 | v4l2-ctl/ffmpeg 硬解实际帧、CPU 占用下降 | **🟡 已审计/试验：节点可启用，Iris/Venus 都 SCM -22；无解码** |
-| 10 | #10 重力感应 / 自动旋转 | 传感器驱动/IIO → 读 x/y/z → GNOME/iio-sensor-proxy 自动旋转 | 多方向重力方向一致，旋转正确 | 未开始（依赖 SLPI/OPLUS sensor hub） |
-| 11 | #11 陀螺仪 | 同一传感器栈，角速度数据/融合 | IIO 读数/应用 | 未开始（同上） |
-| 12 | #12 光线传感器 | 只做 ALS 驱动与只读接口；**不接自动背光** | 可读 ALS 值，backlight 不被自动改 | 未开始（同上） |
+| 10 | #10 重力感应 / 自动旋转 | 传感器驱动/IIO → 读 x/y/z → GNOME/iio-sensor-proxy 自动旋转 | 多方向重力方向一致，旋转正确 | 🟡 SLPI/fastrpc/hexagonrpcd 已起，ssccli No accel，无 IIO |
+| 11 | #11 陀螺仪 | 同一传感器栈，角速度数据/融合 | IIO 读数/应用 | 🟡 SSC 栈已起，无 gyro 读数/IIO |
+| 12 | #12 光线传感器 | 只做 ALS 驱动与只读接口；**不接自动背光** | 可读 ALS 值，backlight 不被自动改 | 🟡 SSC 栈已起，light UNKNOWN，无 IIO |
 | 13 | 全量回归 | #1 PD、#3 GPU、#4 WiFi、#5 BT、#6 24-bit、#9 4K60、#14/#15、启动时间/内存对比 | 关键功能全通过；记录新基线 | 待执行 |
 
 说明：#16–#18（相机/Modem/GPS）已从今天的队列和后置项中移除；不要再把它们列入

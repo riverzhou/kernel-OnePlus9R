@@ -1,5 +1,15 @@
 # OnePlus 9R kernel patch series (Linux 7.3.10)
 
+> **v149 SLPI/sensor prep (2026-12-25 09:45)**: WSL HEAD **`9903669b0`**
+> (tag `v149-slpi-fastrpc`, 43 commits). DTS enables `&slpi` with
+> `qcom/sm8250/slpi/slpi.mdt`, adds 8MiB shared-dma-pool `fastrpc_mem` and
+> `memory-region` for SDSP/CDSP; `fastrpc.c` reverts the client_id additions
+> from same-model reference `op9r-ref-lemonades-linux` 0012. Increment
+> [v149-slpi-fastrpc.patch](v149-slpi-fastrpc.patch); full patch refreshed.
+> v149 boot candidate SHA-256 `951b4ab9a87eb5edd8921f9bd8e66ccdf6cd00dc0342de3758575b2edece6c8b`;
+> DTB `657c9acabe8ab6fe4d22234b932820f3af6070668beedd2be016077ad76ae254`.
+> v148/static-init remains rollback `/root/boot-v148-static-init.img`.
+>
 > **v146 audit baseline (2026-12-25)**:
 > - WSL HEAD **`bd3d3ba74`** (tag **`v146-audit-20261225`**), 42 commits
 >   from v7.3.10; v146 functional verification point `8c63ea721` (tag

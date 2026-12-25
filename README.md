@@ -27,9 +27,9 @@
 | 第二阶段 | 7 | 硬件视频解码 | 🟡 阻塞（试验未通过） | live config 已有 VIDEO_QCOM_VENUS/IRIS=m（rootfs 原无模块）；DT video-codec disabled。runtime overlay 可启用节点、Iris/Venus 都能 match，但双双在 `initializing firmware` 得到 **-22**（PAS/TZ SCM）；试上游 PAS context migration/use_tzmem 仍 -22；无 /dev/video、无解码。详见 [docs/video-sensor-investigation-2026-12-25.md](docs/video-sensor-investigation-2026-12-25.md) |
 | 第二阶段 | 8 | 蓝牙音乐 | ✅ 已完成（08:52） | HUAWEI FreeBuds 4E 已配对/连接；WirePlumber sink（id 69）`api.bluez5.profile=a2dp-sink`, codec=sbc，默认 sink；`pw-play` 1kHz 2s 返回 0，用户确认耳机实际出声正常 |
 | 第二阶段 | 9 | USB 视频输出 4K60F | ✅ 已完成 | USB-C DP Alt Mode：ViewSonic VG2781-4K 3840x2160@60，HBR2 540000 / 4 lanes / bpp30；同会话充电，GNOME 冷启动正常 |
-| 第三阶段 | 10 | 重力感应（自动旋转屏幕，对齐重力方向） | ⬜ 未开始（已定位依赖） | 无 IIO 设备/驱动；官方 DT 是 OPLUS sensor-devinfo (BMI260/ICM4X6XX)，依赖 sensor hub (SLPI/SSC)；SLPI firmware 已从 modem 分区复制到 rootfs、hexagonrpcd/libssc 已安装；尚无 DTS/&slpi 启用与 sensor registry，同型号参考仍未出 accel。详见调查记录 |
-| 第三阶段 | 11 | 陀螺仪 | ⬜ 未开始（已定位依赖） | 同上；SLPI/sensor hub 栈 + OPLUS sensor registry 尚未打通，无角速度读数 |
-| 第三阶段 | 12 | 光线传感器（先实现驱动，但先不自动调整背光） | ⬜ 未开始（已定位依赖） | 官方 DT 记录 STK33502 ALS（bus5/irq122），但无 IIO 驱动；SLPI firmware/hexagonrpcd 已就位但尚未启用/无 registry；未接自动背光 |
+| 第三阶段 | 10 | 重力感应（自动旋转屏幕，对齐重力方向） | 🟡 部分 | v149 已起 SLPI/FastRPC/hexagonrpcd 0.5，registry sensor 可用；但 `ssccli` 仍 `No 'accel' sensor available`、无 IIO 读数/自动旋转。详见 [docs/slpi-sensor-bringup-2026-12-25.md](docs/slpi-sensor-bringup-2026-12-25.md) |
+| 第三阶段 | 11 | 陀螺仪 | 🟡 部分 | 同一 SSC 栈已 active，但 ssccli 无 gyro 数据、无 IIO 设备 |
+| 第三阶段 | 12 | 光线传感器（先实现驱动，但先不自动调整背光） | 🟡 部分 | 官方 DT STK33502 ALS、SSC 栈运行但 light 同样 UNKNOWN/无 IIO；未接自动背光 |
 | 第三阶段 | 13 | 电源键功能（无输入 3 分钟关闭显示系统：背光 + GPU 显示链路；按电源键恢复；亮屏短按亦可熄屏） | ✅ 已完成（08:45） | 15s idle 全链路关（bl_power=4/DPMS Off/display-controller+DSI+GPU suspended/PLL 0）；`idle-delay` 170s 校准→**180.629s** 关屏；**物理电源键**唤醒/亮屏短按熄屏均通过；uinput 唤醒 0.405s；新守护 `op9r-powerkey-toggle`；suspend_stats 未自动增长 |
 | 第三阶段 | 14 | CPU 性能调度优化（充分利用 CPU 性能；可正常现代休眠） | ✅ 已完成（08:45） | 三簇 `schedutil`，单线程 cpu7 与 8 核 3s/15s 均达 1.8048/2.4192/3.1872 GHz 峰值（15s 全核热峰 84.1°C）；s2idle 3 轮 RTC + 1 次物理电源键唤醒通过；未改调频参数 |
 | 第三阶段 | 15 | 现代休眠（GNOME 系统菜单“休眠”进入 s2idle；电源键可唤醒；手动触发不自动休眠；响应灵敏） | ✅ 已完成（08:45） | s2idle 3 轮 RTC `success=3 fail=0`；**物理电源键从 s2idle 唤醒**（stats 2/0，RTC wakealarm 仍 pending→非 RTC；`PM: suspend exit`；显示/GNOME会话恢复）；GNOME 系统菜单 Suspend 标签改“休眠”；resume 后 idle 熄屏正常；不自自动 suspend |
@@ -40,8 +40,8 @@
 **今日（2026-12-25 07:23 更新）目标**：相机 / Modem / GPS（#16–#18）**后置，不算今天
 的目标**。今天的目标 = 其余全部（#0–#15）**加上系统优化**（参考 Y700，提高启动速度、
 降低资源开销、静态 C init）。按上表当前状态：#0–#15 中 **12 项已完成**
-（0、1、2、3、4、5、6、8、9、13、14、15）、**1 项部分/阻塞**（7）、**3 项未开始**
-（10、11、12）——今天目标还差 4 项。执行顺序与拆解见下方与
+（0、1、2、3、4、5、6、8、9、13、14、15）、**4 项部分/阻塞**（7、10、11、12）、
+**0 项未开始**——今天目标还差 4 项。执行顺序与拆解见下方与
 [docs/driver-roadmap.md](docs/driver-roadmap.md)。
 
 > **USB 串口说明（2026-12-25 07:33 用户确认）**：USB 串口只用于最初内核 bring-up
@@ -86,7 +86,7 @@ Y700 的单一熄屏执行器、GNOME ScreenSaver→Mutter DPMS off、电源键�
 但**不能照抄 Y700 的背光节点/数值、面板电源轨或其它硬件参数**；旧的 Phosh helper
 不要启用（见 [docs/requirements.md](docs/requirements.md) 的参考方案与安全边界）。
 
-### 实机进展（2026-12-25 08:52，v148 static-init）
+### 实机进展（2026-12-25 09:52，v149 static-init + SLPI）
 
 - **S1 已验证**：v148 static-init boot 已写入 `/dev/sde11` 并回读一致。`dmesg` 有
   `LEMONADES-BOOT: mounting /dev/sda14 on /sysroot`（1.772s）→ `switching to systemd`
@@ -120,9 +120,19 @@ Y700 的单一熄屏执行器、GNOME ScreenSaver→Mutter DPMS off、电源键�
 - **#8 已完成**：HUAWEI FreeBuds 4E 已连接；`wpctl` sink id 69
   `api.bluez5.profile=a2dp-sink`, codec=sbc，为默认 sink；向它 `pw-play` 2s 1kHz
   返回 0，用户确认耳机实际出声正常。
-- 仍缺：#7 硬件视频解码、#10–#12 传感器（4 项）。
+- **v149/SLPI（09:52）**：`boot-v149-slpi-fastrpc.img` SHA
+  `951b4ab9…6c8b` 已刷 `/dev/sde11`（回滚 v148）。WSL `9903669b0` 增设
+  `fastrpc_mem` 8MiB CMA、SDSP/CDSP memory-region、`&slpi` 和 fastrpc
+  client-id 回退；根文件系统的 timer 在启动后 rebind SLPI（dmesg
+  `remote processor slpi is now up`），`hexagonrpcd 0.5`（7 个补丁）加
+  vendor+ODM 配置、persist 505 条 registry 副本，服务 active。但 `ssccli`
+  仍 `No 'accel' sensor available`/`UNKNOWN`，light 同，**无 IIO** → #10–#12
+  **🟡 部分（只有栈）**，未通过。另修了 GDM greeter 的 20 分钟自动 suspend
+  （曾让 WiFi 看起来掉线），并改 timer 以免破坏 boot（critical-chain
+  graphical 3.222s；`systemd-analyze time` 仍报 8.934s 待确认统计口径）。
+- 仍缺：#7 硬件视频解码（PAS/TZ -22）、#10–#12 传感器读数（栈已起）。
 
-## 当前状态（2026-12-25 08:24，v148 static-init boot；内核 v147 回归基线）
+## 当前状态（2026-12-25 09:52，v149 SLPI boot；内核 V149 = v147 + SLPI/fastrpc）
 
 实机为 **Ubuntu 26.10 (stonking) + GNOME Shell 51 / GDM Wayland**（Phosh 包/用户/会话/
 遗留 unit 与脚本均已清理）。GDM **自动登录已关闭**
@@ -130,14 +140,16 @@ Y700 的单一熄屏执行器、GNOME ScreenSaver→Mutter DPMS off、电源键�
 手动登录；这既让 Chrome 能解锁 keyring，也避免自动登录路径的冷启动显示问题。
 
 - **内核**：Linux `7.3.10-lemonades-bringup`，**v147 回归基线**（审计后 `bd3d3ba74` 的干净重建；v120 DP-aware 动态 PD 不变；v135 TFA9874 扬声器 + v142 DMIC 供电/麦克风 + v146 Q6ASM V4/V5 全链路 24-bit；v147 仅 clean rebuild/回归）。
-- **当前 boot（v148 static-init）**：`artifacts/bringup-v148/boot-v148-static-init.img`
-  （28,508,160 B，SHA-256 `dc831c0332658de1e5791d835f848ae57445f54317728d66f58d568465091da3`）
-  已写入 `/dev/sde11` 并回读一致；initramfs-v45（9,755,055 B，`5a1ee16f…`）是静态 C `/init`。
-  kernel/DTB/cmdline 与 v147 相同（Image `8c61a11a…`，DTB `014c0d17…`）。
-  **回滚** `/root/boot-v147.img`（`cda67f0e…`）；更早的 v146/v142/v135/v120 镜像仍在。
+- **当前 boot（v149 static-init + SLPI）**：`artifacts/bringup-v149/boot-v149-slpi-fastrpc.img`
+  （28,508,160 B，SHA-256 `951b4ab9a87eb5edd8921f9bd8e66ccdf6cd00dc0342de3758575b2edece6c8b`）
+  已写入 `/dev/sde11` 并回读一致；initramfs-v45（9,755,055 B，`5a1ee16f…`）是静态 C `/init`，
+  kernel gz 与 v148 相同（Image `8c61a11a…`）。DTB `657c9aca…` 新增
+  `fastrpc_mem` 8MiB CMA、SDSP/CDSP memory-region 与 `&slpi`（173,300 B）。
+  **回滚** `/root/boot-v148-static-init.img`（`dc831c…`）；更早 v147 等仍在。
 - **内核源码**：独立 WSL 树 `/home/river/op9r/linux`，分支 `op9r-7.3.10`，基底
-  Linux v7.3.10 `ea5adf2e9e93`，**审计后 42 个提交，HEAD `bd3d3ba74`**，标签
-  **`v147-audio24-regression-baseline`**（`bd3d3ba74`；同 commit 的审计 tag
+  Linux v7.3.10 `ea5adf2e9e93`，**43 个提交，HEAD `9903669b0`**，标签
+  **`v149-slpi-fastrpc`**（`9903669b0`；v147 回归基线 `bd3d3ba74` 仍标签
+  `v147-audio24-regression-baseline`，同 commit 的审计 tag
   `v146-audit-20261225`）；v146 功能验证点 `8c63ea721` 标签
   **`v146-audio-24bit-baseline`**（41 提交），工作树已清理。完整补丁见
   [patches/op9r-7.3.10-bringup-full.patch](patches/op9r-7.3.10-bringup-full.patch)；
@@ -145,6 +157,7 @@ Y700 的单一熄屏执行器、GNOME ScreenSaver→Mutter DPMS off、电源键�
   v142 麦克风见 [patches/v142-audio-mic.patch](patches/v142-audio-mic.patch)，
   v146 24-bit 增量见 [patches/v146-audio-24bit.patch](patches/v146-audio-24bit.patch)，
   审计增量见 [patches/v147-audit-config.patch](patches/v147-audit-config.patch)。
+  v149 SLPI 增量见 [patches/v149-slpi-fastrpc.patch](patches/v149-slpi-fastrpc.patch)；
   **补丁验证用 `git am --keep-cr`（mailbox），不是 `git apply`**；完整审计见
   [docs/kernel-audit-2026-12-25.md](docs/kernel-audit-2026-12-25.md)。
 
@@ -266,10 +279,11 @@ wsl.exe -d Ubuntu-26.04 -u root -- bash -lc '
 
 ## 回滚
 
-- 当前 boot：`/dev/sde11` = v148 static-init，28,508,160 B，SHA-256
-  `dc831c0332658de1e5791d835f848ae57445f54317728d66f58d568465091da3`；
-  设备副本 `/root/boot-v148-static-init.img`。
-- 回滚：`/root/boot-v147.img`（`cda67f0e…`，旧同功能内核+initramfs-v44）、
+- 当前 boot：`/dev/sde11` = v149 static-init+SLPI，28,508,160 B，SHA-256
+  `951b4ab9a87eb5edd8921f9bd8e66ccdf6cd00dc0342de3758575b2edece6c8b`；
+  设备副本 `/root/boot-v149-slpi-fastrpc.img`。
+- 回滚：`/root/boot-v148-static-init.img`（`dc831c…`，静态 C init）、
+  `/root/boot-v147.img`（`cda67f0e…`，旧同功能内核+initramfs-v44）、
   `/root/boot-v146.img`、`/root/boot-v142.img`
   （16-bit 音频+麦克风基线）、`/root/boot-v135.img`（扬声器）、
   `/root/boot-v120.img`（动态 PD/DP 基线）等；完整列表见

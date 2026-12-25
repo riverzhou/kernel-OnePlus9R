@@ -1,6 +1,40 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-25 09:22（Asia/Shanghai）
+最后更新：2026-12-25 09:52（Asia/Shanghai）
+
+## 实机验证（2026-12-25 09:52）：v149 SLPI/Timer、hexagonrpcd 0.5 起来；传感器仍无读数
+
+- **v149 boot 已实测**：`boot-v149-slpi-fastrpc.img` SHA-256
+  `951b4ab9a87eb5edd8921f9bd8e66ccdf6cd00dc0342de3758575b2edece6c8b`，
+  28,508,160 B，已按用户 09:20 授权写 `/dev/sde11`（写前 `dc831c…`、写后
+  `951b4a…` 回读一致）。kernel gz/initramfs-v45/cmdline 与 v148 相同，DTB
+  `657c9aca…` 新增 `fastrpc_mem` 8MiB CMA、SDSP/CDSP memory-region、`&slpi`
+  firmware。WSL 提交 `9903669b0`（tag `v149-slpi-fastrpc`）含 fastrpc client-id
+  回归回退；当前 boot_id `93df0436-…`。回滚 v148 仍在。
+- **SLPI up**：rootfs 有 `/usr/lib/firmware/qcom/sm8250/slpi/slpi.*`（24 文件，
+  来自只读 `/dev/sde4` modem）。首次 probe 早于 rootfs 挂载会 -ENOENT；
+  `op9r-slpi-rebind.timer`(OnBootSec=2s) → `/usr/local/sbin/op9r-slpi-rebind.sh`
+  unbind/rebind `5c00000.remoteproc` 后 dmesg `remote processor slpi is now up`
+  （5.34s），`/dev/fastrpc-sdsp` 出现。SLPI 状态 running。
+- **hexagonrpcd 0.5.0**（自 y700-ref-shio-ubuntu 源码包+7 个补丁本地编译，
+  `/usr/local/bin`）+ Ubuntu libssc2/libssc-bin + 针对 `/odm` 的 builder 补丁。
+  服务 drop-in 使用 `-f /dev/fastrpc-sdsp -d sdsp -s -R
+  /usr/share/qcom/sm8250/OnePlus/lemonades`；prefix 有 vendor 84 JSON、ODM 14
+  config + sensor_config.json、sns_reg.conf、socinfo（soc_id=356, hw_platform=MTP
+  等）与从 persist 只读复制来的 505 条 registry。已修 registry rename 权限；
+  service enabled 仅通过 `op9r-hexagonrpcd-launch.timer`(OnBootSec=9s)。
+  `/dev/fastrpc-sdsp` + hexagonrpcd active；ssccli 的 `registry` 可用，
+  但仍 `No 'accel' sensor available` → `Unable to initialize accelerometer
+  sensor: UNKNOWN`；light 同样。**#10–#12 仍 🟡 部分，不可写通过。**
+- **启动时间回归已修**：曾把 rebind 放进 multi-user 依赖导致 graphical 9.1–10.9s；
+  改成两个 timer 后 critical-chain graphical.target **3.222s**（`systemd-analyze
+  time` 打印 8.934s，统计仍含 timer 任务，待确认）。不要把这两个服务设回
+  multi-user Wants。
+- **GDM greeter 自动 suspend**：09:39:23 gsd-power（GDM greeter 的
+  user@60578.service）请求 suspend，NM 断 WiFi；不是 WiFi 驱动故障。已加
+  `/usr/share/gdm/dconf/99-op9r-no-autosuspend`（sleep-inactive timeout=0/type
+  nothing）并跑 `/usr/share/gdm/generate-config`；待超过 20 分钟复验。
+- 详细：[docs/slpi-sensor-bringup-2026-12-25.md](slpi-sensor-bringup-2026-12-25.md)。
 
 ## SLPI 准备（2026-12-25 09:22）：固件 + hexagonrpcd/libssc 就位，传感器仍未实现
 

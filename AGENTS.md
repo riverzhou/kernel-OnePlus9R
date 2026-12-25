@@ -35,7 +35,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 7. 真机刷写/启动必须让用户明确知道**目标分区、镜像 SHA-256、风险和回滚镜像**，并取得
    当次授权。没有授权只在本地构建/静态检查/文档工作。详细规则见 §5。
 
-## 1. 当前状态（2026-12-25 09:15，v148 static-init boot；内核 v147 回归基线）
+## 1. 当前状态（2026-12-25 09:52，v149 SLPI boot；内核 v147 + SLPI/fastrpc）
 
 - **设备**：OnePlus 9R / `lemonades` / LE2100 / SM8250-AC，8GB；Bootloader 解锁，保持解锁。
   精确 605 OTA、官方 605 源码、参数审计、全部失败历史见 [docs/status.md](docs/status.md)。
@@ -45,8 +45,9 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   用户要求手动登录以解锁 keyring，自动登录也会触发 Mutter 冷启动显示问题。**不要重新打开**。
 - **内核**：`7.3.10-lemonades-bringup`，**v147 回归基线**。来源是独立 WSL 树
   `/home/river/op9r/linux`（自有 `.git`，分支 `op9r-7.3.10`，基底 v7.3.10
-  `ea5adf2e9e93`），**审计后 42 个提交，HEAD `bd3d3ba74`**，当前回归标签
-  **`v147-audio24-regression-baseline`**（同 commit 的审计 tag `v146-audit-20261225`）；v146 功能点 `8c63ea721`（tag
+  `ea5adf2e9e93`），**43 个提交，HEAD `9903669b0`**，标签 **`v149-slpi-fastrpc`**
+  （SLPI/fastrpc）；v147 回归基线 `bd3d3ba74`（42 提交，标签
+  **`v147-audio24-regression-baseline`**，审计 tag `v146-audit-20261225`）；v146 功能点 `8c63ea721`（tag
   `v146-audio-24bit-baseline`，41 提交）。审计只改 config 注释/去重；v147
   按审计 HEAD clean rebuild 后 Image 为 `8c61a11a…`（compile timestamp 改变），
   DTB 与 v146 相同。工作树干净。详见
@@ -58,15 +59,15 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   audio-routing MIC BIAS/vdd-micb + DMIC pinctrl input-enable + VA Capture 1ch）；
   `v146-audio-24bit.patch`（v142→v146 的 5 提交：q6asm V4/V5 + MI2S BE 24/32 +
   capture BE fixup + FE playback S24-only）；`v147-audit-config.patch`（v146→audit
-  的1提交 config 注释/去重）；`v120-dp-altmode-dynamic-pd.patch` 仍保留。
+  的1提交 config 注释/去重）；`v149-slpi-fastrpc.patch`（SLPI/fastrpc）；`v120-dp-altmode-dynamic-pd.patch` 仍保留。
   full/display 验证用 **`git am --keep-cr`**（42/40 提交→HEAD diff0），增量链
   v116→HEAD 用 `git am --keep-cr`（10提交→diff0）；**不要用 git apply 验证 mailbox**。
-- **当前 boot（v148 static-init）**：`/dev/sde11` 上 28,508,160 B 的
-  `artifacts/bringup-v148/boot-v148-static-init.img`，SHA-256
-  `dc831c0332658de1e5791d835f848ae57445f54317728d66f58d568465091da3`；initramfs-v45
-  （9,755,055 B，`5a1ee16f…`）是 static C `/init`。kernel/DTB/cmdline 与 v147 相同
-  （Image `8c61a11a…`，DTB `014c0d17…`；uname #107）。**回滚**
-  `/root/boot-v147.img`（`cda67f0e…`）；更早的 v146/v142/v135/v120 等仍在。
+- **当前 boot（v149 SLPI）**：`/dev/sde11` 上 28,508,160 B 的
+  `artifacts/bringup-v149/boot-v149-slpi-fastrpc.img`，SHA-256
+  `951b4ab9a87eb5edd8921f9bd8e66ccdf6cd00dc0342de3758575b2edece6c8b`；DTB
+  `657c9aca…` 新增 fastrpc_mem 8MiB CMA、SDSP/CDSP memory-region、`&slpi`；kernel gz
+  与 initramfs-v45 同 v148（Image `8c61a11a…`，initramfs `5a1ee16f…`）。**回滚**
+  `/root/boot-v148-static-init.img`（`dc831c…`）；更早 v147 等在。
 - **显示/GPU**：MSM DRM + DSI AMB655X 1080x2400 120Hz，S3908 触摸；Adreno 650
   Turnip Vulkan。USB‑C DP Alt Mode 外接 ViewSonic VG2781-4K **4K60**（HBR2
   540000、4 lanes、533.28MHz、bpp30），GNOME 登录后 `Page flip failed`=0。
@@ -154,7 +155,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 | 准备阶段 | 0（USB 串口退役，不回归） | — | — |
 | 第一阶段 | 1、2、3、4、5（5 仅控制器） | — | — |
 | 第二阶段 | 6（有残余）、8、9 | 7（硬件视频解码，PAS/TZ -22 阻塞） | — |
-| 第三阶段 | 13（电源键/3 分钟熄屏）、14（CPU 调优）、15（现代休眠） | — | 10（重力感应）、11（陀螺仪）、12（光线传感器） |
+| 第三阶段 | 13（电源键/3 分钟熄屏）、14（CPU 调优）、15（现代休眠） | 10、11、12（SLPI 栈起，无传感器读数） | — |
 | 第四阶段 | — | — | 16（相机，后置） |
 | 第五阶段 | — | — | 17（modem，后置）、18（GPS，后置） |
 
@@ -178,15 +179,12 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   PAS context migration + use_tzmem、旧 Venus 驱动仍 -22；无可用解码。
   未找到 stock VPU blob；已清理 runtime overlay、恢复 WSL 树 clean。详见
   [docs/video-sensor-investigation-2026-12-25.md](docs/video-sensor-investigation-2026-12-25.md)。
-- #10 重力感应、#11 陀螺仪、#12 光线传感器：**⬜ 未开始（已定位依赖）**。
-  无 IIO 设备/驱动；官方 DT 是 OPLUS `sensor-devinfo`（BMI260/ICM4X6XX、
-  STK33502 等），依赖 OPLUS sensor hub (SLPI/SSC)。09:22 已从只读 modem 分区把
-  `slpi.*` (8.1MB) 复制到 rootfs `/usr/lib/firmware/qcom/sm8250/slpi/`，并安装
-  hexagonrpcd 0.4.0/libssc2 0.4.4/libssc-bin/libhexagonrpc0.4；默认 hexagonrpcd
-  service 因没有 `/dev/fastrpc-sdsp` attach EPERM exit4，已 disable 并 reset-failed。
-  还没有 DTS `fastrpc_mem`/`&slpi` 启用和 sensor config/registry；同型号参考
-  `op9r-ref-lemonades-linux` 也还没通过 ssccli 看见物理 accel/gyro。
-  光线传感器仍只允许只读，**不接自动背光**。详见同一调查文档。
+- #10 重力感应、#11 陀螺仪、#12 光线传感器：**🟡 09:52 部分（仅底层栈）**。
+  v149 已起 `&slpi`+fastrpc_mem+rebind timer、fastrpc client-id 回退，
+  hexagonrpcd 0.5（7 补丁）+vendor/ODM config+505 条 persist registry 副本 active，
+  `/dev/fastrpc-sdsp` 有；但 ssccli `No 'accel' sensor available`（light 同），
+  无 IIO、无读数。详见 [docs/slpi-sensor-bringup-2026-12-25.md](docs/slpi-sensor-bringup-2026-12-25.md)。
+  光线传感器仍只允许只读，**不接自动背光**。
 - #13 电源键 / 3 分钟熄屏：**✅ 08:45 通过**。15s idle 完整关闭链路
   （bl_power=4/DPMS Off/DSI+display-controller+GPU suspended/PLL 0）；
   `idle-delay` 170s 校准后实测 **180.629s** 关屏（原 180s 设定→190.619s）；
@@ -206,7 +204,7 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 - #16–#18 相机/Modem/GPS 按 07:23 要求**后置，不在今天目标**，均未开始；
   应用能打开 ≠ 硬件可用。
 - 当前统计：#0–#15 中 **12 项完成（0、1、2、3、4、5、6、8、9、13、14、15）、
-  1 项部分/阻塞（7）、3 项未开始（10、11、12）**；今天目标还差 4 项。
+  4 项部分/阻塞（7、10、11、12）、0 项未开始**；今天目标还差 4 项。
 - 注意：`rootfs/overlay/` 仍保留 Phosh 时代的 `op9r-screen-toggle.*` 与
   `op9r-power-policy.*`（设备上 screen-toggle 已删）；不要把它当作当前 GNOME 51
   已部署/已验证的策略，也不要重装 Phosh helper。
