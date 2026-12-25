@@ -243,7 +243,7 @@
 
 - 本地候选 `artifacts/bringup-v150/boot-v150-venus-early.img`，28,508,160 B，
   SHA-256 `e08c2c2c27c4c78b0d8b73ef3fde1c4bb2bcaaaadbaaad52f09199c7161c2315`。
-  与 v149 同一 kernel gz（187? 实际18567282B）/initramfs-v45/cmdline，只改 DTB：
+  与 v149 同一 kernel gz（18567282 B）/initramfs-v45/cmdline，只改 DTB：
   开机 `&venus { firmware-name = "qcom/sm8250/venus.mbn"; status = "okay"; }`
   （DTB 大小 173,332 B，SHA `d34fe492…`）；rootfs 增加
   `/usr/lib/firmware/qcom/sm8250/venus.mbn`（9R 946,028 B stock）。
