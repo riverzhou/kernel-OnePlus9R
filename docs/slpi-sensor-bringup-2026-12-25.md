@@ -198,3 +198,23 @@ Browser MCP 恢复后读到元宝搜索结果（24 条来源）：
   一行 diff 在 ignored `artifacts/venus-test/fastrpc-sensorspd-attempt.patch`。
   此补丁不得在缺少 SMMU fault 日志时再次带进 v149 启动；后续如再试，只可在
   **不启用 SLPI 或可远程恢复**的条件下做。
+
+
+## 8. 11:04 复制 OnePlus 8 Pro（Nura mainline）传感器栈步骤 —— 仍无 accel
+
+参考 `darknagel/oneplus-instantnoodlep-nura-unofficial` 的 `sensors/setup-sensors.sh`：
+- 从 `/dev/sde9`（dsp 分区）只读复制 9 个 `sdsp` 文件到 prefix/dsp/sdsp（先前缺失
+  `sns_bring_to_ear.so`/`wigig_sensing.so` 已出现；没有写 dsp）。
+- 合并 9R 的 vendor/ODM config 到 prefix/sensors/config（也同步 prefix/odm），删除
+  `kona_amd_sw_disabled.json`，加 `mainline_amd_sw_enabled.json`（hw MTP/soc 356，
+  sns_amd enabled=1）；socinfo 按 8 Pro 脚本改成 hw=MTP、platform_subtype=Unknown、
+  subtype_id=0、platform_version=65536、revision=2.1、soc_id=356。
+- 安装 libjson-c-dev 并构建编译 `sscregistrygen`，按 8 Pro 方法用 vendor+ODM config
+  生成 registry（575 entries），替换先前从 persist 复制的 505 条；`sns_reg_version`
+  改成 `10
+`（之前 persist 文件是 `version=10 `）。备份原 prefix+state 在设备
+  `/root/op9r-sensors-before-8pro.tar.gz`，旧 registry 移为 `.505bak-8pro`。
+- 重启 SLPI/hexagonrpcd 后仍 `Unable to initialize accelerometer sensor: UNKNOWN`；
+  再完整 reboot（boot_id `6fe04ca7…`，failed 0，hex active，SLPI running，575 entries）
+  仍一样。v150 视频在这之后仍 boot 正常。
+- **#10–#12 仍 🟡 部分，未通过**；新配置留在 rootfs 便于继续（可从备份回滚）。
