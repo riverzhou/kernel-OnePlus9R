@@ -123,8 +123,9 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   [docs/audio-24bit-v146.md](docs/audio-24bit-v146.md)、
   [docs/audio-mic-v142.md](docs/audio-mic-v142.md) 与
   [docs/audio-speaker-v135.md](docs/audio-speaker-v135.md)。
-  相机、Modem 蜂窝、GPS、硬件视频解码、蓝牙音频、重力/陀螺仪/光线传感器未启用
-  （未开始）；厂商快充 MCU 未启用。逐项状态见 §1.1。
+  相机、Modem 蜂窝、GPS 后置（未开始）；硬件视频解码、重力/陀螺仪/光线传感器
+  未开始；**蓝牙音频 #8 已 08:52 通过（FreeBuds 4E A2DP/sbc 实听）**。
+  厂商快充 MCU 未启用。逐项状态见 §1.1。
 - **Phosh 已彻底清理（2026-12-24 晚）**：删除遗留的 `op9r-screen-toggle.service`、
   `/usr/local/sbin/op9r-screen-toggle.py` 和 wants 链接；`op9r-firstboot.service`、
   `op9r-audio-early.service` 中的 `Before=phosh.service` 已去掉，描述/注释改成
@@ -145,13 +146,13 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 > 需要、不列为需求、不回归。**
 > 状态口径：✅ 当前 v147 实机已验证；🟡 部分 / 待回归（含只在旧基线验证过）；
 > ⬜ 未开始。**没有当前实机证据不得改成 ✅；S1 真机验证（v148）、#13/#14/#15
-> 08:45 已通过；#2/#7/#8/#10–12 仍未完成。**
+> 08:45 已通过；#2/#8 08:52 已通过；仅 #7/#10–12 仍未完成。**
 
 | 阶段 | 完成 | 部分 / 待回归 | 未开始 |
 | --- | --- | --- | --- |
 | 准备阶段 | 0（USB 串口退役，不回归） | — | — |
-| 第一阶段 | 1、3、4、5（5 仅控制器） | 2（USBHUB/有线网卡/USB3） | — |
-| 第二阶段 | 6（有残余）、9 | — | 7（硬件视频解码）、8（蓝牙音乐） |
+| 第一阶段 | 1、2、3、4、5（5 仅控制器） | — | — |
+| 第二阶段 | 6（有残余）、8、9 | — | 7（硬件视频解码） |
 | 第三阶段 | 13（电源键/3 分钟熄屏）、14（CPU 调优）、15（现代休眠） | — | 10（重力感应）、11（陀螺仪）、12（光线传感器） |
 | 第四阶段 | — | — | 16（相机，后置） |
 | 第五阶段 | — | — | 17（modem，后置）、18（GPS，后置） |
@@ -161,9 +162,15 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 - #0：boot 日志（`console=tty0`）已验证。**USB 串口只是最初内核 bring-up 的调试
   通道**；现在已有网络连接（SSH），用户 2026-12-25 07:33 明确**不再需要、不回归**。
   v31 起 cmdline 已无 `console=ttyGS0` 不再算缺口，不要把 USB 串口列为待回归/未完成。
-- #2：旧基线测过 USB3 枚举 + 外接有线网卡；v120 改 `try-power-role=sink` 后
-  OTG/host NIC 未复测，USB Hub 级联未单独验。
-- #7 硬件视频解码、#8 蓝牙音乐、#10 重力感应、#11 陀螺仪、#12 光线传感器：
+- #2 USBHUB/USB3/NIC：**✅ 08:52 通过**。USB-C 接 Genesys Logic 4-port USB2+USB3
+  Hub；`lsusb -t` root 10000M→hub 5000M→ASIX AX88179（`cdc_ncm`）1000Mb/s
+  + ASMedia ASM1051 USB-SATA（Lenovo SL700 1TB `/dev/sdg`，读64MB OK）；NM
+  connected + DHCP + 有线网关 ping OK；typec current data=[host], power=[sink]
+  （带电源 Hub = host+sink，`hw_charge_enabled=1` 合法）。
+- #8 蓝牙音乐：**✅ 08:52 通过**。HUAWEI FreeBuds 4E 已配对/连接；WirePlumber
+  sink 69 `api.bluez5.profile=a2dp-sink`、codec=sbc，默认 sink；`pw-play` 2s
+  1kHz 测试音返回0，用户确认耳机实际出声正常。
+- #7 硬件视频解码、#10 重力感应、#11 陀螺仪、#12 光线传感器：
   **未开始**（没有驱动/配置/验证）；光线传感器只做驱动读取，**不接自动背光**。
 - #13 电源键 / 3 分钟熄屏：**✅ 08:45 通过**。15s idle 完整关闭链路
   （bl_power=4/DPMS Off/DSI+display-controller+GPU suspended/PLL 0）；
@@ -183,8 +190,8 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
   `op9r-suspend.desktop` 仍在。idle 不自动 suspend。
 - #16–#18 相机/Modem/GPS 按 07:23 要求**后置，不在今天目标**，均未开始；
   应用能打开 ≠ 硬件可用。
-- 当前统计：#0–#15 中 **10 项完成（0、1、3、4、5、6、9、13、14、15）、
-  1 项部分/待回归（#2）、5 项未开始（7、8、10、11、12）**；今天目标还差 6 项。
+- 当前统计：#0–#15 中 **12 项完成（0、1、2、3、4、5、6、8、9、13、14、15）、
+  0 项部分、4 项未开始（7、10、11、12）**；今天目标还差 4 项。
 - 注意：`rootfs/overlay/` 仍保留 Phosh 时代的 `op9r-screen-toggle.*` 与
   `op9r-power-policy.*`（设备上 screen-toggle 已删）；不要把它当作当前 GNOME 51
   已部署/已验证的策略，也不要重装 Phosh helper。
@@ -340,16 +347,15 @@ Ubuntu 26.04 + Phosh 记录只保留在文档和旧提交中。
 - 每次硬件/用户态修复后更新：`docs/status.md`（最新段 + 历史标注）、`README.md` 当前状态、
   本文件（若事实/约束变了）、`patches/README.md` 与相关专项文档。
 - 重要失败/风险/参数冲突立即记录；不要用“应该/maybe”掩盖未验证。当前未验证项：
-  USB-C OTG/host NIC（#2，try-power-role=sink 后未复测）；12V 硬件错误位
-  精确阈值/原理图验证、长时间高负载供电、麦克风录音开头的
-  ~6–8ms 满幅启动瞬态、蓝牙音频/通话；#7 硬件视频解码、#10–#12 传感器、
+  12V 硬件错误位精确阈值/原理图验证、长时间高负载供电、麦克风录音开头的
+  ~6–8ms 满幅启动瞬态、蓝牙通话；#7 硬件视频解码、#10–#12 传感器、
   #16–#18 相机/Modem/GPS 未开始；v146只测48k/24-bit，未测其它采样率或32-bit
   在正常PipeWire路径。耳机/外接音频无可用硬件（用户确认无 USB-C 耳机/转接头）；
   听筒=上方扬声器。逐项见 §1.1 和 [docs/driver-roadmap.md](docs/driver-roadmap.md)。
   S1 静态 C init 已刷机验证（v148），S2/S3 已有单次基线：5.096s、failed 0、
   enabled 63→51、used 2026→1920MB（见 docs/status.md 顶部）。#13/#14/#15、
   PWR-01–05 已于 08:45 通过（PWR-05 用 170s 校准→180.629s；物理电源键已确认）；
-  #2 仍需 USB Hub 接入、#8 需蓝牙音频设备。
+  #2/#8 已于 08:52 通过（USB3 Hub/NIC/存储、FreeBuds 4E A2DP 实听）。
 - 提交前 `git status`/`git diff --check`，确保无凭据、设备序列号、私人 IP、SSH 端口、MAC 等
   隐私数据误入；参考仓库许可证/来源保留。提交说明写清版本 hash、变量、证据和回滚。
 - 当前工作区（Windows 仓库）的重要提交：`c46797a`（v111 文档/补丁/Mutter）、

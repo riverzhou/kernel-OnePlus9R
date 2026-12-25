@@ -9,7 +9,7 @@
 > [README.md](README.md) 与 [docs/driver-roadmap.md](docs/driver-roadmap.md)，另有
 > [AGENTS.md](AGENTS.md) §1.1。**07:23 用户修订**：相机/Modem/GPS（#16–#18）后置，
 > 不算今天目标；今天目标 = #0–#15 全部 + 系统优化（参考 Y700：启动速度、资源开销、
-> 静态 C init）。现状（#0–#15）：**10 完成 / 1 部分或待回归（#2）/ 5 未开始**；
+> 静态 C init）。现状（#0–#15）：**12 完成 / 0 部分或待回归 / 4 未开始（7、10、11、12）**；
 > **尚未达成**。可执行拆解/顺序见 [docs/driver-roadmap.md](docs/driver-roadmap.md)
 > “今日执行队列”，系统优化见 [docs/system-optimization.md](docs/system-optimization.md)。
 > **07:33 用户确认**：USB 串口只用于最初内核 bring-up 调试，现在已有网络连接，
@@ -23,8 +23,11 @@
 > **08:45 实机进展**：#13/#14/#15 已通过（PWR-05 用 170s 校准→**180.629s**
 > 关屏；物理电源键 idle 唤醒/亮屏短按熄屏；s2idle 物理电源键唤醒 stats=2/0
 > 且 RTC fallback pending→非 RTC；CPU schedutil 满频 1.8048/2.4192/3.1872GHz；
-> GNOME 菜单 Suspend 标签改“休眠”）。**仍缺**：#2（USB Hub 接入）、#8
-> （蓝牙音频设备）、#7、#10–#12。详见 [docs/status.md](docs/status.md) 顶部。
+> GNOME 菜单 Suspend 标签改“休眠”）。
+> **08:52 实机进展**：#2（Genesys Hub + ASIX AX88179 千兆 NIC cdc_ncm DHCP/ping +
+> ASMedia ASM1051 USB-SATA Lenovo SL700 1TB 读 64MB；typec host+sink）与
+> #8（HUAWEI FreeBuds 4E；PipeWire sink a2dp-sink/sbc 为默认，2s 1kHz 用户确认
+> 实际出声）通过。**仅剩 #7、#10–#12**。详见 [docs/status.md](docs/status.md) 顶部。
 
 ## 1. 当前状态（设备 + 代码）
 
@@ -119,9 +122,8 @@
    `bd3d3ba74` 同 commit，源码只是 config 注释/去重；v147 boot Image不同只因
    clean rebuild 的 compile timestamp，不是功能变更。
 10. 驱动路线图未完成项见 [docs/driver-roadmap.md](docs/driver-roadmap.md)：
-    #2 USBHUB/USB3/有线网卡待回归；#13/#15 已有 GNOME 51 部分实测（见下）；
-    #14 CPU 调优未做；#7 硬件视频解码、#8 蓝牙音乐、
-    #10–#12 重力/陀螺仪/光线传感器、#16–#18 相机/Modem/GPS 均未开始。
+    仅剩 #7 硬件视频解码、#10–#12 重力/陀螺仪/光线传感器；#0–#6、#8、#9、
+    #13–#15 已通过。 #16–#18 相机/Modem/GPS 后置未开始。
     v55 的 Phosh 时代证据不能直接算当前完成；`rootfs/overlay/` 里还有 Phosh
     时代电源策略文件（设备上 screen-toggle 已删），不要再启用 Phosh helper。
 11. **USB 串口已退役，不是需求/不回归**：用户 2026-12-25 07:33 说明 USB 串口只是
@@ -154,7 +156,12 @@
       15s 全核热峰 84.1°C；s2idle 通过。
     - GNOME Shell 系统菜单 Suspend 中文标签已改“休眠”；`op9r-suspend.desktop`
       仍在。新守护 `op9r-powerkey-toggle` 已安装 enable。
-    仍缺：#2 USB Hub、#8 蓝牙音频设备、#7、#10–#12。详见 docs/status.md 顶部。
+    - #2：USB-C Genesys Logic USB2+USB3 Hub → ASIX AX88179 cdc_ncm 千兆
+      (1000Mb/s, DHCP+ping) + ASMedia ASM1051 USB-SATA Lenovo SL700 1TB
+      (/dev/sdg 读64MB OK)；typec current host+sink，hw_charge_enabled=1。
+    - #8：HUAWEI FreeBuds 4E 已连接；WirePlumber sink 69 a2dp-sink/sbc 默认；
+      pw-play 2s 1kHz rc=0，用户确认实际出声正常。
+    仍缺：#7、#10–#12。详见 docs/status.md 顶部。
 
 ## 4. 构建 / 刷写 / 回归命令与路径
 

@@ -1,6 +1,30 @@
 # 项目状态与证据记录
 
-最后更新：2026-12-25 08:45（Asia/Shanghai）
+最后更新：2026-12-25 08:52（Asia/Shanghai）
+
+## 实机验证（2026-12-25 08:52）：#2 USBHUB/USB3/NIC、#8 蓝牙音乐通过
+
+- **#2 USBHUB/USB3/NIC → ✅**：用户接入带电源的 USB-C Hub（Genesys Logic
+  USB2 05e3:0610 + USB3 05e3:0626 4-port hub）：
+  - `lsusb -t`：root `Bus 002` 10000M → hub 5000M → **ASIX AX88179**
+    (`0b95:1790`, driver `cdc_ncm`) + **ASMedia ASM1051** (`174c:55aa`,
+    `usb-storage`)；USB2 hub 下 Fresco Logic Billboard (`1d5c:7102`)。
+  - NIC `enx…` operstate up / speed **1000Mb/s** / link detected yes；
+    NetworkManager `有线连接 1` connected 并通过 DHCP 取得地址；device 向该
+    interface 的网关 ping 1/1 OK。未记录接口 IP。
+  - USB3 存储 `/dev/sdg`（`usb`，Lenovo SSD SL700 1TB，1000204886016 B）；
+    `dd if=/dev/sdg of=/dev/null bs=1M count=64 iflag=direct` 返回成功（只读，无写）。
+  - typec 当前 `data_role=[host]`、`power_role=source [sink]`（带电源 Hub →
+    host+sink）；`hw_charge_enabled=1`/Charging，TCPM online=1。这符合
+    host+sink 的已审计充电门控；没有改任何参数。
+- **#8 蓝牙音乐 → ✅**：HUAWEI FreeBuds 4E 已 Pair/Connected，UUID 含
+  `Audio Sink`。PipeWire/WirePlumber sink（id 69）
+  `api.bluez5.profile=a2dp-sink`、`api.bluez5.codec=sbc`，且为默认 sink。
+  用 `pw-play --target=69 /tmp/bt_tone.wav`（2s 1kHz）返回 0，**用户确认耳机
+  实际听到声音正常**。只做 A2DP sink；HFP/通话未测。
+- 此时 #0–#15：**12 完成**（0–6、8、9、13–15）、**0 部分**、**4 未开始**
+  （#7 硬件视频解码、#10 重力、#11 陀螺仪、#12 光线传感器）；今天目标还差 4 项。
+  未改电压/电流/时钟/DTS/config 参数。
 
 ## 实机验证（2026-12-25 08:45）：#13/#15/#14 通过、PWR-05 校准
 

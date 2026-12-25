@@ -23,15 +23,20 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 - **今日目标**：准备阶段 #0 + 第一、二、三阶段（#1–#15）全部达到验收，并完成
   系统优化（参考 Y700：提高启动速度、降低资源开销、静态 C init）。
   #16–#18 按用户要求**后置，不在今天目标里**（不是“今天可选”）。
-- **当前状态（08:45）**：**#0–#15 共 16 项中 10 项已完成
-  （0、1、3、4、5、6、9、13、14、15）、1 项部分/待回归（2）、5 项未开始
-  （7、8、10、11、12）**；#16–#18 后置。今天目标还差 6 项，**不能声称已经全部完成**。
+- **当前状态（08:52）**：**#0–#15 共 16 项中 12 项已完成
+  （0、1、2、3、4、5、6、8、9、13、14、15）、0 项部分/待回归、4 项未开始
+  （7、10、11、12）**；#16–#18 后置。今天目标还差 4 项，**不能声称已经全部完成**。
 - **08:45 实机进展**：S1 static-init 已刷机验证（v148）；S2/S3 单次基线完成
   （5.096s、failed 0、enabled 63→51、used 2026→1920MB）；**#13/#14/#15 通过**：
   170s 校准→180.629s 关屏；物理电源键 idle 唤醒/亮屏短按熄屏；s2idle 物理电源键
   唤醒（stats=2/0，RTC fallback pending→非 RTC）；s2idle 后 idle 正常；CPU 三簇
   schedutil 满频 1.8048/2.4192/3.1872GHz；GNOME 菜单 Suspend 标签改“休眠”。
   详见 [docs/status.md](status.md) 顶部。
+- **08:52 实机进展**：**#2** USB-C Genesys Logic USB2+USB3 Hub → ASIX AX88179
+  cdc_ncm 千兆 NIC（1000Mb/s、DHCP+ping） + ASMedia ASM1051 USB-SATA
+  Lenovo SL700 1TB（`/dev/sdg` 读64MB OK）；**#8** HUAWEI FreeBuds 4E
+  a2dp-sink/sbc 默认 sink，`pw-play` 1kHz 2s rc=0，用户确认实际出声。
+  仅剩 #7、#10–#12。详见 [docs/status.md](status.md) 顶部。
 - **USB 串口（#0 的调试通道）**：只是最初 bring-up 的调试手段，现已有网络，用户
   2026-12-25 07:33 确认不再需要、不回归。#0 的 boot 日志由 `console=tty0` 已验证；
   v31 起 cmdline 无 `console=ttyGS0` 不再是缺口。
@@ -43,13 +48,13 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 | --- | ---: | --- | --- | --- |
 | 准备阶段 | 0 | boot 显示 mesg，USB 串口 | ✅ 已完成（USB 串口已退役） | 屏幕 `console=tty0` 启动日志已验证。USB 串口（`g_serial`/`console=ttyGS0`）**只是最初内核 bring-up 的调试通道**；用户 2026-12-25 07:33 确认现在已有网络连接，**不再需要、不需要回归**（v31 起 cmdline 已无 `console=ttyGS0`，不再算缺口） |
 | 第一阶段 | 1 | PD 充电（15W / 27W） | ✅ 已完成 | 4K60 显示器场景按 DP SVID 动态退到 5V/3A=15W；纯 PD 充电器 9V/3A=27W；非 PD 5V 输入 2A / 电池快充 1.1A。**不公告 12V/2.25A** |
-| 第一阶段 | 2 | USBHUB（USB 有线网卡、USB3） | 🟡 待回归 | 旧基线实测过 USB2/USB3 枚举与外接 USB 有线网卡；v120 改 `try-power-role=sink` 后 OTG/host NIC 未复测，USB Hub 级联未单独验 |
+| 第一阶段 | 2 | USBHUB（USB 有线网卡、USB3） | ✅ 已完成（08:52） | Genesys Logic USB2+USB3 Hub 级联；AX88179 cdc_ncm 千兆 NIC DHCP+ping OK；ASM1051 + Lenovo SL700 1TB 读64MB OK；typec host+sink，hw_charge_enabled=1 合法 |
 | 第一阶段 | 3 | GPU（进 GNOME，支持硬件加速） | ✅ 已完成 | Adreno 650 + Turnip Vulkan；GNOME 51 Wayland 正常；4K60 双屏与冷启动 Mutter 修复已验证 |
 | 第一阶段 | 4 | WiFi | ✅ 已完成 | QCA6390 ath11k `wlp1s0` 自动连接/自动重连；DT 固定本机 MAC；无有线冷启动可回连 |
 | 第一阶段 | 5 | 蓝牙 | ✅ 控制器（音频见 #8） | QCA6390 UART `hci0` UP RUNNING；只验证到控制器，A2DP/耳机/通话未验证 |
 | 第二阶段 | 6 | 声音（24-bit 全链路） | ✅ 已完成（有残余） | v146/v147：PipeWire/UCM 播放+录音 FE S24_3LE → BE S24_LE，真实 24-bit WAV、1kHz 回环、GNOME 声道测试通过；残余：录音头 ~6–8ms 瞬态、只测 48k、无 USB-C 耳机可测 |
 | 第二阶段 | 7 | 硬件视频解码 | ⬜ 未开始 | 内核配置快照没有 Venus/视频解码相关项，DTS 未启用 video-codec，无固件与 V4L2 解码验证 |
-| 第二阶段 | 8 | 蓝牙音乐 | ⬜ 未开始 | 未配置、未测 A2DP；`hci0` 控制器已 up（#5） |
+| 第二阶段 | 8 | 蓝牙音乐 | ✅ 已完成（08:52） | HUAWEI FreeBuds 4E 已连接；WirePlumber sink id69 a2dp-sink/sbc 默认；`pw-play` 1kHz 2s rc=0，用户确认耳机实际出声正常 |
 | 第二阶段 | 9 | USB 视频输出 4K60F | ✅ 已完成 | USB-C DP Alt Mode：ViewSonic VG2781-4K 3840x2160@60，HBR2 540000 / 4 lanes / bpp30；同会话充电，GNOME 冷启动正常 |
 | 第三阶段 | 10 | 重力感应（自动旋转屏幕，对齐重力方向） | ⬜ 未开始 | 无加速度计驱动/传感器栈，无自动旋转 |
 | 第三阶段 | 11 | 陀螺仪 | ⬜ 未开始 | 无驱动/数据通路 |
@@ -71,11 +76,11 @@ v147 回归基线的既有实测证据（[docs/status.md](status.md) 最新段�
 | 1 | S1 静态 C init | 写 `initramfs/init.c`（static aarch64）→ 改 `scripts/wsl/build-initramfs.sh` 去掉 BusyBox → 对比 v44/v45 体积与内容 → 重打 v148 候选 boot | ELF static 无 INTERP；initramfs 无 busybox；候选仅 ramdisk 与 v147 不同；文件/哈希记录在 `docs/system-optimization.md` | **已刷机验证（v148，08:24）** |
 | 2 | S2 启动基线 | v147 上取 `systemd-analyze time/blame/critical-chain graphical.target`、`systemctl --failed`、启用单元、`free -m`/进程 top；保存日志（可用只读 `scripts/collect-boot-baseline.sh`） | 有 before/after 可比的真实数字；GNOME 51 基线 | **完成单次（v147 5.099s → v148 5.096s）** |
 | 3 | S3 服务/资源裁剪 | 对照 Y700 清单逐项核 9R：wait-online、user-sessions ordering、无用服务/autostart、GNOME 扩展；**不得裁掉 NM/ADSP/PCIe**；记录每项回滚 | 启动更快、资源更低；WiFi/音频/4K/GNOME 无回归 | **已实施初轮（enabled 63→51、timers 3→1、failed 0；boot time 无显著改善）** |
-| 4 | #2 USBHUB / USB3 / 有线网卡 | 接 USB-C Hub + 有线网卡 + USB3 存储；读 typec roles/CHG_EN/`lsusb -t`/NM DHCP | v147 上实测通过；host+source 时 CHG_EN=0 | 待设备回归 |
+| 4 | #2 USBHUB / USB3 / 有线网卡 | 接 USB-C Hub + 有线网卡 + USB3 存储；读 typec roles/CHG_EN/`lsusb -t`/NM DHCP | v147 上实测通过；host+source 时 CHG_EN=0 | **✅ 08:52 通过**（USB3 Hub+NIC+存储；typec host+sink） |
 | 5 | #13 电源键 / 3 分钟熄屏 | GNOME 51 下重做短按亮/熄、180s idle 熄背光+显示/DPMS、触摸/电源键恢复；记录 `bl_power`/DPMS；不自动 suspend | 用户目视 + sysfs/journal 证据 | **✅ 08:45 通过（170s 校准→180.629s；物理电源键）** |
 | 6 | #15 现代休眠 | 重跑 `systemctl suspend`（s2idle）+ 物理电源键唤醒 + `suspend_stats`；GNOME 手动 Sleep 入口与 sleep-inactive 关闭；resume 后显示/音频/WiFi | 进入/退出日志、success/fail、恢复后功能 | **✅ 08:45 通过（RTC 3/0 + 物理电源键唤醒）** |
 | 7 | #14 CPU 性能调度 | 读 governor/OPP/热状态；评估 schedutil/uclamp；跑性能+热+长时负载并与 s2idle 组合回归 | 性能数字、无热/休眠回归；不关温控 | **✅ 08:45 通过（schedutil 达三簇峰值；s2idle 正常）** |
-| 8 | #8 蓝牙音乐 | BlueZ 配对 → WirePlumber/PipeWire A2DP sink → 播放测试（需要蓝牙音频设备） | A2DP 在耳机/音箱实际出声 | 未开始 |
+| 8 | #8 蓝牙音乐 | BlueZ 配对 → WirePlumber/PipeWire A2DP sink → 播放测试（需要蓝牙音频设备） | A2DP 在耳机/音箱实际出声 | **✅ 08:52 通过**（FreeBuds 4E a2dp-sink/sbc） |
 | 9 | #7 硬件视频解码 | 本机 605 Venus 固件/资源审计 → DTS remoteproc → V4L2 解码器 → 解码测试 | v4l2-ctl/ffmpeg 硬解实际帧、CPU 占用下降 | 未开始 |
 | 10 | #10 重力感应 / 自动旋转 | 传感器驱动/IIO → 读 x/y/z → GNOME/iio-sensor-proxy 自动旋转 | 多方向重力方向一致，旋转正确 | 未开始 |
 | 11 | #11 陀螺仪 | 同一传感器栈，角速度数据/融合 | IIO 读数/应用 | 未开始 |
@@ -108,17 +113,17 @@ Y700 可参考“单一熄屏执行器 + GNOME ScreenSaver 使 Mutter 进入 DPM
 
 ## 今日目标范围内的缺口与下一轮验收
 
-### #2 USBHUB（USB 有线网卡、USB3）— 待回归
+### #2 USBHUB（USB 有线网卡、USB3）— 通过（08:52）
 
-- 已有证据：v50 之前的审计记录写了 USB2/USB3 枚举（外接 NIC host test）可用；
-  有线 USB 网卡曾由 NetworkManager 以 `Wired connection 1` 管理并联网。
-- 缺口：v120 把 `try-power-role` 从 source 改为 sink 后，依赖 host 角色的 OTG/NIC
-  没有再测；也没有单独记录 USB Hub 级联。4K60 使用 4-lane DP 时与 USB3 能否同时
-  工作也没有结论。
-- 下一轮验收：在 v147 接 USB-C Hub（带有线网卡、USB3 存储），只读检查
-  `lsusb -t`、`/sys/class/typec/port0/{data_role,power_role}`、NIC 驱动绑定、
-  NetworkManager 是否 DHCP 成功；host+source 时确认 `CHG_EN=0`，不写任何寄存器。
-  通过前不要标 ✅。
+- **08:52 实测**：用户接入带电源 USB-C Hub（Genesys Logic USB2 05e3:0610 +
+  USB3 05e3:0626 4-port）。`lsusb -t` root 10000M→hub 5000M→ASIX AX88179
+  (`0b95:1790`, `cdc_ncm`, link 1000Mb/s) + ASMedia ASM1051 (`174c:55aa`,
+  `usb-storage`, Lenovo SL700 1TB `/dev/sdg`, 1000204886016 B)；NM
+  `有线连接 1` connected、DHCP 有地址、有线网关 ping 1/1 OK；/dev/sdg 只读
+  `dd 64MB iflag=direct` OK。typec current data=[host], power=source [sink]
+  （host+sink 带电源 Hub），hw_charge_enabled=1/Charging 合法；未改参数。
+- 未覆盖：host+source（手机供电、无外部电源）模式下 CHG_EN=0 的旧规则；本次
+  Hub 带电源、当前是 host+sink，不能把这个记成 host+source 测试。
 
 ### #13 电源键 / 3 分钟熄屏 — GNOME 51 通过（08:45）
 
@@ -166,10 +171,13 @@ Y700 可参考“单一熄屏执行器 + GNOME ScreenSaver 使 Mutter 进入 DPM
   固件加载或 V4L2 解码验证。需要先做本机 605 证据/固件/资源审计，再决定是否
   启用；不能照搬其它机型的 Venus 参数。
 
-### #8 蓝牙音乐 — 未开始
+### #8 蓝牙音乐 — 通过（08:52）
 
-- 只有 `hci0` 控制器 up；没有 A2DP/蓝牙音频 profile、PipeWire/WirePlumber
-  路由或蓝牙耳机实测。
+- **08:52 实测**：HUAWEI FreeBuds 4E 已配对/连接，UUID 含 Audio Sink。
+  `wpctl status`：PipeWire sink id 69 = HUAWEI FreeBuds 4E，默认 sink；
+  `wpctl inspect 69`: `api.bluez5.profile=a2dp-sink`, `api.bluez5.codec=sbc`。
+  `pw-play --target=69 /tmp/bt_tone.wav`（2s 1kHz）返回 0，用户确认耳机实际
+  出声正常。只测 A2DP sink；HFP/通话未测。
 
 ### #10–#12 重力感应、陀螺仪、光线传感器 — 未开始
 
